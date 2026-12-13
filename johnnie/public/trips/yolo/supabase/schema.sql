@@ -13,7 +13,7 @@
 --   * No trip content lives in the page's code: names, rooms and prices are
 --     loaded from here (see seed.sql, which is kept out of the public repo).
 
-create extension if not exists pgcrypto;
+create extension if not exists pgcrypto with schema extensions;
 create schema if not exists trip27;
 revoke all on schema trip27 from public, anon, authenticated;
 
@@ -156,7 +156,7 @@ begin
 end;
 $$;
 
-revoke all on function public.trip27_board(uuid) from public;
-revoke all on function public.trip27_vote(uuid, text, text) from public;
+revoke all on function public.trip27_board(uuid) from public, anon, authenticated;
+revoke all on function public.trip27_vote(uuid, text, text) from public, anon, authenticated;
 grant execute on function public.trip27_board(uuid) to anon, authenticated;
 grant execute on function public.trip27_vote(uuid, text, text) to anon, authenticated;

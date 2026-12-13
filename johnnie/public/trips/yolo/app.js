@@ -1,5 +1,5 @@
 // Summer 2027: the trip picker.
-// Every household opens its own link (…/summer-2027/#k=<key>). The key is kept on
+// Every household opens its own link (…/trips/yolo/#k=<key>). The key is kept on
 // the device and sent to two Supabase functions; the host's key also returns prices.
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 import { W, H, LAND, project } from './land.js';
@@ -50,7 +50,7 @@ function toast(msg) {
 async function rpc(fn, args) {
   const res = await fetch(`${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/rpc/${fn}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+    headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, ...(SUPABASE_ANON_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SUPABASE_ANON_KEY}` } : {}) },
     body: JSON.stringify(args),
   });
   if (!res.ok) {
