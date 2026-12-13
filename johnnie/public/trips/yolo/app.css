@@ -313,6 +313,20 @@ svg.i { flex: none; display: block; }
 .lead b { display: block; font-size: 19px; font-weight: 700; letter-spacing: -0.01em; margin: 1px 0; }
 .lead .n { font-size: 13.5px; color: var(--acc); font-weight: 600; }
 .answers h2 { font-size: 16px; font-weight: 700; }
+/* settings */
+.mode-settings .fbar { display: none; }
+.settings { display: flex; flex-direction: column; gap: 12px; padding: 16px 12px 24px; max-width: 560px; }
+.settings .card { padding: 18px; }
+.settings h2 { display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 700; margin-bottom: 12px; }
+.settings h2 .i { color: var(--soft); }
+.langs { display: flex; flex-direction: column; gap: 8px; }
+.lang { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 16px; border-radius: 16px; text-align: left; box-shadow: inset 0 0 0 1px var(--line); transition: transform .16s var(--ease), background-color .2s ease, box-shadow .2s ease; }
+.lang:active { transform: scale(.98); }
+.lang b { display: block; font-size: 15.5px; font-weight: 650; }
+.lang small { display: block; font-size: 13px; color: var(--soft); margin-top: 1px; }
+.lang[aria-pressed="true"] { background: var(--fill); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.settings .hint { font-size: 13.5px; color: var(--soft); margin-top: 12px; line-height: 1.45; }
+.settings .btn { margin-top: 14px; }
 .people ul, .list ul { list-style: none; margin-top: 6px; }
 .people li { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14.5px; }
 .people li b { font-weight: 600; }
@@ -405,6 +419,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .stack { height: min(620px, calc(100dvh - 260px)); max-width: 420px; }
   .dhead { max-width: 420px; }
   .answers { padding: 0 24px; max-width: 1180px; }
+  .settings { padding: 8px 24px 32px; }
   .side .answers { padding: 24px; max-width: none; }
   .side .answers .card { padding: 0; background: none; box-shadow: none; }
   .main > .answers { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); align-items: start; }
