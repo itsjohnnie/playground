@@ -43,6 +43,13 @@ create table if not exists trip27.options (
   onsite    jsonb not null default '{}'     -- {"restaurant":"yes","chef":"no","nanny":"ask","spa":"yes"}
 );
 
+-- Added for the bigger catalogue: what kind of place, tags to filter by, and photos.
+alter table trip27.options add column if not exists kind    text not null default 'beach'
+  check (kind in ('beach', 'lake', 'countryside', 'mountains', 'coast'));
+alter table trip27.options add column if not exists country text;
+alter table trip27.options add column if not exists tags    text[] not null default '{}';  -- white_sand, calm_water, kids_club, nanny, villa, pool, all_inclusive
+alter table trip27.options add column if not exists photos  jsonb not null default '[]';  -- [{"src": url, "th": url, "by": credit}]
+
 create table if not exists trip27.units (
   option_id    text references trip27.options(id) on delete cascade,
   household_id text references trip27.households(id) on delete cascade,
@@ -105,7 +112,7 @@ begin
       select jsonb_agg(jsonb_build_object(
                'id', o.id, 'name', o.name, 'bay', o.bay, 'island', o.island, 'region', o.region,
                'lat', o.lat, 'lon', o.lon, 'line', o.line, 'catch', o.catch, 'caption', o.caption,
-               'onsite', o.onsite,
+               'onsite', o.onsite, 'kind', o.kind, 'country', o.country, 'tags', to_jsonb(o.tags), 'photos', o.photos,
                'units', coalesce((select jsonb_object_agg(u.household_id, u.unit) from trip27.units u where u.option_id = o.id), '{}'::jsonb))
              || case when me.is_host then coalesce((
                   select jsonb_build_object('price', jsonb_build_object(
