@@ -47,7 +47,7 @@ const ES = {
   'Previous photo': 'Foto anterior', 'Next photo': 'Foto siguiente', 'Zoom in': 'Acercar', 'Zoom out': 'Alejar', 'Show all': 'Ver todo',
   'You love it': 'Te encanta', 'Love it': 'Me encanta', Close: 'Cerrar', 'Your room': 'Tu habitación', 'Who likes it': 'A quién le gusta', 'Nobody yet': 'A nadie todavía',
   'With flights': 'Con vuelos', 'Without flights': 'Sin vuelos', 'What it has': 'Qué tiene', 'The catch': 'Inconvenientes', 'Where everyone sleeps': 'Dónde duerme cada uno',
-  'Search the web': 'Buscar en internet', 'Not for us': 'No es para nosotros', Sort: 'Ordenar', 'You love this. Tap to undo': 'Te encanta. Toca para deshacer', 'You passed': 'Lo descartaste',
+  'Search the web': 'Buscar en internet', 'Not for us': 'No, gracias', Sort: 'Ordenar', 'You love this. Tap to undo': 'Te encanta. Toca para deshacer', 'You passed': 'Lo descartaste',
   Has: 'Tiene', Yes: 'Sí', Pass: 'Paso', 'Go again': 'Empezar de nuevo', 'Back to the last one': 'Volver al anterior', 'More about this place': 'Más sobre este lugar',
   'Most loved so far': 'El más votado por ahora', 'Who has answered': 'Quién ha respondido', 'Places with answers': 'Lugares con respuestas', 'No answers yet': 'Aún no hay respuestas', 'Go one by one': 'Verlos uno a uno',
   'Kind of place': 'Tipo de lugar', Where: 'Dónde', 'Must have': 'Tiene que tener', Show: 'Mostrar', 'Price with flights': 'Precio con vuelos', 'Highest price': 'Precio máximo', 'Any price': 'Cualquier precio', 'None match': 'Ninguno coincide',
@@ -573,7 +573,7 @@ function bindMap() {
 // phone: the places as cards over the bottom of the map; the middle one is the selected place
 function peek(vis) {
   return `<div class="peek"><div class="rail-row" role="list">${vis.map((o) => {
-    const mv = myVote(o.id), tags = [KIND[o.kind], ...(o.tags || []).filter((t) => QUICK.includes(t)).map((t) => TAG[t])].map(tx).filter(Boolean).slice(0, 3).join(' · ');
+    const mv = myVote(o.id), tags = [KIND[o.kind], ...(o.tags || []).filter((t) => QUICK.includes(t)).map((t) => TAG[t])].map(tx).filter(Boolean).slice(0, 2).join(' · ');
     return `<div role="listitem" class="pk" data-pk="${esc(o.id)}" aria-current="${o.id === S.sel}"><button class="pkb" data-pick="${esc(o.id)}"><img src="${esc(thumb(o))}" alt="" loading="lazy"><span class="pkt"><span class="pkw">${esc(o.island)}</span><b>${esc(o.name)}</b><span class="pkg">${esc(tags)}</span></span></button><button class="pklike" data-like="${esc(o.id)}" aria-pressed="${mv === 'yes'}" aria-label="${tx(mv === 'yes' ? 'You love it' : 'Love it')}">${icon('heart', 18, 2.2)}</button></div>`;
   }).join('')}</div></div>`;
 }
@@ -639,7 +639,7 @@ function detail(o, inDialog = false) {
       ${practical(o)}
       ${safe(o.info?.site) ? '' : `<a class="ext" href="${lookUp(o)}" target="_blank" rel="noopener noreferrer">${icon('search', 17)} ${tx('Search the web')}</a>`}
     </div>
-    <div class="act"><button class="no" data-vote="no" data-oid="${esc(o.id)}" aria-pressed="${mv === 'no'}">${icon('x', 20, 2)} ${tx('Not for us')}</button><button class="yes" data-vote="yes" data-oid="${esc(o.id)}" aria-pressed="${mv === 'yes'}">${icon('heart', 20, 2)} ${tx('Love it')}</button></div>
+    <div class="act"><button class="no" data-vote="no" data-oid="${esc(o.id)}" aria-pressed="${mv === 'no'}">${icon('x', 20, 2)}<span>${tx('Not for us')}</span></button><button class="yes" data-vote="yes" data-oid="${esc(o.id)}" aria-pressed="${mv === 'yes'}">${icon('heart', 20, 2)}<span>${tx('Love it')}</span></button></div>
   </article>`;
 }
 
