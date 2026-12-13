@@ -58,6 +58,31 @@ const pair = (h) => `${esc(h.a)} &amp; ${esc(h.b)}`;
 const ini = (h) => esc((h.a[0] || '') + (h.b[0] || ''));
 const where = (o) => [...new Set([o.bay, o.island, o.country].filter(Boolean))].slice(0, 3).join(', ');
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+// practical info: the place's own pages, a phone number, directions, how to get there
+const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+const safe = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
+const mapsUrl = (o) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([o.name, o.info?.address || [o.bay, o.island].filter(Boolean).join(', ')].join(', '))}`;
+function quick(o) {
+  const i = o.info || {}, a = (href, ic, label, ext = true) => `<a class="qa" href="${esc(href)}"${ext ? ' target="_blank" rel="noopener noreferrer"' : ''}>${icon(ic, 18, 2)}<span>${label}</span></a>`;
+  const out = [];
+  if (safe(i.site)) out.push(a(i.site, 'globe', 'Website'));
+  if (i.phone) out.push(a(`tel:${i.phone.replace(/[^+\d]/g, '')}`, 'phone', 'Call', false));
+  out.push(a(mapsUrl(o), 'route', 'Map'));
+  if (i.email) out.push(a(`mailto:${i.email}`, 'mail', 'Email', false));
+  return `<div class="qas">${out.join('')}</div>`;
+}
+function practical(o) {
+  const i = o.info || {}, links = (i.links || []).filter((l) => safe(l.url) && l.label).slice(0, 5);
+  const facts = [
+    i.airport && `<li>${icon('plane', 17)}<span><b>Getting there</b>${esc(i.airport)}</span></li>`,
+    i.season && `<li>${icon('sun', 17)}<span><b>Late June</b>${esc(i.season)}</span></li>`,
+    i.phone && `<li>${icon('phone', 17)}<span><b>Phone</b><a href="tel:${esc(i.phone.replace(/[^+\d]/g, ''))}">${esc(i.phone)}</a></span></li>`,
+    i.address && `<li>${icon('pin', 17)}<span><b>Address</b><a href="${esc(mapsUrl(o))}" target="_blank" rel="noopener noreferrer">${esc(i.address)}</a></span></li>`,
+  ].filter(Boolean).join('');
+  const ls = links.map((l) => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer"><span><b>${esc(l.label)}</b><small>${esc(host(l.url))}</small></span>${icon('ext', 16)}</a></li>`).join('');
+  return `${facts ? `<h3>${icon('info', 17)} Good to know</h3><ul class="facts">${facts}</ul>` : ''}
+    ${ls ? `<h3>${icon('link', 17)} Useful links</h3><ul class="weblinks">${ls}</ul>` : ''}`;
+}
 const lookUp = (o) => `https://www.google.com/search?q=${encodeURIComponent(`${o.name} ${o.island}`)}`;
 
 // ── filters ──────────────────────────────────────────
@@ -538,6 +563,8 @@ function detail(o, inDialog = false) {
       <p class="where">${icon('pin', 15, 2)} ${esc(where(o))}${o.kind ? ` <span class="kind">${esc(KIND[o.kind] || '')}</span>` : ''}</p>
       <h2>${esc(o.name)}</h2>
       <p class="line">${esc(o.line)}</p>
+      ${o.info?.about ? `<p class="about">${esc(o.info.about)}</p>` : ''}
+      ${quick(o)}
       <div class="rows">
         ${hasUnits(o) ? row('bed', 'Your room', esc(o.units?.[me().id] || '')) : ''}
         ${row('users', 'Who likes it', lk.length ? lk.join(', ') : 'Nobody yet')}
@@ -548,7 +575,8 @@ function detail(o, inDialog = false) {
       ${o.catch ? `<h3>${icon('alert', 17)} The catch</h3><p class="catch">${esc(o.catch)}</p>` : ''}
       ${hasUnits(o) ? `<h3>${icon('bed', 17)} Where everyone sleeps</h3>
       <ul class="units">${hh().map((h) => `<li class="${h.id === me().id ? 'me' : ''}"><span class="av sm">${ini(h)}</span><b>${pair(h)}</b><span>${esc(o.units?.[h.id] || '')}</span></li>`).join('')}</ul>` : ''}
-      <a class="ext" href="${lookUp(o)}" target="_blank" rel="noopener noreferrer">${icon('ext', 17)} More photos and the website</a>
+      ${practical(o)}
+      ${safe(o.info?.site) ? '' : `<a class="ext" href="${lookUp(o)}" target="_blank" rel="noopener noreferrer">${icon('search', 17)} Search the web</a>`}
     </div>
     <div class="act"><button class="no" data-vote="no" data-oid="${esc(o.id)}" aria-pressed="${mv === 'no'}">${icon('x', 20, 2)} Not for us</button><button class="yes" data-vote="yes" data-oid="${esc(o.id)}" aria-pressed="${mv === 'yes'}">${icon('heart', 20, 2)} Love it</button></div>
   </article>`;
