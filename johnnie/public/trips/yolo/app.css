@@ -271,7 +271,7 @@ svg.i { flex: none; display: block; }
 .act .no[aria-pressed="true"] svg { fill: none; }
 .act button span { max-width: 100%; }
 .act .short { display: none; }
-@media (max-width: 350px) { .act .long { display: none; } .act .short { display: inline; } }
+.act.tight .long { display: none; } .act.tight .short { display: inline; }
 
 /* ── explore ───────────────────────────────────────── */
 .explore { padding: 4px 12px 0; }
