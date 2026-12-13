@@ -12,6 +12,7 @@ const FILTER_STORE = 'trip27.filters';
 const DESK = matchMedia('(min-width: 960px)');
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
 const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
 // ── vocabulary ───────────────────────────────────────
 const KINDS = [['beach', 'Beach'], ['lake', 'Lake'], ['countryside', 'Countryside'], ['coast', 'Coast'], ['mountains', 'Mountains']];
@@ -29,7 +30,7 @@ const F0 = { kind: [], where: [], tags: [], show: 'all', max: 0, sort: 'suggeste
 const S = {
   key: null, board: null, mode: localStorage.getItem(MODE_STORE) || 'map',
   sel: null, open: null, deckAt: 0, deckIds: [], busy: false, dragging: false,
-  view: { x: 0, y: 0, w: W }, pi: {}, f: loadFilters(),
+  view: null, enter: true, pi: {}, f: loadFilters(),
 };
 function loadFilters() { try { return { ...F0, ...JSON.parse(localStorage.getItem(FILTER_STORE) || '{}') }; } catch { return { ...F0 }; } }
 const saveFilters = () => localStorage.setItem(FILTER_STORE, JSON.stringify(S.f));
@@ -80,7 +81,7 @@ const visible = () => sorted(opts().filter((o) => matches(o)));
 const activeCount = () => S.f.kind.length + S.f.where.length + S.f.tags.length + (S.f.show !== 'all') + (isHost() && S.f.max ? 1 : 0);
 function setFilter(fn) {
   fn(S.f); saveFilters();
-  S.view = { x: 0, y: 0, w: W };
+  S.view = null; S.enter = true;
   const vis = visible();
   if (!vis.some((o) => o.id === S.sel)) S.sel = vis[0]?.id || null;
   resetDeck(); render({ keepScroll: true });
@@ -145,7 +146,7 @@ async function boot() {
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && refresh());
   DESK.addEventListener('change', () => render());
   let w = innerWidth;
-  addEventListener('resize', () => { if (innerWidth !== w && S.mode === 'map') { w = innerWidth; layoutPins(); } });
+  addEventListener('resize', () => { if (S.mode === 'map') layoutPins(); });
 }
 
 async function refresh() {
@@ -211,13 +212,12 @@ function render({ keepScroll } = {}) {
   let main = '', side = '';
   if (!vis.length && S.mode !== 'answers') main = empty();
   else if (S.mode === 'map') {
-    main = mapView() + (DESK.matches ? '' : rail(vis) + detail(byId(S.sel)));
-    side = DESK.matches ? detail(byId(S.sel)) : '';
+    main = mapView(vis);
   } else if (S.mode === 'explore') main = explore(vis);
   else if (S.mode === 'swipe') { main = deckView(); side = DESK.matches ? answersView(true) : ''; }
   else main = answersView(false);
   app.innerHTML = `<div class="shell mode-${S.mode}${side ? ' has-side' : ''}">${topbar()}${fbar()}<main class="main">${main}</main>${side ? `<aside class="side">${side}</aside>` : ''}</div>`;
-  if (S.mode === 'map' && vis.length) layoutPins();
+  if (S.mode === 'map' && vis.length) { layoutPins({ enter: S.enter }); S.enter = false; bindMap(); bindPeek(); }
   if (S.mode === 'swipe') bindDeck();
   if (keepScroll) {
     scrollTo(0, y);
@@ -241,45 +241,104 @@ document.addEventListener('scroll', (e) => {
 }, true);
 
 // ── map ──────────────────────────────────────────────
-const MIN_W = 26; // tightest zoom, in base map units (about 9 degrees across)
-function mapView() {
-  const zoomed = S.view.w < W - 1;
-  return `<section class="mapcard"><div class="mapwrap" id="map"></div>
-    ${zoomed ? `<button class="mapbtn" data-world>${icon('globe', 17)} World</button>` : ''}</section>`;
+// The map fills the screen. The view is a centre (cx, cy, in map units) and a zoom z,
+// where z = 1 is the smallest scale that still covers the screen.
+const MIN_W = 36; // tightest zoom, in map units across (about 13 degrees)
+const latY = (lat) => project(0, lat)[1];
+function mapView(vis) {
+  const o = byId(S.sel);
+  const float = DESK.matches
+    ? (o ? `<aside class="float" aria-label="${esc(o.name)}">${detail(o, 'float')}</aside>` : '')
+    : peek(vis);
+  return `<section class="mapstage${o ? ' has-sel' : ''}"><div class="mapwrap" id="map"></div>
+    <div class="mapctl">${DESK.matches ? `<button class="mapbtn sq" data-zin aria-label="Zoom in">${icon('plus', 18, 2)}</button><button class="mapbtn sq" data-zout aria-label="Zoom out">${icon('minus', 18, 2)}</button>` : ''}<button class="mapbtn" data-world>${icon('globe', 17)} Show all</button></div>
+    ${float}</section>`;
 }
+
+// screen geometry for a view
+function geo(v, w, h) {
+  const s0 = Math.max(w / W, h / H), s = s0 * v.z;
+  const hw = w / (2 * s), hh = h / (2 * s);
+  const cx = Math.min(W - hw, Math.max(hw, v.cx)), cy = Math.min(H - hh, Math.max(hh, v.cy));
+  return { s, x0: cx - hw, y0: cy - hh, cx, cy, s0, zMax: w / (s0 * MIN_W) };
+}
+const clampView = (v, w, h) => { const z = Math.min(Math.max(1, v.z), w / (Math.max(w / W, h / H) * MIN_W)); const g = geo({ ...v, z }, w, h); return { cx: g.cx, cy: g.cy, z }; };
+// the part of the map not covered by the filter bar, the card or the tab bar
+function insets(el) {
+  const r = el.getBoundingClientRect(), i = { t: 0, r: 0, b: 0, l: 0 };
+  const fb = $('.fbar'); if (fb && getComputedStyle(fb).position !== 'static') i.t = Math.max(0, fb.getBoundingClientRect().bottom - r.top);
+  else if (fb && DESK.matches) i.t = Math.max(0, fb.getBoundingClientRect().bottom - r.top);
+  const fl = $('.float'); if (fl) i.r = r.right - fl.getBoundingClientRect().left;
+  const pk = $('.peek'); if (pk) i.b = r.bottom - pk.getBoundingClientRect().top;
+  return i;
+}
+// a view that shows these map points inside the free area
+function fitView(pts, el) {
+  const w = el.clientWidth, h = el.clientHeight, i = insets(el);
+  const fw = Math.max(80, w - i.l - i.r - 40), fh = Math.max(80, h - i.t - i.b - 40);
+  if (!pts.length) return { cx: W / 2, cy: H / 2, z: 1 };
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  const bw = Math.max(MIN_W, Math.max(...xs) - Math.min(...xs)), bh = Math.max(MIN_W * H / W, Math.max(...ys) - Math.min(...ys));
+  const s0 = Math.max(w / W, h / H), s = Math.min(fw / bw, fh / bh);
+  const z = Math.max(1, s / s0), sz = s0 * Math.min(z, w / (s0 * MIN_W));
+  // centre the box in the free area, not the whole screen
+  const mx = (Math.min(...xs) + Math.max(...xs)) / 2, my = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const dx = (i.l - i.r) / 2 / sz, dy = (i.t - i.b) / 2 / sz;
+  return clampView({ cx: mx - dx, cy: my - dy, z }, w, h);
+}
+const placePts = (list) => list.map((o) => project(o.lon, o.lat));
 
 function spread(items, minD, iters = 120) {
   const b = items.map((o) => ({ ...o, bx: o.x, by: o.y }));
   for (let n = 0; n < iters; n++) {
     let moved = false;
     for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) {
-      const dx = b[j].bx - b[i].bx, dy = b[j].by - b[i].by, d = Math.hypot(dx, dy) || 0.01;
-      if (d < minD) { moved = true; const p = (minD - d) / 2, ux = dx / d, uy = dy / d; b[i].bx -= ux * p; b[i].by -= uy * p; b[j].bx += ux * p; b[j].by += uy * p; }
+      const dx = b[j].bx - b[i].bx, dy = b[j].by - b[i].by, d = Math.hypot(dx, dy) || 0.01, need = b[i].r != null ? b[i].r + b[j].r + minD : minD;
+      if (d < need) { moved = true; const p = (need - d) / 2, ux = dx / d, uy = dy / d; b[i].bx -= ux * p; b[i].by -= uy * p; b[j].bx += ux * p; b[j].by += uy * p; }
     }
     if (!moved) break;
   }
   return b;
 }
 
-let groups = [];
-function layoutPins() {
+// lines of latitude and longitude, drawn once in map units
+const GRAT = (() => {
+  let d = '';
+  for (let lon = -180; lon <= 180; lon += 30) { d += 'M'; for (let lat = -84; lat <= 84; lat += 4) { const [x, y] = project(lon - 30, lat); d += `${x.toFixed(1)},${y.toFixed(1)} `; } }
+  for (let lat = -60; lat <= 60; lat += 30) { d += 'M'; for (let lon = -180; lon <= 180; lon += 4) { const [x, y] = project(lon - 30, lat); d += `${x.toFixed(1)},${y.toFixed(1)} `; } }
+  return d;
+})();
+// land colour by latitude: snow, forest, meadow, dry belt, tropics
+const BANDS = [[84, 'snow'], [74, 'snow'], [62, 'boreal'], [48, 'green'], [32, 'dry'], [24, 'dry'], [12, 'trop'], [-10, 'trop'], [-22, 'dry'], [-28, 'dry'], [-40, 'green'], [-54, 'boreal'], [-66, 'snow'], [-90, 'snow']];
+const STOPS = BANDS.map(([lat, c]) => `<stop offset="${(latY(lat) / H).toFixed(4)}" style="stop-color:var(--l-${c})"/>`).join('');
+
+let groups = [], base = null;
+function layoutPins({ enter = false } = {}) {
   const el = $('#map');
   if (!el) return;
-  const w = el.clientWidth, h = Math.round(H * w / W), v = S.view, s = w / v.w;
-  const R = w > 700 ? 22 : w > 480 ? 18 : 16, RS = Math.round(R * 1.35);
-  const pts = visible().map((o) => { const [x, y] = project(o.lon, o.lat); return { o, x: (x - v.x) * s, y: (y - v.y) * s, bx0: x, by0: y }; })
+  const w = el.clientWidth, h = el.clientHeight;
+  if (!S.view) {
+    S.view = fitView(placePts(visible()), el);
+    // on a phone the world doesn't fit, so start on the selected place
+    const o = byId(S.sel); if (!DESK.matches && o) S.view = centreOn(o, S.view, el);
+  }
+  S.view = clampView(S.view, w, h);
+  const g0 = geo(S.view, w, h), { s, x0, y0 } = g0;
+  base = { s, x0, y0 };
+  const R = w > 700 ? 22 : 19, RS = Math.round(R * 1.4);
+  const pts = visible().map((o) => { const [x, y] = project(o.lon, o.lat); return { o, x: (x - x0) * s, y: (y - y0) * s, bx0: x, by0: y }; })
     .filter((p) => p.x > -R && p.x < w + R && p.y > -R && p.y < h + R);
-  // group pins that would overlap, unless we're already zoomed all the way in
   groups = [];
-  const atMax = v.w <= MIN_W + 0.5, D = R * 2.1;
+  // zoomed right in, places on the same island fan out instead of grouping
+  const atMax = w / s <= MIN_W * 1.8, D = R * 2.1;
+  // the selected place always keeps its own pin
   for (const p of pts.slice().sort((a, b) => (b.o.id === S.sel) - (a.o.id === S.sel))) {
-    const g = atMax ? null : groups.find((g) => Math.hypot(g.x - p.x, g.y - p.y) < D);
-    if (g) g.m.push(p); else groups.push({ x: p.x, y: p.y, m: [p] });
+    const g = atMax || p.o.id === S.sel ? null : groups.find((g) => !g.sel && Math.hypot(g.x - p.x, g.y - p.y) < D);
+    if (g) g.m.push(p); else groups.push({ x: p.x, y: p.y, m: [p], sel: p.o.id === S.sel });
   }
   groups.forEach((g) => { g.x = g.m.reduce((a, p) => a + p.x, 0) / g.m.length; g.y = g.m.reduce((a, p) => a + p.y, 0) / g.m.length; });
-  const laid = spread(groups.map((g, i) => ({ i, x: g.x, y: g.y })), R * 2 + 6)
-    .map((p) => ({ ...p, bx: Math.min(w - R - 2, Math.max(R + 2, p.bx)), by: Math.min(h - R - 2, Math.max(R + 2, p.by)) }));
-  const lines = laid.map((p) => (groups[p.i].m.length === 1 && Math.hypot(p.bx - p.x, p.by - p.y) > 3 ? `<line x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${p.bx.toFixed(1)}" y2="${p.by.toFixed(1)}"/><circle class="dot" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2"/>` : '')).join('');
+  const laid = spread(groups.map((g, i) => ({ i, x: g.x, y: g.y, r: g.sel ? RS : g.m.length > 1 ? R + 4 : R })), 8);
+  const lines = laid.map((p) => (groups[p.i].m.length === 1 && Math.hypot(p.bx - p.x, p.by - p.y) > 3 ? `<line x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${p.bx.toFixed(1)}" y2="${p.by.toFixed(1)}"/><circle class="dot" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.5"/>` : '')).join('');
   const pins = laid.map(({ i, bx, by }) => {
     const g = groups[i], o = g.m[0].o, many = g.m.length > 1, cur = g.m.some((p) => p.o.id === S.sel);
     const r = !many && cur ? RS : R, mv = myVote(o.id);
@@ -287,41 +346,158 @@ function layoutPins() {
     if (many) return `<button class="pin cl" data-zoom="${i}" aria-label="${g.m.length} places, zoom in" style="${style}"><img src="${esc(thumb(o))}" alt="" loading="lazy"><span class="n">${g.m.length}</span></button>`;
     return `<button class="pin" data-sel="${esc(o.id)}" aria-current="${cur}" aria-label="${esc(o.name)}, ${esc(o.island)}${mv ? (mv === 'yes' ? ', you said yes' : ', you said no') : ''}" style="${style}"><img src="${esc(thumb(o))}" alt="" loading="lazy">${mv === 'yes' ? `<span class="mine">${icon('heart', 10, 3)}</span>` : ''}</button>`;
   }).join('');
-  el.style.height = h + 'px';
-  el.innerHTML = `<svg class="landmap" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><path class="land" transform="translate(${(-v.x * s).toFixed(2)},${(-v.y * s).toFixed(2)}) scale(${s.toFixed(5)})" d="${LAND}"/>${lines}</svg><div class="pins">${pins}</div>`;
+  const sw = (px) => (px / s).toFixed(3); // a stroke this many screen pixels wide
+  const k = Math.min(1.7, Math.pow(S.view.z, 0.25));
+  el.innerHTML = `<div class="layer"><svg class="landmap" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">
+    <defs><linearGradient id="lg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${H}">${STOPS}</linearGradient></defs>
+    <g transform="translate(${(-x0 * s).toFixed(2)},${(-y0 * s).toFixed(2)}) scale(${s.toFixed(5)})">
+      <path class="grat" d="${GRAT}" stroke-width="${sw(1)}"/>
+      <path class="sh2" d="${LAND}" stroke-width="${sw(14 * k)}"/>
+      <path class="sh1" d="${LAND}" stroke-width="${sw(7 * k)}"/>
+      <path class="sand" d="${LAND}" stroke-width="${sw(2.6 * k)}"/>
+      <path class="land" d="${LAND}" stroke-width="${sw(0.8)}"/>
+    </g>${lines}</svg><div class="pins${enter ? ' enter' : ''}">${pins}</div></div>`;
 }
 
-function zoomTo(target) {
+// move the drawn layer to show view v without redrawing (pans, pinches, animations)
+function preview(v) {
+  const el = $('#map'), layer = el?.querySelector('.layer'); if (!layer || !base) return;
+  const g = geo(v, el.clientWidth, el.clientHeight), k = g.s / base.s;
+  layer.style.transform = `translate(${((base.x0 - g.x0) * g.s).toFixed(2)}px,${((base.y0 - g.y0) * g.s).toFixed(2)}px) scale(${k.toFixed(5)})`;
+  layer.style.setProperty('--k', (1 / k).toFixed(4));
+}
+let anim = 0;
+function animateTo(target, { fade = false } = {}) {
   const el = $('#map'); if (!el) return;
-  const from = { ...S.view }, path = el.querySelector('.land'), pins = el.querySelector('.pins'), w = el.clientWidth;
-  S.view = target;
-  const done = () => { render({ keepScroll: true }); };
-  if (REDUCED.matches || !path) return done();
-  pins.classList.add('out');
+  cancelAnimationFrame(anim);
+  const w = el.clientWidth, h = el.clientHeight, from = clampView(S.view, w, h), to = clampView(target, w, h);
+  if (REDUCED.matches) { S.view = to; return layoutPins(); }
+  if (fade) el.querySelector('.pins')?.classList.add('out');
   el.querySelectorAll('line, .dot').forEach((n) => n.remove());
-  const t0 = performance.now(), T = 420, ease = (t) => 1 - Math.pow(1 - t, 4);
+  const t0 = performance.now(), T = fade ? 480 : 360, ease = (t) => 1 - Math.pow(1 - t, 4);
+  const lz0 = Math.log(from.z), lz1 = Math.log(to.z);
+  S.dragging = true;
   const step = (now) => {
     const t = Math.min(1, (now - t0) / T), e = ease(t);
-    const vw = from.w + (target.w - from.w) * e, vx = from.x + (target.x - from.x) * e, vy = from.y + (target.y - from.y) * e, s = w / vw;
-    path.setAttribute('transform', `translate(${(-vx * s).toFixed(2)},${(-vy * s).toFixed(2)}) scale(${s.toFixed(5)})`);
-    if (t < 1) requestAnimationFrame(step); else done();
+    S.view = { cx: from.cx + (to.cx - from.cx) * e, cy: from.cy + (to.cy - from.cy) * e, z: Math.exp(lz0 + (lz1 - lz0) * e) };
+    preview(S.view);
+    if (t < 1) anim = requestAnimationFrame(step); else { S.view = to; S.dragging = false; layoutPins({ enter: fade }); }
   };
-  requestAnimationFrame(step);
+  anim = requestAnimationFrame(step);
 }
-function zoomToGroup(g) {
-  const xs = g.m.map((p) => p.bx0), ys = g.m.map((p) => p.by0);
-  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-  const vw = Math.min(W, Math.max(MIN_W, (Math.max(...xs) - Math.min(...xs)) * 1.8, (Math.max(...ys) - Math.min(...ys)) * 1.8 * W / H));
-  const vh = vw * H / W;
-  zoomTo({ w: vw, x: Math.min(W - vw, Math.max(0, cx - vw / 2)), y: Math.min(H - vh, Math.max(0, cy - vh / 2)) });
+function zoomBy(f, px, py) {
+  const el = $('#map'), w = el.clientWidth, h = el.clientHeight, g = geo(S.view, w, h);
+  px ??= w / 2; py ??= h / 2;
+  const mx = g.x0 + px / g.s, my = g.y0 + py / g.s, z = S.view.z * f, s2 = g.s0 * z;
+  return { cx: mx - px / s2 + w / (2 * s2), cy: my - py / s2 + h / (2 * s2), z };
+}
+function zoomToGroup(gr) {
+  animateTo(fitView(gr.m.map((p) => [p.bx0, p.by0]), $('#map')), { fade: true });
+}
+// a view with this place in the middle of the free area
+function centreOn(o, v, el) {
+  const w = el.clientWidth, h = el.clientHeight, i = insets(el), g = geo(v, w, h), [mx, my] = project(o.lon, o.lat);
+  return clampView({ cx: mx - ((i.l + w - i.r) / 2 - w / 2) / g.s, cy: my - ((i.t + h - i.b) / 2 - h / 2) / g.s, z: v.z }, w, h);
+}
+// bring a place into the free area if it isn't there already
+function reveal(o) {
+  const el = $('#map'); if (!el || !o) return;
+  const w = el.clientWidth, h = el.clientHeight, g = geo(S.view, w, h), i = insets(el), [mx, my] = project(o.lon, o.lat);
+  const x = (mx - g.x0) * g.s, y = (my - g.y0) * g.s, pad = 48;
+  if (x > i.l + pad && x < w - i.r - pad && y > i.t + pad && y < h - i.b - pad) return;
+  animateTo(centreOn(o, S.view, el));
 }
 
-// phone: every place in a swipeable row under the map, easier to hit than a pin
-function rail(vis) {
-  return `<section class="rail"><div class="rail-row" role="list">${vis.map((o) => {
-    const mv = myVote(o.id);
-    return `<button role="listitem" class="tile" data-sel="${esc(o.id)}" aria-current="${o.id === S.sel}"><span class="ph"><img src="${esc(thumb(o))}" alt="" loading="lazy">${mv ? `<i class="st ${mv}">${icon(mv === 'yes' ? 'heart' : 'x', 11, 3)}</i>` : ''}</span><b>${esc(o.name)}</b><span>${esc(o.island)}</span></button>`;
-  }).join('')}</div></section>`;
+// drag to pan, pinch or scroll to zoom
+function bindMap() {
+  const el = $('#map'); if (!el || el.dataset.bound) return;
+  el.dataset.bound = '1';
+  const ptrs = new Map(); let start = null, moved = false, last = [], settle = 0;
+  const finish = () => { S.dragging = false; layoutPins(); };
+  const snapshot = () => {
+    const [a, b] = [...ptrs.values()];
+    return { v: { ...S.view }, a: { ...a }, d: b ? Math.hypot(a.x - b.x, a.y - b.y) : 0, m: b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : { ...a } };
+  };
+  el.addEventListener('pointerdown', (e) => {
+    if (e.button) return;
+    cancelAnimationFrame(anim);
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    start = snapshot(); moved = false; last = [{ x: e.clientX, y: e.clientY, t: e.timeStamp }];
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!ptrs.has(e.pointerId)) return;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const now = snapshot();
+    if (!moved && Math.hypot(now.m.x - start.m.x, now.m.y - start.m.y) < 6 && !(now.d && start.d && Math.abs(now.d - start.d) > 6)) return;
+    if (!moved) { moved = true; S.dragging = true; try { el.setPointerCapture(e.pointerId); } catch { /* gone */ } }
+    const w = el.clientWidth, h = el.clientHeight, r = el.getBoundingClientRect(), g = geo(start.v, w, h);
+    const f = start.d && now.d ? now.d / start.d : 1, s2 = g.s0 * start.v.z * f;
+    // the map point under the start midpoint follows the current midpoint
+    const mx = g.x0 + (start.m.x - r.left) / g.s, my = g.y0 + (start.m.y - r.top) / g.s;
+    S.view = clampView({ cx: mx - (now.m.x - r.left) / s2 + w / (2 * s2), cy: my - (now.m.y - r.top) / s2 + h / (2 * s2), z: start.v.z * f }, w, h);
+    preview(S.view);
+    last.push({ x: now.m.x, y: now.m.y, t: e.timeStamp }); if (last.length > 5) last.shift();
+  });
+  const up = (e) => {
+    if (!ptrs.has(e.pointerId)) return;
+    const pinch = ptrs.size > 1;
+    ptrs.delete(e.pointerId);
+    if (ptrs.size) { start = snapshot(); return; }
+    if (!moved) return;
+    setTimeout(() => (moved = false));
+    // a flick keeps the map gliding for a moment
+    const a = last[0], b = last[last.length - 1], dt = b.t - a.t;
+    const vx = dt > 0 ? (b.x - a.x) / dt : 0, vy = dt > 0 ? (b.y - a.y) / dt : 0;
+    if (pinch || REDUCED.matches || Math.hypot(vx, vy) < 0.3 || e.timeStamp - b.t > 80) return finish();
+    const g = geo(S.view, el.clientWidth, el.clientHeight), T = 0.325; // seconds of glide
+    animateTo({ cx: S.view.cx - (vx * 1000 * T) / g.s, cy: S.view.cy - (vy * 1000 * T) / g.s, z: S.view.z });
+  };
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+  el.addEventListener('click', (e) => { if (moved) { e.stopPropagation(); e.preventDefault(); } }, true);
+  el.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    cancelAnimationFrame(anim);
+    const r = el.getBoundingClientRect();
+    S.dragging = true;
+    S.view = clampView(zoomBy(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0022)), e.clientX - r.left, e.clientY - r.top), el.clientWidth, el.clientHeight);
+    preview(S.view);
+    clearTimeout(settle); settle = setTimeout(finish, 160);
+  }, { passive: false });
+  el.addEventListener('dblclick', (e) => { const r = el.getBoundingClientRect(); animateTo(zoomBy(2, e.clientX - r.left, e.clientY - r.top)); });
+}
+
+// phone: the places as cards over the bottom of the map; the middle one is the selected place
+function peek(vis) {
+  return `<div class="peek"><div class="rail-row" role="list">${vis.map((o) => {
+    const mv = myVote(o.id), tags = [KIND[o.kind], ...(o.tags || []).filter((t) => QUICK.includes(t)).map((t) => TAG[t])].filter(Boolean).slice(0, 3).join(' · ');
+    return `<div role="listitem" class="pk" data-pk="${esc(o.id)}" aria-current="${o.id === S.sel}"><button class="pkb" data-pick="${esc(o.id)}"><img src="${esc(thumb(o))}" alt="" loading="lazy"><span class="pkt"><span class="pkw">${esc(o.island)}</span><b>${esc(o.name)}</b><span class="pkg">${esc(tags)}</span></span></button><button class="pklike" data-like="${esc(o.id)}" aria-pressed="${mv === 'yes'}" aria-label="${mv === 'yes' ? 'You love it' : 'Love it'}">${icon('heart', 18, 2.2)}</button></div>`;
+  }).join('')}</div></div>`;
+}
+function bindPeek() {
+  const row = $('.peek .rail-row'); if (!row || row.dataset.bound) return;
+  row.dataset.bound = '1';
+  let t = 0;
+  const pick = () => {
+    const mid = row.getBoundingClientRect().left + row.clientWidth / 2;
+    let best = null, bd = 1e9;
+    for (const c of row.children) { const r = c.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - mid); if (d < bd) { bd = d; best = c; } }
+    const id = best?.dataset.pk; if (!id || id === S.sel) return;
+    selectQuiet(id); reveal(byId(id));
+  };
+  row.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(pick, 90); }, { passive: true });
+  // start with the selected card in the middle
+  const cur = row.querySelector(`[data-pk="${CSS.escape(S.sel || '')}"]`);
+  if (cur) row.scrollLeft = cur.offsetLeft - (row.clientWidth - cur.clientWidth) / 2;
+}
+function selectQuiet(id) {
+  S.sel = id;
+  $$('.peek .pk').forEach((c) => c.setAttribute('aria-current', String(c.dataset.pk === id)));
+  layoutPins();
+}
+function scrollToCard(id) {
+  const row = $('.peek .rail-row'), c = row?.querySelector(`[data-pk="${CSS.escape(id)}"]`); if (!c) return;
+  row.scrollTo({ left: c.offsetLeft - (row.clientWidth - c.clientWidth) / 2, behavior: REDUCED.matches ? 'auto' : 'smooth' });
 }
 
 // ── one place in full ────────────────────────────────
@@ -336,9 +512,10 @@ const hasUnits = (o) => Object.keys(o.units || {}).length > 0;
 
 function detail(o, inDialog = false) {
   if (!o) return '';
+  const fl = inDialog === 'float'; if (fl) inDialog = false;
   const mv = myVote(o.id), p = o.price, lk = likers(o);
   return `<article class="sheet${inDialog ? ' in-dialog' : ''}">
-    ${inDialog ? `<button class="iconbtn close" data-close-detail aria-label="Close">${icon('x', 20, 2)}</button>` : '<div class="grab" aria-hidden="true"></div>'}
+    ${inDialog ? `<button class="iconbtn close" data-close-detail aria-label="Close">${icon('x', 20, 2)}</button>` : fl ? `<button class="iconbtn close" data-unsel aria-label="Close">${icon('x', 20, 2)}</button>` : '<div class="grab" aria-hidden="true"></div>'}
     ${gallery(o, 'hero')}
     <div class="in">
       <p class="where">${icon('pin', 15, 2)} ${esc(where(o))}${o.kind ? ` <span class="kind">${esc(KIND[o.kind] || '')}</span>` : ''}</p>
@@ -550,7 +727,7 @@ function invite() {
 }
 
 // ── events ───────────────────────────────────────────
-const go = (mode) => { document.getElementById('toast').hidden = true; S.mode = mode; localStorage.setItem(MODE_STORE, mode); if (mode === 'swipe') resetDeck(); render(); scrollTo(0, 0); };
+const go = (mode) => { document.getElementById('toast').hidden = true; S.mode = mode; S.enter = true; localStorage.setItem(MODE_STORE, mode); if (mode === 'swipe') resetDeck(); render(); scrollTo(0, 0); };
 document.addEventListener('click', async (e) => {
   if (e.target.closest('#invite')) return;
   const dlg = e.target.closest('dialog');
@@ -568,14 +745,15 @@ document.addEventListener('click', async (e) => {
   if (ds.tag) return setFilter((f) => { f.tags = toggle(f.tags, ds.tag); });
   if (ds.show) return setFilter((f) => { f.show = f.show === ds.show ? 'all' : ds.show; });
   if (ds.gal) { const g = t.parentElement.querySelector('.gal'); g.scrollBy({ left: g.clientWidth * +ds.gal, behavior: REDUCED.matches ? 'auto' : 'smooth' }); return; }
-  if (ds.world !== undefined) return zoomTo({ x: 0, y: 0, w: W });
+  if (ds.world !== undefined) return animateTo(fitView(placePts(visible()), $('#map')), { fade: true });
+  if (ds.zin !== undefined) return animateTo(zoomBy(2));
+  if (ds.zout !== undefined) return animateTo(zoomBy(0.5));
+  if (ds.unsel !== undefined) { S.sel = null; render({ keepScroll: true }); return; }
+  if (ds.pick) { if (ds.pick === S.sel) return openDetail(ds.pick); scrollToCard(ds.pick); return; }
   if (ds.zoom) { const g = groups[+ds.zoom]; if (g) zoomToGroup(g); return; }
   if (ds.sel) {
-    S.sel = ds.sel; render({ keepScroll: true });
-    if (!DESK.matches) {
-      $(`.tile[data-sel="${CSS.escape(S.sel)}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: REDUCED.matches ? 'auto' : 'smooth' });
-      if (t.classList.contains('pin')) $('.sheet')?.scrollIntoView({ behavior: REDUCED.matches ? 'auto' : 'smooth', block: 'start' });
-    }
+    if (DESK.matches) { const had = !!$('.float'); S.sel = ds.sel; const st = $('.mapstage'); if (st && had) { $('.float').innerHTML = detail(byId(S.sel), 'float'); $('.float').scrollTop = 0; layoutPins(); } else render({ keepScroll: true }); reveal(byId(S.sel)); }
+    else { selectQuiet(ds.sel); scrollToCard(ds.sel); }
     return;
   }
   if (ds.open) return openDetail(ds.open);
