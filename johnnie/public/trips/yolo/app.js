@@ -3,6 +3,7 @@
 // the device and sent to two Supabase functions; the host's key also returns prices.
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 import { W, H, LAND, project } from './land.js';
+import { icon } from './icons.js';
 
 const app = document.getElementById('app');
 const KEY_STORE = 'trip27.key';
@@ -23,12 +24,7 @@ const thumb = (o) => `thumbs/${encodeURIComponent(o.id)}.jpg`;
 const money = (r, est) => (r ? `${est ? '~' : ''}$${r[0]}${r[1] ? '–' + r[1] : ''}k` : '');
 const top = (r) => (r ? r[r.length - 1] : 0);
 const ON = { restaurant: 'Restaurant', chef: 'Chef', nanny: 'Nanny', spa: 'Spa' };
-const ICON = {
-  x: '<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M5 5l12 12M17 5L5 17" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
-  heart: '<svg width="24" height="22" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 20s-8.5-5.2-8.5-11A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 8.5 3c0 5.8-8.5 11-8.5 11z" fill="currentColor"/></svg>',
-  lock: '<svg width="11" height="13" viewBox="0 0 11 13" aria-hidden="true"><rect x=".75" y="5.25" width="9.5" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2.75 5.25V3.5a2.75 2.75 0 0 1 5.5 0v1.75" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',
-};
-const onlyYou = '<span class="only">' + ICON.lock + ' Only you see this</span>';
+const onlyYou = `<span class="only">${icon('lock', 13, 2)} Only you see this</span>`;
 const me = () => S.board.me;
 const isHost = () => !!S.board?.me?.host;
 const opts = () => S.board.options;
@@ -38,6 +34,8 @@ const vote = (hid, oid) => S.board.votes?.[hid]?.[oid] || null;
 const myVote = (oid) => vote(me().id, oid);
 const yesFrom = (o) => hh().filter((h) => vote(h.id, o.id) === 'yes');
 const pair = (h) => `${esc(h.a)} &amp; ${esc(h.b)}`;
+const ini = (h) => esc((h.a[0] || '') + (h.b[0] || ''));
+const short = (o) => o.name.replace(/^(Belmond|Rosewood) /, '').replace('Pacific Resort ', '');
 
 let toastT;
 function toast(msg) {
@@ -81,7 +79,7 @@ async function boot() {
   try {
     S.board = await loadBoard();
   } catch (e) {
-    if (e.code === '28000' || e.status === 400) {
+    if (e.code === '28000' || e.status === 400 || e.status === 403) {
       localStorage.removeItem(KEY_STORE);
       return screen('That link didn’t work', 'Ask Johnnie for your household’s link and open it again on this phone.');
     }
@@ -95,7 +93,8 @@ async function boot() {
   addEventListener('focus', refresh);
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && refresh());
   DESK.addEventListener('change', render);
-  new ResizeObserver(() => S.mode === 'map' && layoutPins()).observe(document.body);
+  let w = innerWidth;
+  addEventListener('resize', () => { if (innerWidth !== w && S.mode === 'map') { w = innerWidth; layoutPins(); } });
 }
 
 async function refresh() {
@@ -105,7 +104,7 @@ async function refresh() {
     if (S.dragging || S.busy) return;
     const changed = JSON.stringify(b) !== JSON.stringify(S.board);
     S.board = b;
-    if (changed && S.mode !== 'swipe') render();
+    if (changed && S.mode !== 'swipe') render({ keepScroll: true });
   } catch { /* quiet: try again next time */ }
 }
 
@@ -120,40 +119,46 @@ async function setVote(oid, v) {
   catch {
     if (prev) S.board.votes[me().id][oid] = prev; else delete S.board.votes[me().id][oid];
     toast('That didn’t save. Check your connection and try again.');
-    render();
+    render({ keepScroll: true });
   } finally { S.busy = false; }
   return v;
 }
 
-// ── render ───────────────────────────────────────────
-function header() {
-  const n = opts().length;
-  const modes = [['map', 'Map'], ['swipe', 'One by one'], ['answers', 'Answers']];
-  return `<header class="topbar">
-    <div class="mark">Summer 2027</div>
-    ${S.mode === 'map' ? `<p class="intro">${n === 13 ? 'Thirteen' : n} beaches, ten nights, June 21 to July 1. Tap a photo to see who sleeps where.</p>` : ''}
-    <div class="tools">
-      <div class="mode" role="group" aria-label="View">${modes.map(([m, l]) => `<button data-mode="${m}" aria-pressed="${S.mode === m}">${l}</button>`).join('')}</div>
-      ${isHost() ? '<button class="chip-btn" data-invite>Links</button>' : ''}
-    </div>
-  </header>`;
+// ── chrome ───────────────────────────────────────────
+const TABS = [['map', 'map', 'Map'], ['swipe', 'deck', 'One by one'], ['answers', 'answers', 'Answers']];
+function nav() {
+  const answered = opts().filter((o) => myVote(o.id)).length;
+  return `<nav class="nav" aria-label="Views">
+    <div class="brand"><b>Summer 2027</b><span>June 21 to July 1</span></div>
+    <div class="tabs">${TABS.map(([m, ic, l]) => `<button class="tab" data-mode="${m}" aria-current="${S.mode === m ? 'page' : 'false'}">${icon(ic, 22)}<span>${l}</span>${m === 'swipe' && answered < opts().length ? `<i class="badge" aria-label="${opts().length - answered} left">${opts().length - answered}</i>` : ''}</button>`).join('')}
+      ${isHost() ? `<button class="tab host-only" data-invite>${icon('share', 22)}<span>Links</span></button>` : ''}</div>
+    <div class="me"><span class="av">${ini(me())}</span><span><b>${pair(me())}</b>${isHost() ? 'Host' : `${answered} of ${opts().length} answered`}</span></div>
+  </nav>`;
+}
+function appbar() {
+  const t = { map: 'Summer 2027', swipe: 'One by one', answers: 'Answers' }[S.mode];
+  const sub = S.mode === 'map' ? `${opts().length} beaches · June 21 to July 1` : S.mode === 'swipe' ? pair(me()) : `${hh().length} households`;
+  return `<header class="appbar"><div><h1>${t}</h1><p>${sub}</p></div>${isHost() ? `<button class="iconbtn" data-invite aria-label="Links for everyone">${icon('share', 21)}</button>` : `<span class="av" title="${pair(me())}">${ini(me())}</span>`}</header>`;
 }
 
-function render() {
+function render({ keepScroll } = {}) {
   if (!S.board) return;
-  const shell = S.mode === 'map' ? '' : S.mode === 'swipe' ? 'wide' : 'full';
-  let main = header(), aside = '';
-  if (S.mode === 'map') { main += mapView() + (isHost() ? strip() : ''); aside = detail(byId(S.sel)); }
-  if (S.mode === 'swipe') { main += deckView(); aside = answersView(true); }
-  if (S.mode === 'answers') { main += answersView(false); }
-  // on phones the detail flows under the map; on desktop it is the side panel
-  app.innerHTML = `<div class="shell ${shell}"><main>${main}${!DESK.matches && S.mode === 'map' ? aside : ''}</main>${DESK.matches || S.mode !== 'map' ? `<aside>${aside}</aside>` : ''}</div>`;
+  const y = scrollY, sc = document.querySelector('.rail-row')?.scrollLeft;
+  let main = '', side = '';
+  if (S.mode === 'map') {
+    main = mapView() + (DESK.matches && isHost() ? strip() : '') + (DESK.matches ? '' : rail() + detail(byId(S.sel)));
+    side = DESK.matches ? detail(byId(S.sel)) : '';
+  }
+  if (S.mode === 'swipe') { main = deckView(); side = DESK.matches ? answersView(true) : ''; }
+  if (S.mode === 'answers') { main = answersView(false); }
+  app.innerHTML = `<div class="shell mode-${S.mode}${side ? ' has-side' : ''}">${nav()}${appbar()}<main class="main">${main}</main>${side ? `<aside class="side">${side}</aside>` : ''}</div>`;
   if (S.mode === 'map') layoutPins();
   if (S.mode === 'swipe') bindDeck();
+  if (keepScroll) { scrollTo(0, y); const r = document.querySelector('.rail-row'); if (r && sc != null) r.scrollLeft = sc; }
 }
 
-// map: land drawn to the measured width, photo pins as real buttons, pushed apart where they crowd
-function mapView() { return `<div class="mapwrap" id="map"></div>`; }
+// ── map ──────────────────────────────────────────────
+function mapView() { return `<section class="mapcard"><div class="mapwrap" id="map"></div></section>`; }
 
 function spread(items, minD, iters = 160) {
   const b = items.map((o) => ({ ...o, bx: o.x, by: o.y }));
@@ -168,15 +173,24 @@ function layoutPins() {
   const el = document.getElementById('map');
   if (!el) return;
   const w = el.clientWidth, s = w / W, h = Math.round(H * s);
-  const R = w > 700 ? 22 : w > 480 ? 17 : 14, RS = Math.round(R * 1.4);
+  const R = w > 700 ? 22 : w > 480 ? 17 : 15, RS = Math.round(R * 1.4);
   const pts = spread(opts().map((o) => { const [x, y] = project(o.lon, o.lat); return { o, x: x * s, y: y * s }; }), R * 2 + 6)
     .map((p) => ({ ...p, bx: Math.min(w - R - 2, Math.max(R + 2, p.bx)), by: Math.min(h - R - 2, Math.max(R + 2, p.by)) }));
   const lines = pts.map((p) => (Math.hypot(p.bx - p.x, p.by - p.y) > 3 ? `<line x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${p.bx.toFixed(1)}" y2="${p.by.toFixed(1)}"/>` : '') + `<circle class="dot" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2"/>`).join('');
   const pins = pts.map(({ o, bx, by }) => {
     const r = o.id === S.sel ? RS : R, mv = myVote(o.id);
-    return `<button class="pin" data-sel="${esc(o.id)}" aria-current="${o.id === S.sel}" aria-label="${esc(o.name)}, ${esc(o.island)}${mv ? (mv === 'yes' ? ', you said yes' : ', you said no') : ''}" style="left:${bx.toFixed(1)}px;top:${by.toFixed(1)}px;width:${r * 2}px;height:${r * 2}px"><img src="${thumb(o)}" alt="" loading="lazy">${mv ? `<span class="mine ${mv === 'no' ? 'no' : ''}">${mv === 'yes' ? ICON.heart : ICON.x}</span>` : ''}</button>`;
+    return `<button class="pin" data-sel="${esc(o.id)}" aria-current="${o.id === S.sel}" aria-label="${esc(o.name)}, ${esc(o.island)}${mv ? (mv === 'yes' ? ', you said yes' : ', you said no') : ''}" style="left:${bx.toFixed(1)}px;top:${by.toFixed(1)}px;width:${r * 2}px;height:${r * 2}px"><img src="${thumb(o)}" alt="" loading="lazy">${mv === 'yes' ? `<span class="mine">${icon('heart', 10, 3)}</span>` : ''}</button>`;
   }).join('');
+  el.style.height = h + 'px';
   el.innerHTML = `<svg class="landmap" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><path class="land" transform="scale(${s.toFixed(5)})" d="${LAND}"/>${lines}</svg>${pins}`;
+}
+
+// phone: every beach in a swipeable row under the map, easier to hit than a pin
+function rail() {
+  return `<section class="rail"><div class="rail-row" role="list">${opts().map((o) => {
+    const mv = myVote(o.id);
+    return `<button role="listitem" class="tile" data-sel="${esc(o.id)}" aria-current="${o.id === S.sel}"><span class="ph"><img src="${thumb(o)}" alt="" loading="lazy">${mv ? `<i class="st ${mv}">${icon(mv === 'yes' ? 'heart' : 'x', 11, 3)}</i>` : ''}</span><b>${esc(short(o))}</b><span>${esc(o.island)}</span></button>`;
+  }).join('')}</div></section>`;
 }
 
 // host only: everything on one price line, with flights for all eleven
@@ -192,39 +206,41 @@ function strip() {
   }).join('');
   const ticks = [];
   for (let v = lo; v <= hi; v += 50) ticks.push(`<text x="${X(v)}" y="124" text-anchor="${v === lo ? 'start' : v === hi ? 'end' : 'middle'}">$${v}k</text>${v !== lo && v !== hi ? `<line class="tier" x1="${X(v)}" x2="${X(v)}" y1="0" y2="100"/>` : ''}`);
-  return `<section class="strip"><div class="sh"><h2>Total for all eleven, with flights</h2>${onlyYou}</div><svg viewBox="-20 -40 ${VW + 40} 172" role="img" aria-label="Prices with flights, from $${lo}k to $${hi}k"><line class="axis" x1="0" x2="${VW}" y1="100" y2="100"/>${ticks.join('')}${dots}</svg></section>`;
+  return `<section class="strip card"><div class="sh"><h2>Total for all eleven, with flights</h2>${onlyYou}</div><svg viewBox="-20 -40 ${VW + 40} 172" role="img" aria-label="Prices with flights, from $${lo}k to $${hi}k"><line class="axis" x1="0" x2="${VW}" y1="100" y2="100"/>${ticks.join('')}${dots}</svg></section>`;
 }
 
-function onsite(o) {
-  return `<div class="onsite">${Object.entries(o.onsite || {}).map(([k, v]) => `<span class="${v === 'no' ? 'no' : ''}">${esc(ON[k] || k)}${v === 'ask' ? ' on request' : ''}</span>`).join('')}</div>`;
-}
+// ── the selected beach ───────────────────────────────
+const onsiteChips = (o) => `<div class="chips">${Object.entries(o.onsite || {}).map(([k, v]) => `<span class="${v === 'no' ? 'no' : ''}">${esc(ON[k] || k)}${v === 'ask' ? ' on request' : ''}</span>`).join('')}</div>`;
 const onsiteText = (o) => Object.entries(o.onsite || {}).filter(([, v]) => v !== 'no').map(([k, v]) => (ON[k] || k) + (v === 'ask' ? ' on request' : '')).join(', ');
-function whoSaid(o) {
-  const ys = yesFrom(o).filter((h) => h.id !== me().id);
-  return ys.length ? `${ys.map((h) => esc(h.a)).join(', ')} ${ys.length === 1 ? 'likes' : 'like'} this one.` : '';
-}
+const likers = (o) => yesFrom(o).filter((h) => h.id !== me().id).map((h) => esc(h.a));
+const row = (ic, label, value) => `<div class="row">${icon(ic, 20)}<span class="k">${label}</span><span class="v">${value}</span></div>`;
 
 function detail(o) {
   if (!o) return '';
-  const mv = myVote(o.id), p = o.price;
-  return `<article class="detail">
+  const mv = myVote(o.id), p = o.price, lk = likers(o);
+  return `<article class="sheet">
+    <div class="grab" aria-hidden="true"></div>
     <img class="hero" src="${photo(o)}" alt="${esc(o.caption || o.name)}">
     <div class="in">
-      <p class="where">${esc(o.bay)}, ${esc(o.island)}</p>
-      <h1>${esc(o.name)}</h1>
+      <p class="where">${icon('pin', 15, 2)} ${esc(o.bay)}, ${esc(o.island)}</p>
+      <h2>${esc(o.name)}</h2>
       <p class="line">${esc(o.line)}</p>
-      ${p ? `<div class="money"><dl><div><dt>With flights</dt><dd>${money(p.w, p.wEst)}</dd></div><div><dt>Without flights</dt><dd>${money(p.wo, p.woEst)}</dd></div></dl>${p.note ? `<p>${esc(p.note)}</p>` : ''}${onlyYou}</div>` : ''}
-      <h3>Where everyone sleeps</h3>
-      <ul class="units">${hh().map((h) => `<li class="${h.id === me().id ? 'me' : ''}"><b>${pair(h)}</b><span>${esc(o.units?.[h.id] || '')}</span></li>`).join('')}</ul>
-      <h3>On site</h3>${onsite(o)}
-      ${o.catch ? `<h3>The catch</h3><p class="catch">${esc(o.catch)}</p>` : ''}
-      ${whoSaid(o) ? `<p class="who">${whoSaid(o)}</p>` : ''}
+      <div class="rows">
+        ${row('bed', 'Your room', esc(o.units?.[me().id] || ''))}
+        ${row('users', 'Who likes it', lk.length ? lk.join(', ') : 'Nobody yet')}
+        ${p ? row('plane', `With flights ${icon('lock', 12, 2)}`, money(p.w, p.wEst)) + row('lock', 'Without flights', money(p.wo, p.woEst)) : ''}
+      </div>
+      ${p?.note ? `<p class="hostnote">${icon('lock', 13, 2)} ${esc(p.note)}</p>` : ''}
+      <h3>${icon('sparkles', 17)} On site</h3>${onsiteChips(o)}
+      ${o.catch ? `<h3>${icon('alert', 17)} The catch</h3><p class="catch">${esc(o.catch)}</p>` : ''}
+      <h3>${icon('bed', 17)} Where everyone sleeps</h3>
+      <ul class="units">${hh().map((h) => `<li class="${h.id === me().id ? 'me' : ''}"><span class="av sm">${ini(h)}</span><b>${pair(h)}</b><span>${esc(o.units?.[h.id] || '')}</span></li>`).join('')}</ul>
     </div>
-    <div class="act"><button class="no" data-vote="no" aria-pressed="${mv === 'no'}">Not for us</button><button class="yes" data-vote="yes" aria-pressed="${mv === 'yes'}">We’d love this</button></div>
+    <div class="act"><button class="no" data-vote="no" aria-pressed="${mv === 'no'}">${icon('x', 20, 2)} Not for us</button><button class="yes" data-vote="yes" aria-pressed="${mv === 'yes'}">${icon('heart', 20, 2)} We’d love this</button></div>
   </article>`;
 }
 
-// one by one
+// ── one by one ───────────────────────────────────────
 function resetDeck() {
   const os = opts();
   S.deckIds = [...os.filter((o) => !myVote(o.id)), ...os.filter((o) => myVote(o.id))].map((o) => o.id);
@@ -232,31 +248,33 @@ function resetDeck() {
   S.deckAt = first === -1 ? S.deckIds.length : first;
 }
 function cardHTML(o, cls) {
-  const ys = whoSaid(o);
+  const lk = likers(o);
   return `<article class="card ${cls}" data-id="${esc(o.id)}" ${cls === 'top' ? '' : 'aria-hidden="true"'}>
-    <img src="${photo(o)}" alt="${cls === 'top' ? esc(o.caption || o.name) : ''}" draggable="false">
+    <div class="cph"><img src="${photo(o)}" alt="${cls === 'top' ? esc(o.caption || o.name) : ''}" draggable="false">
+      <div class="cap"><p>${icon('pin', 14, 2)} ${esc(o.bay)}, ${esc(o.island)}</p><h2>${esc(o.name)}</h2></div></div>
     <div class="in">
-      <p class="where">${esc(o.bay)}, ${esc(o.island)}</p>
-      <h2>${esc(o.name)}</h2>
       <p class="line">${esc(o.line)}</p>
-      <div class="room"><span>Your room</span><b>${esc(o.units?.[me().id] || '')}</b></div>
-      <div class="room"><span>On site</span><b>${esc(onsiteText(o))}</b></div>
-      ${o.price ? `<div class="room"><span>With flights ${ICON.lock}</span><b>${money(o.price.w, o.price.wEst)}</b></div>` : ''}
-      ${ys ? `<div class="room"><span>So far</span><b>${ys}</b></div>` : ''}
+      <div class="rows">
+        ${row('bed', 'Your room', esc(o.units?.[me().id] || ''))}
+        ${row('sparkles', 'On site', esc(onsiteText(o)))}
+        ${o.price ? row('plane', `With flights ${icon('lock', 12, 2)}`, money(o.price.w, o.price.wEst)) : ''}
+        ${lk.length ? row('users', 'Who likes it', lk.join(', ')) : ''}
+      </div>
     </div>
-    ${cls === 'top' ? '<span class="stamp y">Yes</span><span class="stamp n">Not for us</span>' : ''}
+    ${cls === 'top' ? `<span class="stamp y">${icon('heart', 18, 2.2)} Yes</span><span class="stamp n">${icon('x', 18, 2.2)} Not for us</span>` : ''}
   </article>`;
 }
 function deckView() {
   const ids = S.deckIds, n = ids.length, at = S.deckAt;
   const answered = opts().filter((o) => myVote(o.id)).length;
-  const head = `<div class="cnt"><span>${Math.min(at + 1, n)} of ${n} · ${pair(me())}</span><button data-back ${at === 0 ? 'disabled' : ''}>Back</button></div><div class="prog"><i style="transform:scaleX(${(answered / n).toFixed(3)})"></i></div>`;
+  const head = `<div class="dhead"><span>${Math.min(at + 1, n)} of ${n}</span><div class="prog"><i style="transform:scaleX(${(answered / n).toFixed(3)})"></i></div><span>${answered} answered</span></div>`;
   if (at >= n) {
     const mine = opts().filter((o) => myVote(o.id) === 'yes');
-    return `<section class="deck">${head}<div class="done"><h2>That’s all ${n}</h2><p>${mine.length ? `You said yes to ${mine.length}. You can change any answer later from the map.` : 'You didn’t say yes to any yet. Go through again, or open the map to look closer.'}</p>${mine.length ? `<ul>${mine.map((o) => `<li><img src="${thumb(o)}" alt="">${esc(o.name)}<span>${yesFrom(o).length} of ${hh().length} said yes</span></li>`).join('')}</ul>` : ''}<div class="row"><button data-again>Go through again</button><button class="go" data-mode="answers">See everyone’s answers</button></div></div></section>`;
+    return `<section class="deck">${head}<div class="done card-like"><span class="big">${icon('check', 28, 2)}</span><h2>That’s all ${n}</h2><p>${mine.length ? `You said yes to ${mine.length}. You can change any answer from the map.` : 'You didn’t say yes to any yet. Go through again, or open the map to look closer.'}</p>${mine.length ? `<ul>${mine.map((o) => `<li><img src="${thumb(o)}" alt="">${esc(o.name)}<span>${yesFrom(o).length} of ${hh().length}</span></li>`).join('')}</ul>` : ''}<div class="two"><button class="btn" data-again>${icon('undo', 18)} Go through again</button><button class="btn go" data-mode="answers">${icon('answers', 18)} See answers</button></div></div></section>`;
   }
   const cards = ids.slice(at, at + 3).map((id, i) => cardHTML(byId(id), ['top', 'back', 'back2'][i])).reverse().join('');
-  return `<section class="deck">${head}<div class="stack">${cards}</div><div class="btns"><button class="rb n" data-swipe="no" aria-label="Not for us">${ICON.x}</button><button class="rb y" data-swipe="yes" aria-label="We’d love this">${ICON.heart}</button></div></section>`;
+  return `<section class="deck">${head}<div class="stack">${cards}</div>
+    <div class="btns"><button class="rb sm" data-back ${at === 0 ? 'disabled' : ''} aria-label="Back to the last one">${icon('undo', 20)}</button><button class="rb n" data-swipe="no" aria-label="Not for us">${icon('x', 28, 2.2)}</button><button class="rb y" data-swipe="yes" aria-label="We’d love this">${icon('heart', 28, 2.2)}</button><span class="rb sm ghost" aria-hidden="true"></span></div></section>`;
 }
 
 function bindDeck() {
@@ -300,34 +318,40 @@ async function decide(v) {
     card.style.opacity = '0';
     await new Promise((r) => setTimeout(r, 260));
   }
-  // record without toggling: the deck always sets, never clears
-  if (myVote(oid) !== v) await setVote(oid, v);
+  if (myVote(oid) !== v) await setVote(oid, v); // the deck always sets, never clears
   S.deckAt++;
   deciding = false;
   render();
 }
 
-// answers: who said yes to what; prices only for the host
+// ── answers ──────────────────────────────────────────
 function answersView(compact) {
-  const rows = opts().slice().sort((a, b) => yesFrom(b).length - yesFrom(a).length || opts().indexOf(a) - opts().indexOf(b));
-  const cell = (h, o) => { const v = vote(h.id, o.id); return `<td class="v">${v === 'yes' ? `<span class="y" title="Yes">${ICON.heart}</span>` : v === 'no' ? `<span class="n" title="Not for us">${ICON.x}</span>` : '<span class="q" title="No answer yet">·</span>'}</td>`; };
   const host = isHost();
-  return `<section class="answers"><div class="th"><h2>Everyone’s answers</h2>${host ? onlyYou : ''}</div>
-    <table class="tbl"><thead><tr><th></th><th></th>${hh().map((h) => `<th title="${pair(h)}">${esc(h.a[0] + h.b[0])}</th>`).join('')}${host ? '<th class="m">With flights</th><th class="m">Without</th>' : ''}</tr></thead>
-    <tbody>${rows.map((o) => `<tr data-open="${esc(o.id)}" class="${compact && S.deckIds[S.deckAt] === o.id ? 'sel' : ''}"><td class="ph"><img src="${thumb(o)}" alt="" loading="lazy"></td><td class="nm">${esc(o.name)}<span>${esc(o.island)}</span></td>${hh().map((h) => cell(h, o)).join('')}${host && o.price ? `<td class="m">${money(o.price.w, o.price.wEst)}</td><td class="m s">${money(o.price.wo, o.price.woEst)}</td>` : ''}</tr>`).join('')}</tbody></table></section>`;
+  const rows = opts().slice().sort((a, b) => yesFrom(b).length - yesFrom(a).length || opts().indexOf(a) - opts().indexOf(b));
+  const lead = rows[0], leadN = lead ? yesFrom(lead).length : 0;
+  const face = (h, o) => { const v = vote(h.id, o.id); return `<span class="face ${v || 'q'}" title="${pair(h)}: ${v === 'yes' ? 'yes' : v === 'no' ? 'not for us' : 'no answer yet'}">${v === 'yes' ? icon('heart', 12, 2.6) : v === 'no' ? icon('x', 12, 2.6) : ini(h)}</span>`; };
+  const people = hh().map((h) => { const n = opts().filter((o) => vote(h.id, o.id)).length; return `<li><span class="av sm">${ini(h)}</span><b>${pair(h)}</b><span>${n === opts().length ? `${icon('check', 15, 2.4)} Done` : `${n} of ${opts().length}`}</span></li>`; }).join('');
+  return `<section class="answers">
+    ${!compact && leadN ? `<div class="lead card"><img src="${thumb(lead)}" alt=""><div><p>Most loved so far</p><b>${esc(lead.name)}</b><span>${leadN} of ${hh().length} households said yes</span></div></div>` : ''}
+    ${!compact ? `<div class="card people"><h2>Who has answered</h2><ul>${people}</ul></div>` : ''}
+    <div class="card list"><div class="sh"><h2>Every beach</h2>${host ? onlyYou : ''}</div>
+      <ul>${rows.map((o) => `<li><button data-open="${esc(o.id)}" class="${compact && S.deckIds[S.deckAt] === o.id ? 'sel' : ''}"><img src="${thumb(o)}" alt="" loading="lazy"><span class="nm"><b>${esc(o.name)}</b><span>${esc(o.island)}${host && o.price ? ` · ${money(o.price.w, o.price.wEst)}` : ''}</span></span><span class="faces">${hh().map((h) => face(h, o)).join('')}</span>${icon('chevron', 18)}</button></li>`).join('')}</ul>
+    </div>
+  </section>`;
 }
 
-// invite links (host)
+// ── links (host) ─────────────────────────────────────
 function invite() {
   const d = document.getElementById('invite');
   const base = location.origin + location.pathname;
-  d.innerHTML = `<h2 id="invite-h">Links for everyone</h2><p>Each household gets its own link. Anyone with a link can answer for that household, so send each one privately.</p><ul>${hh().map((h) => `<li><b>${pair(h)}${h.id === me().id ? ' (you)' : ''}</b>${navigator.share ? `<button data-share="${esc(h.key)}" data-who="${esc(h.a)}">Share</button>` : ''}<button data-copy="${esc(h.key)}">Copy link</button></li>`).join('')}</ul><button class="close" data-close>Done</button>`;
+  d.innerHTML = `<div class="grab" aria-hidden="true"></div><h2 id="invite-h">Links for everyone</h2><p>Each household gets its own link. Anyone with a link can answer for that household, so send each one privately.</p><ul>${hh().map((h) => `<li><span class="av sm">${ini(h)}</span><b>${pair(h)}${h.id === me().id ? ' · you' : ''}</b>${navigator.share ? `<button class="iconbtn" data-share="${esc(h.key)}" data-who="${esc(h.a)}" aria-label="Share ${esc(h.a)}’s link">${icon('share', 19)}</button>` : ''}<button class="iconbtn" data-copy="${esc(h.key)}" aria-label="Copy ${esc(h.a)}’s link">${icon('copy', 19)}</button></li>`).join('')}</ul><button class="btn go wide" data-close>Done</button>`;
   d.onclick = async (e) => {
+    if (e.target === d) return d.close(); // tap outside
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.close !== undefined) return d.close();
     const url = `${base}#k=${b.dataset.copy || b.dataset.share}`;
     if (b.dataset.share) { try { await navigator.share({ title: 'Summer 2027', text: `${b.dataset.who}, here’s where we might go next summer.`, url }); } catch { /* cancelled */ } return; }
-    try { await navigator.clipboard.writeText(url); b.textContent = 'Copied'; b.classList.add('copied'); setTimeout(() => { b.textContent = 'Copy link'; b.classList.remove('copied'); }, 1800); }
+    try { await navigator.clipboard.writeText(url); b.innerHTML = icon('check', 19, 2.4); b.classList.add('copied'); setTimeout(() => { b.innerHTML = icon('copy', 19); b.classList.remove('copied'); }, 1600); }
     catch { prompt('Copy this link', url); }
   };
   d.showModal();
@@ -337,11 +361,18 @@ function invite() {
 app.addEventListener('click', async (e) => {
   const t = e.target.closest('button, [data-sel], [data-open]');
   if (!t || S.dragging) return;
-  if (t.dataset.mode) { S.mode = t.dataset.mode; localStorage.setItem(MODE_STORE, S.mode); if (S.mode === 'swipe') resetDeck(); render(); scrollTo(0, 0); return; }
+  if (t.dataset.mode) { document.getElementById('toast').hidden = true; S.mode = t.dataset.mode; localStorage.setItem(MODE_STORE, S.mode); if (S.mode === 'swipe') resetDeck(); render(); scrollTo(0, 0); return; }
   if (t.dataset.invite !== undefined) return invite();
-  if (t.dataset.sel) { S.sel = t.dataset.sel; render(); if (!DESK.matches) document.querySelector('.detail')?.scrollIntoView({ behavior: REDUCED.matches ? 'auto' : 'smooth', block: 'start' }); return; }
-  if (t.dataset.open) { S.sel = t.dataset.open; S.mode = 'map'; localStorage.setItem(MODE_STORE, 'map'); render(); return; }
-  if (t.dataset.vote) { const v = await setVote(S.sel, t.dataset.vote); render(); if (v === 'yes') toast('Saved. Everyone can see you like this one.'); return; }
+  if (t.dataset.sel) {
+    S.sel = t.dataset.sel; render({ keepScroll: true });
+    if (!DESK.matches) {
+      document.querySelector(`.tile[data-sel="${CSS.escape(S.sel)}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: REDUCED.matches ? 'auto' : 'smooth' });
+      if (t.classList.contains('pin')) document.querySelector('.sheet')?.scrollIntoView({ behavior: REDUCED.matches ? 'auto' : 'smooth', block: 'start' });
+    }
+    return;
+  }
+  if (t.dataset.open) { S.sel = t.dataset.open; S.mode = 'map'; localStorage.setItem(MODE_STORE, 'map'); render(); if (!DESK.matches) document.querySelector('.sheet')?.scrollIntoView({ block: 'start' }); return; }
+  if (t.dataset.vote) { const v = await setVote(S.sel, t.dataset.vote); render({ keepScroll: true }); if (v === 'yes') toast('Saved. Everyone can see you like this one.'); return; }
   if (t.dataset.swipe) return decide(t.dataset.swipe);
   if (t.dataset.back !== undefined) { S.deckAt = Math.max(0, S.deckAt - 1); render(); return; }
   if (t.dataset.again !== undefined) { S.deckIds = opts().map((o) => o.id); S.deckAt = 0; render(); return; }
