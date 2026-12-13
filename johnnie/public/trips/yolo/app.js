@@ -371,6 +371,7 @@ function render({ keepScroll } = {}) {
     const m = $('.main'); if (m && my != null) m.scrollTop = my;
   }
   if ($('#detail').open && S.open) openDetail(S.open, true);
+  fitAct();
 }
 
 // ── gallery ──────────────────────────────────────────
@@ -699,10 +700,19 @@ function detail(o, inDialog = false) {
       ${practical(o)}
       ${safe(o.info?.site) ? '' : `<a class="ext" href="${lookUp(o)}" target="_blank" rel="noopener noreferrer">${icon('search', 17)} ${tx('Search the web')}</a>`}
     </div>
-    <div class="act"><button class="no" data-vote="no" data-oid="${esc(o.id)}" aria-pressed="${mv === 'no'}">${icon('x', 20, 2)}<span class="long">${tx('Not for us')}</span><span class="short">No</span></button><button class="yes" data-vote="yes" data-oid="${esc(o.id)}" aria-pressed="${mv === 'yes'}">${icon('heart', 20, 2)}<span class="long">${tx('Like it')}</span><span class="short">${isEs() ? 'Sí' : 'Yes'}</span></button><button class="love" data-vote="love" data-oid="${esc(o.id)}" aria-pressed="${mv === 'love'}">${icon('star', 20, 2)}<span class="long">${tx('Love it')}</span><span class="short">${isEs() ? 'Súper' : 'Super'}</span></button></div>
+    <div class="act"><button class="no" data-vote="no" data-oid="${esc(o.id)}" aria-pressed="${mv === 'no'}">${icon('x', 20, 2)}<span class="long">${tx('Not for us')}</span><span class="short">No</span></button><button class="yes" data-vote="yes" data-oid="${esc(o.id)}" aria-pressed="${mv === 'yes'}">${icon('heart', 20, 2)}<span class="long">${tx('Like it')}</span><span class="short">${isEs() ? 'Sí' : 'Yes'}</span></button><button class="love" data-vote="love" data-oid="${esc(o.id)}" aria-pressed="${mv === 'love'}">${icon('star', 20, 2)}<span class="long">${tx('Love it')}</span><span class="short">${isEs() ? 'Recontra' : 'Super'}</span></button></div>
   </article>`;
 }
 
+// the answer buttons show their full labels when they fit with room to spare, else the short ones
+function fitAct(root = document) {
+  for (const bar of root.querySelectorAll('.act')) {
+    bar.classList.remove('tight');
+    const tight = [...bar.querySelectorAll('button')].some((b) => { const l = b.querySelector('.long'); return l && l.scrollWidth > b.clientWidth * 0.66; }); // keep a third of the button as air
+    bar.classList.toggle('tight', tight);
+  }
+}
+addEventListener('resize', () => fitAct());
 function openDetail(id, keep) {
   const d = $('#detail'), o = byId(id); if (!o) return;
   const y = keep ? d.scrollTop : 0, gx = keep ? d.querySelector('.gal')?.scrollLeft : 0;
@@ -710,6 +720,7 @@ function openDetail(id, keep) {
   d.innerHTML = detail(o, true);
   if (!d.open) d.showModal();
   d.scrollTop = y; const g = d.querySelector('.gal'); if (g && gx) g.scrollLeft = gx;
+  fitAct(d);
 }
 
 // ── explore ──────────────────────────────────────────
@@ -939,7 +950,7 @@ document.addEventListener('click', async (e) => {
   if (ds.pick) { if (ds.pick === S.sel) return openDetail(ds.pick); scrollToCard(ds.pick); return; }
   if (ds.zoom) { const g = groups[+ds.zoom]; if (g) zoomToGroup(g); return; }
   if (ds.sel) {
-    if (DESK.matches) { const had = !!$('.float'); S.sel = ds.sel; const st = $('.mapstage'); if (st && had) { $('.float').innerHTML = detail(byId(S.sel), 'float'); $('.float').scrollTop = 0; layoutPins(); } else render({ keepScroll: true }); reveal(byId(S.sel)); }
+    if (DESK.matches) { const had = !!$('.float'); S.sel = ds.sel; const st = $('.mapstage'); if (st && had) { $('.float').innerHTML = detail(byId(S.sel), 'float'); fitAct(); $('.float').scrollTop = 0; layoutPins(); } else render({ keepScroll: true }); reveal(byId(S.sel)); }
     else { selectQuiet(ds.sel); scrollToCard(ds.sel); }
     return;
   }
