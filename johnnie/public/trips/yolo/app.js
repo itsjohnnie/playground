@@ -42,7 +42,7 @@ const CMS = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/';
 const cms = (f, w) => `${CMS}${f}/${w}px-${f.slice(f.lastIndexOf('/') + 1)}`;
 // photos of the stays themselves live in the trip's own storage: a large copy and a small one per photo
 const STORE = `${SUPABASE_URL}/storage/v1/object/public/trip27-photos/`;
-const pic = (p) => (p.s ? { src: `${STORE}${p.s}.jpg`, th: `${STORE}${p.s}-t.jpg`, by: p.by } : p.f ? { src: cms(p.f, 1280), th: cms(p.f, 330), by: p.by } : p);
+const pic = (p) => (p.s ? { src: `${STORE}${p.s}.webp`, th: `${STORE}${p.s}-t.webp`, by: p.by } : p.f ? { src: cms(p.f, 1280), th: cms(p.f, 330), by: p.by } : p);
 const pics = (o) => (o.photos?.length ? o.photos.map(pic) : [{ src: `photos/${o.id}.jpg`, th: `thumbs/${o.id}.jpg` }]);
 const thumb = (o) => pics(o)[0].th || pics(o)[0].src;
 const money = (r, est) => (r ? `${est ? '~' : ''}$${r[0]}${r[1] ? '–' + r[1] : ''}k` : '');
