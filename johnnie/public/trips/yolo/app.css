@@ -13,8 +13,6 @@
   --fill: oklch(0.21 0.01 250 / 0.06);
   --acc: oklch(0.6 0.17 38);
   --on-acc: oklch(0.99 0 0);
-  --love: oklch(0.55 0.2 278);
-  --on-love: oklch(0.99 0 0);
   --shade: oklch(0.3 0.02 250 / 0.07);
   /* light shadows: a hairline plus a wide, faint lift */
   --lift: 0 0 0 1px oklch(0.3 0.02 250 / 0.05), 0 1px 2px oklch(0.3 0.02 250 / 0.04), 0 8px 24px -6px oklch(0.3 0.02 250 / 0.1);
@@ -40,8 +38,6 @@
     --fill: oklch(0.95 0.01 250 / 0.08);
     --acc: oklch(0.71 0.16 42);
     --on-acc: oklch(0.17 0.01 50);
-    --love: oklch(0.74 0.14 280);
-    --on-love: oklch(0.17 0.02 280);
     --shade: oklch(0.05 0.02 255 / 0.4);
     --lift: 0 0 0 1px oklch(1 0 0 / 0.05), 0 8px 24px -6px oklch(0.05 0.02 255 / 0.5);
     --lift-hi: 0 0 0 1px oklch(1 0 0 / 0.06), 0 18px 40px -12px oklch(0.05 0.02 255 / 0.7);
@@ -93,6 +89,18 @@ svg.i { flex: none; display: block; }
 .chip i { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--acc); color: var(--on-acc); font-size: 11px; font-weight: 700; display: grid; place-items: center; }
 .faces { display: flex; gap: 3px; }
 .face { width: 25px; height: 25px; border-radius: 50%; display: grid; place-items: center; font-size: 9.5px; font-weight: 700; }
+/* the favourite (star) colour: teal by default, or red, green or yellow from Settings.
+   --love fills with --on-love text on it; --love-ink is the colour for a star or label on the page. */
+:root, :root[data-fav="teal"], .fav i[data-c="teal"] { --love: oklch(0.46 0.085 195); --on-love: oklch(0.99 0 0); --love-ink: oklch(0.46 0.085 195); }
+:root[data-fav="red"], .fav i[data-c="red"] { --love: oklch(0.52 0.19 27); --on-love: oklch(0.99 0 0); --love-ink: oklch(0.52 0.19 27); }
+:root[data-fav="green"], .fav i[data-c="green"] { --love: oklch(0.48 0.13 148); --on-love: oklch(0.99 0 0); --love-ink: oklch(0.48 0.13 148); }
+:root[data-fav="yellow"], .fav i[data-c="yellow"] { --love: oklch(0.86 0.16 92); --on-love: oklch(0.24 0.05 85); --love-ink: oklch(0.52 0.11 82); }
+@media (prefers-color-scheme: dark) {
+  :root, :root[data-fav="teal"], .fav i[data-c="teal"] { --love: oklch(0.53 0.09 195); --love-ink: oklch(0.8 0.1 190); }
+  :root[data-fav="red"], .fav i[data-c="red"] { --love: oklch(0.56 0.19 27); --love-ink: oklch(0.76 0.14 25); }
+  :root[data-fav="green"], .fav i[data-c="green"] { --love: oklch(0.53 0.13 148); --love-ink: oklch(0.8 0.15 148); }
+  :root[data-fav="yellow"], .fav i[data-c="yellow"] { --love-ink: oklch(0.88 0.15 95); }
+}
 .face.yes { background: var(--acc); color: var(--on-acc); }
 .face.love { background: var(--love); color: var(--on-love); }
 .face.no, .face.q { color: var(--soft); box-shadow: inset 0 0 0 1.2px var(--line); }
@@ -248,11 +256,13 @@ svg.i { flex: none; display: block; }
 .act .yes { color: var(--acc); background: color-mix(in oklch, var(--acc) 14%, transparent); }
 .act .no[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .act .yes[aria-pressed="true"] { background: var(--acc); color: var(--on-acc); }
-.act .love { color: var(--love); background: color-mix(in oklch, var(--love) 14%, transparent); }
+.act .love { color: var(--love-ink); background: color-mix(in oklch, var(--love) 14%, transparent); }
 .act .love[aria-pressed="true"] { background: var(--love); color: var(--on-love); }
 .act button[aria-pressed="true"] svg { fill: currentColor; }
 .act .no[aria-pressed="true"] svg { fill: none; }
 .act button span { max-width: 100%; }
+.act .short { display: none; }
+@media (max-width: 350px) { .act .long { display: none; } .act .short { display: inline; } }
 
 /* ── explore ───────────────────────────────────────── */
 .explore { padding: 4px 12px 0; }
@@ -311,7 +321,7 @@ svg.i { flex: none; display: block; }
 .rb:active { transform: scale(.92); }
 .rb.y { color: var(--on-acc); background: var(--acc); box-shadow: 0 8px 20px -6px color-mix(in oklch, var(--acc) 55%, transparent); }
 .rb.sm { width: 46px; height: 46px; color: var(--soft); }
-.rb.l { width: 56px; height: 56px; color: var(--love); }
+.rb.l { width: 56px; height: 56px; color: var(--love-ink); }
 @media (max-width: 380px) { .btns { gap: 10px; } .rb { width: 60px; height: 60px; } .rb.l { width: 50px; height: 50px; } .rb.sm { width: 42px; height: 42px; } }
 .rb.sm:disabled { opacity: .35; cursor: default; }
 .done { width: 100%; max-width: 440px; background: var(--card); border-radius: 26px; padding: 26px 20px 20px; box-shadow: var(--lift); }
@@ -347,6 +357,14 @@ svg.i { flex: none; display: block; }
 .lang b { display: block; font-size: 15.5px; font-weight: 650; }
 .lang small { display: block; font-size: 13px; color: var(--soft); margin-top: 1px; }
 .lang[aria-pressed="true"] { background: var(--fill); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.favs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.fav { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 12px 4px 10px; border-radius: 16px; font-size: 13px; font-weight: 600; box-shadow: inset 0 0 0 1px var(--line); transition: transform .16s var(--ease), box-shadow .2s ease, background-color .2s ease; }
+.fav:active { transform: scale(.97); }
+.fav i { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--love); color: var(--on-love); }
+.fav i svg { fill: currentColor; }
+.fav span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fav[aria-pressed="true"] { background: var(--fill); box-shadow: inset 0 0 0 1.5px var(--ink); }
+@media (max-width: 380px) { .favs { grid-template-columns: 1fr 1fr; } .fav { flex-direction: row; justify-content: flex-start; padding: 8px 10px; gap: 10px; } .fav i { width: 30px; height: 30px; } }
 .settings .hint { font-size: 13.5px; color: var(--soft); margin-top: 12px; line-height: 1.45; }
 .settings .btn { margin-top: 14px; }
 .people ul, .list ul { list-style: none; margin-top: 6px; }
