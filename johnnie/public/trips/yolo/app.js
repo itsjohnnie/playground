@@ -3,32 +3,49 @@
 // the device and sent to two Supabase functions; the host's key also returns prices.
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 import { W, H, LAND, project } from './land.js';
+import { icon } from './icons.js';
 
 const app = document.getElementById('app');
 const KEY_STORE = 'trip27.key';
 const MODE_STORE = 'trip27.mode';
+const FILTER_STORE = 'trip27.filters';
 const DESK = matchMedia('(min-width: 960px)');
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+// ── vocabulary ───────────────────────────────────────
+const KINDS = [['beach', 'Beach'], ['lake', 'Lake'], ['countryside', 'Countryside'], ['coast', 'Coast'], ['mountains', 'Mountains']];
+const WHERE = ['Caribbean', 'Americas', 'Europe', 'Indian Ocean', 'Pacific', 'Asia'];
+const TAGS = [['white_sand', 'White sand'], ['calm_water', 'Calm water'], ['kids_club', 'Kids club'], ['nanny', 'Babysitting'], ['pool', 'Pool'], ['villa', 'Whole house'], ['all_inclusive', 'All-inclusive']];
+const QUICK = ['white_sand', 'calm_water', 'kids_club'];
+const SHOW = [['all', 'Everything'], ['todo', 'Not answered'], ['ours', 'We said yes'], ['loved', 'Anyone said yes']];
+const SORTS = [['suggested', 'Suggested'], ['loved', 'Most loved'], ['price', 'Lowest price']];
+const KIND = Object.fromEntries(KINDS), TAG = Object.fromEntries(TAGS);
+const ON = { restaurant: 'Restaurant', chef: 'Chef', nanny: 'Nanny', spa: 'Spa' };
+const MODES = ['map', 'explore', 'swipe', 'answers'];
 
 // ── state ────────────────────────────────────────────
+const F0 = { kind: [], where: [], tags: [], show: 'all', max: 0, sort: 'suggested' };
 const S = {
   key: null, board: null, mode: localStorage.getItem(MODE_STORE) || 'map',
-  sel: null, deckAt: 0, deckIds: [], busy: false, dragging: false,
+  sel: null, open: null, deckAt: 0, deckIds: [], busy: false, dragging: false,
+  view: null, enter: true, pi: {}, f: loadFilters(),
 };
+function loadFilters() { try { return { ...F0, ...JSON.parse(localStorage.getItem(FILTER_STORE) || '{}') }; } catch { return { ...F0 }; } }
+const saveFilters = () => localStorage.setItem(FILTER_STORE, JSON.stringify(S.f));
 
 // ── helpers ──────────────────────────────────────────
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const photo = (o) => `photos/${encodeURIComponent(o.id)}.jpg`;
-const thumb = (o) => `thumbs/${encodeURIComponent(o.id)}.jpg`;
+// A photo is either a local file ({src, th}) or a Wikimedia Commons file path ({f: 'e/e1/Name.jpg'}).
+const CMS = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/';
+const cms = (f, w) => `${CMS}${f}/${w}px-${f.slice(f.lastIndexOf('/') + 1)}`;
+const pic = (p) => (p.f ? { src: cms(p.f, 1280), th: cms(p.f, 330), by: p.by } : p);
+const pics = (o) => (o.photos?.length ? o.photos.map(pic) : [{ src: `photos/${o.id}.jpg`, th: `thumbs/${o.id}.jpg` }]);
+const thumb = (o) => pics(o)[0].th || pics(o)[0].src;
 const money = (r, est) => (r ? `${est ? '~' : ''}$${r[0]}${r[1] ? '–' + r[1] : ''}k` : '');
 const top = (r) => (r ? r[r.length - 1] : 0);
-const ON = { restaurant: 'Restaurant', chef: 'Chef', nanny: 'Nanny', spa: 'Spa' };
-const ICON = {
-  x: '<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M5 5l12 12M17 5L5 17" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
-  heart: '<svg width="24" height="22" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 20s-8.5-5.2-8.5-11A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 8.5 3c0 5.8-8.5 11-8.5 11z" fill="currentColor"/></svg>',
-  lock: '<svg width="11" height="13" viewBox="0 0 11 13" aria-hidden="true"><rect x=".75" y="5.25" width="9.5" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2.75 5.25V3.5a2.75 2.75 0 0 1 5.5 0v1.75" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',
-};
-const onlyYou = '<span class="only">' + ICON.lock + ' Only you see this</span>';
+const onlyYou = `<span class="only">${icon('lock', 13, 2)} Only you see this</span>`;
 const me = () => S.board.me;
 const isHost = () => !!S.board?.me?.host;
 const opts = () => S.board.options;
@@ -38,6 +55,39 @@ const vote = (hid, oid) => S.board.votes?.[hid]?.[oid] || null;
 const myVote = (oid) => vote(me().id, oid);
 const yesFrom = (o) => hh().filter((h) => vote(h.id, o.id) === 'yes');
 const pair = (h) => `${esc(h.a)} &amp; ${esc(h.b)}`;
+const ini = (h) => esc((h.a[0] || '') + (h.b[0] || ''));
+const where = (o) => [...new Set([o.bay, o.island, o.country].filter(Boolean))].slice(0, 3).join(', ');
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const lookUp = (o) => `https://www.google.com/search?q=${encodeURIComponent(`${o.name} ${o.island}`)}`;
+
+// ── filters ──────────────────────────────────────────
+function matches(o, f = S.f) {
+  if (f.kind.length && !f.kind.includes(o.kind || 'beach')) return false;
+  if (f.where.length && !f.where.includes(o.region)) return false;
+  if (f.tags.some((t) => !(o.tags || []).includes(t))) return false;
+  if (f.show === 'todo' && myVote(o.id)) return false;
+  if (f.show === 'ours' && myVote(o.id) !== 'yes') return false;
+  if (f.show === 'loved' && !yesFrom(o).length) return false;
+  if (isHost() && f.max && o.price && top(o.price.w) > f.max) return false;
+  return true;
+}
+function sorted(list) {
+  const i = (o) => opts().indexOf(o);
+  if (S.f.sort === 'loved') return list.sort((a, b) => yesFrom(b).length - yesFrom(a).length || i(a) - i(b));
+  if (S.f.sort === 'price' && isHost()) return list.sort((a, b) => (top(a.price?.w) || 1e9) - (top(b.price?.w) || 1e9));
+  return list;
+}
+const visible = () => sorted(opts().filter((o) => matches(o)));
+const activeCount = () => S.f.kind.length + S.f.where.length + S.f.tags.length + (S.f.show !== 'all') + (isHost() && S.f.max ? 1 : 0);
+function setFilter(fn) {
+  fn(S.f); saveFilters();
+  S.view = null; S.enter = true;
+  const vis = visible();
+  if (!vis.some((o) => o.id === S.sel)) S.sel = vis[0]?.id || null;
+  resetDeck(); render({ keepScroll: true });
+  if ($('#filters').open) filtersSheet(true);
+}
+const toggle = (arr, v) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 
 let toastT;
 function toast(msg) {
@@ -81,21 +131,22 @@ async function boot() {
   try {
     S.board = await loadBoard();
   } catch (e) {
-    if (e.code === '28000' || e.status === 400) {
+    if (e.code === '28000' || e.status === 400 || e.status === 403) {
       localStorage.removeItem(KEY_STORE);
       return screen('That link didn’t work', 'Ask Johnnie for your household’s link and open it again on this phone.');
     }
-    return screen('Couldn’t load the beaches', 'Check your connection and reload the page.');
+    return screen('Couldn’t load the places', 'Check your connection and reload the page.');
   }
-  if (!['map', 'swipe', 'answers'].includes(S.mode)) S.mode = 'map';
-  S.sel = opts()[0]?.id;
+  if (!MODES.includes(S.mode)) S.mode = 'map';
+  S.sel = visible()[0]?.id || opts()[0]?.id;
   resetDeck();
   render();
   setInterval(refresh, 30000);
   addEventListener('focus', refresh);
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && refresh());
-  DESK.addEventListener('change', render);
-  new ResizeObserver(() => S.mode === 'map' && layoutPins()).observe(document.body);
+  DESK.addEventListener('change', () => render());
+  let w = innerWidth;
+  addEventListener('resize', () => { if (S.mode === 'map') layoutPins(); });
 }
 
 async function refresh() {
@@ -105,7 +156,7 @@ async function refresh() {
     if (S.dragging || S.busy) return;
     const changed = JSON.stringify(b) !== JSON.stringify(S.board);
     S.board = b;
-    if (changed && S.mode !== 'swipe') render();
+    if (changed && S.mode !== 'swipe') render({ keepScroll: true });
   } catch { /* quiet: try again next time */ }
 }
 
@@ -119,157 +170,448 @@ async function setVote(oid, v) {
   try { await sendVote(oid, v); }
   catch {
     if (prev) S.board.votes[me().id][oid] = prev; else delete S.board.votes[me().id][oid];
-    toast('That didn’t save. Check your connection and try again.');
-    render();
+    toast('That didn’t save. Check your connection.');
+    render({ keepScroll: true });
   } finally { S.busy = false; }
   return v;
 }
 
-// ── render ───────────────────────────────────────────
-function header() {
-  const n = opts().length;
-  const modes = [['map', 'Map'], ['swipe', 'One by one'], ['answers', 'Answers']];
+// ── chrome ───────────────────────────────────────────
+const TABS = [['map', 'map', 'Map'], ['explore', 'grid', 'Explore'], ['swipe', 'deck', 'One by one'], ['answers', 'answers', 'Answers']];
+function topbar() {
+  const left = visible().filter((o) => !myVote(o.id)).length;
+  const answered = opts().filter((o) => myVote(o.id)).length;
   return `<header class="topbar">
-    <div class="mark">Summer 2027</div>
-    ${S.mode === 'map' ? `<p class="intro">${n === 13 ? 'Thirteen' : n} beaches, ten nights, June 21 to July 1. Tap a photo to see who sleeps where.</p>` : ''}
-    <div class="tools">
-      <div class="mode" role="group" aria-label="View">${modes.map(([m, l]) => `<button data-mode="${m}" aria-pressed="${S.mode === m}">${l}</button>`).join('')}</div>
-      ${isHost() ? '<button class="chip-btn" data-invite>Links</button>' : ''}
-    </div>
+    <nav class="nav" aria-label="Views"><div class="tabs">${TABS.map(([m, ic, l]) => `<button class="tab" data-mode="${m}" aria-current="${S.mode === m ? 'page' : 'false'}">${icon(ic, 22)}<span>${l}</span>${m === 'swipe' && left ? `<i class="badge" aria-label="${left} left">${left > 99 ? '99+' : left}</i>` : ''}</button>`).join('')}</div></nav>
+    <div class="who"><span class="av">${ini(me())}</span><span><b>${pair(me())}</b>${isHost() ? 'Host' : `${answered} answered`}</span>
+      ${isHost() ? `<button class="btn sm" data-invite>${icon('share', 17)} Links</button>` : ''}</div>
   </header>`;
 }
-
-function render() {
-  if (!S.board) return;
-  const shell = S.mode === 'map' ? '' : S.mode === 'swipe' ? 'wide' : 'full';
-  let main = header(), aside = '';
-  if (S.mode === 'map') { main += mapView() + (isHost() ? strip() : ''); aside = detail(byId(S.sel)); }
-  if (S.mode === 'swipe') { main += deckView(); aside = answersView(true); }
-  if (S.mode === 'answers') { main += answersView(false); }
-  // on phones the detail flows under the map; on desktop it is the side panel
-  app.innerHTML = `<div class="shell ${shell}"><main>${main}${!DESK.matches && S.mode === 'map' ? aside : ''}</main>${DESK.matches || S.mode !== 'map' ? `<aside>${aside}</aside>` : ''}</div>`;
-  if (S.mode === 'map') layoutPins();
-  if (S.mode === 'swipe') bindDeck();
+function fbar() {
+  const n = activeCount(), vis = visible().length;
+  const chip = (on, attr, label) => `<button class="chip" ${attr} aria-pressed="${on}">${label}</button>`;
+  return `<div class="fbar"><div class="fscroll">
+      <button class="chip fbtn" data-filters aria-label="All filters${n ? `, ${n} on` : ''}">${icon('filters', 17)}<span>Filters</span>${n ? `<i>${n}</i>` : ''}</button>
+      ${KINDS.map(([k, l]) => chip(S.f.kind.includes(k), `data-kind="${k}"`, l)).join('')}
+      <span class="sep" aria-hidden="true"></span>
+      ${QUICK.map((t) => chip(S.f.tags.includes(t), `data-tag="${t}"`, TAG[t])).join('')}
+    </div>
+    <div class="fend"><span class="count">${vis === opts().length ? plural(vis, 'place') : `${vis} of ${opts().length}`}</span>${n ? `<button class="link" data-clear>Clear</button>` : ''}
+      ${isHost() ? `<button class="iconbtn ph-only" data-invite aria-label="Links for everyone">${icon('share', 20)}</button>` : `<span class="av ph-only" title="${pair(me())}">${ini(me())}</span>`}</div>
+  </div>`;
 }
 
-// map: land drawn to the measured width, photo pins as real buttons, pushed apart where they crowd
-function mapView() { return `<div class="mapwrap" id="map"></div>`; }
+function empty() {
+  return `<div class="empty"><span class="big">${icon('search', 26)}</span><h2>Nothing matches</h2><p>Try fewer filters.</p><button class="btn" data-clear>Clear filters</button></div>`;
+}
 
-function spread(items, minD, iters = 160) {
+function render({ keepScroll } = {}) {
+  if (!S.board) return;
+  const y = scrollY, sc = $('.rail-row')?.scrollLeft, my = $('.main')?.scrollTop;
+  const vis = visible();
+  let main = '', side = '';
+  if (!vis.length && S.mode !== 'answers') main = empty();
+  else if (S.mode === 'map') {
+    main = mapView(vis);
+  } else if (S.mode === 'explore') main = explore(vis);
+  else if (S.mode === 'swipe') { main = deckView(); side = DESK.matches ? answersView(true) : ''; }
+  else main = answersView(false);
+  app.innerHTML = `<div class="shell mode-${S.mode}${side ? ' has-side' : ''}">${topbar()}${fbar()}<main class="main">${main}</main>${side ? `<aside class="side">${side}</aside>` : ''}</div>`;
+  if (S.mode === 'map' && vis.length) { layoutPins({ enter: S.enter }); S.enter = false; bindMap(); bindPeek(); }
+  if (S.mode === 'swipe') bindDeck();
+  if (keepScroll) {
+    scrollTo(0, y);
+    const r = $('.rail-row'); if (r && sc != null) r.scrollLeft = sc;
+    const m = $('.main'); if (m && my != null) m.scrollTop = my;
+  }
+  if ($('#detail').open && S.open) openDetail(S.open, true);
+}
+
+// ── gallery ──────────────────────────────────────────
+function gallery(o, cls = '') {
+  const ps = pics(o);
+  return `<div class="galw ${cls}" data-at="start"><div class="gal">${ps.map((p, i) => `<figure><img src="${esc(p.src)}" alt="${i ? '' : esc(o.caption || o.name)}" loading="${i ? 'lazy' : 'eager'}" decoding="async">${p.by ? `<figcaption>${esc(p.by)}</figcaption>` : ''}</figure>`).join('')}</div>
+    ${ps.length > 1 ? `<span class="gn" aria-hidden="true">1 / ${ps.length}</span><button class="ga prev" data-gal="-1" aria-label="Previous photo">${icon('back', 20, 2)}</button><button class="ga next" data-gal="1" aria-label="Next photo">${icon('chevron', 20, 2)}</button>` : ''}</div>`;
+}
+document.addEventListener('scroll', (e) => {
+  const g = e.target; if (!(g instanceof Element) || !g.classList.contains('gal')) return;
+  const i = Math.round(g.scrollLeft / g.clientWidth), n = g.children.length, w = g.parentElement;
+  const t = w.querySelector('.gn'); if (t) t.textContent = `${i + 1} / ${n}`;
+  w.dataset.at = i === 0 ? 'start' : i === n - 1 ? 'end' : '';
+}, true);
+
+// ── map ──────────────────────────────────────────────
+// The map fills the screen. The view is a centre (cx, cy, in map units) and a zoom z,
+// where z = 1 is the smallest scale that still covers the screen.
+const MIN_W = 36; // tightest zoom, in map units across (about 13 degrees)
+const latY = (lat) => project(0, lat)[1];
+function mapView(vis) {
+  const o = byId(S.sel);
+  const float = DESK.matches
+    ? (o ? `<aside class="float" aria-label="${esc(o.name)}">${detail(o, 'float')}</aside>` : '')
+    : peek(vis);
+  return `<section class="mapstage${o ? ' has-sel' : ''}"><div class="mapwrap" id="map"></div>
+    <div class="mapctl">${DESK.matches ? `<button class="mapbtn sq" data-zin aria-label="Zoom in">${icon('plus', 18, 2)}</button><button class="mapbtn sq" data-zout aria-label="Zoom out">${icon('minus', 18, 2)}</button>` : ''}<button class="mapbtn" data-world>${icon('globe', 17)} Show all</button></div>
+    ${float}</section>`;
+}
+
+// screen geometry for a view
+function geo(v, w, h) {
+  const s0 = Math.max(w / W, h / H), s = s0 * v.z;
+  const hw = w / (2 * s), hh = h / (2 * s);
+  const cx = Math.min(W - hw, Math.max(hw, v.cx)), cy = Math.min(H - hh, Math.max(hh, v.cy));
+  return { s, x0: cx - hw, y0: cy - hh, cx, cy, s0, zMax: w / (s0 * MIN_W) };
+}
+const clampView = (v, w, h) => { const z = Math.min(Math.max(1, v.z), w / (Math.max(w / W, h / H) * MIN_W)); const g = geo({ ...v, z }, w, h); return { cx: g.cx, cy: g.cy, z }; };
+// the part of the map not covered by the filter bar, the card or the tab bar
+function insets(el) {
+  const r = el.getBoundingClientRect(), i = { t: 0, r: 0, b: 0, l: 0 };
+  const fb = $('.fbar'); if (fb && getComputedStyle(fb).position !== 'static') i.t = Math.max(0, fb.getBoundingClientRect().bottom - r.top);
+  else if (fb && DESK.matches) i.t = Math.max(0, fb.getBoundingClientRect().bottom - r.top);
+  const fl = $('.float'); if (fl) i.r = r.right - fl.getBoundingClientRect().left;
+  const pk = $('.peek'); if (pk) i.b = r.bottom - pk.getBoundingClientRect().top;
+  return i;
+}
+// a view that shows these map points inside the free area
+function fitView(pts, el) {
+  const w = el.clientWidth, h = el.clientHeight, i = insets(el);
+  const fw = Math.max(80, w - i.l - i.r - 40), fh = Math.max(80, h - i.t - i.b - 40);
+  if (!pts.length) return { cx: W / 2, cy: H / 2, z: 1 };
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  const bw = Math.max(MIN_W, Math.max(...xs) - Math.min(...xs)), bh = Math.max(MIN_W * H / W, Math.max(...ys) - Math.min(...ys));
+  const s0 = Math.max(w / W, h / H), s = Math.min(fw / bw, fh / bh);
+  const z = Math.max(1, s / s0), sz = s0 * Math.min(z, w / (s0 * MIN_W));
+  // centre the box in the free area, not the whole screen
+  const mx = (Math.min(...xs) + Math.max(...xs)) / 2, my = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const dx = (i.l - i.r) / 2 / sz, dy = (i.t - i.b) / 2 / sz;
+  return clampView({ cx: mx - dx, cy: my - dy, z }, w, h);
+}
+const placePts = (list) => list.map((o) => project(o.lon, o.lat));
+
+function spread(items, minD, iters = 120) {
   const b = items.map((o) => ({ ...o, bx: o.x, by: o.y }));
-  for (let n = 0; n < iters; n++) for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) {
-    const dx = b[j].bx - b[i].bx, dy = b[j].by - b[i].by, d = Math.hypot(dx, dy) || 0.01;
-    if (d < minD) { const p = (minD - d) / 2, ux = dx / d, uy = dy / d; b[i].bx -= ux * p; b[i].by -= uy * p; b[j].bx += ux * p; b[j].by += uy * p; }
+  for (let n = 0; n < iters; n++) {
+    let moved = false;
+    for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) {
+      const dx = b[j].bx - b[i].bx, dy = b[j].by - b[i].by, d = Math.hypot(dx, dy) || 0.01, need = b[i].r != null ? b[i].r + b[j].r + minD : minD;
+      if (d < need) { moved = true; const p = (need - d) / 2, ux = dx / d, uy = dy / d; b[i].bx -= ux * p; b[i].by -= uy * p; b[j].bx += ux * p; b[j].by += uy * p; }
+    }
+    if (!moved) break;
   }
   return b;
 }
 
-function layoutPins() {
-  const el = document.getElementById('map');
+// lines of latitude and longitude, drawn once in map units
+const GRAT = (() => {
+  let d = '';
+  for (let lon = -180; lon <= 180; lon += 30) { d += 'M'; for (let lat = -84; lat <= 84; lat += 4) { const [x, y] = project(lon - 30, lat); d += `${x.toFixed(1)},${y.toFixed(1)} `; } }
+  for (let lat = -60; lat <= 60; lat += 30) { d += 'M'; for (let lon = -180; lon <= 180; lon += 4) { const [x, y] = project(lon - 30, lat); d += `${x.toFixed(1)},${y.toFixed(1)} `; } }
+  return d;
+})();
+// land colour by latitude: snow, forest, meadow, dry belt, tropics
+const BANDS = [[84, 'snow'], [74, 'snow'], [62, 'boreal'], [48, 'green'], [32, 'dry'], [24, 'dry'], [12, 'trop'], [-10, 'trop'], [-22, 'dry'], [-28, 'dry'], [-40, 'green'], [-54, 'boreal'], [-66, 'snow'], [-90, 'snow']];
+const STOPS = BANDS.map(([lat, c]) => `<stop offset="${(latY(lat) / H).toFixed(4)}" style="stop-color:var(--l-${c})"/>`).join('');
+
+let groups = [], base = null;
+function layoutPins({ enter = false } = {}) {
+  const el = $('#map');
   if (!el) return;
-  const w = el.clientWidth, s = w / W, h = Math.round(H * s);
-  const R = w > 700 ? 22 : w > 480 ? 17 : 14, RS = Math.round(R * 1.4);
-  const pts = spread(opts().map((o) => { const [x, y] = project(o.lon, o.lat); return { o, x: x * s, y: y * s }; }), R * 2 + 6)
-    .map((p) => ({ ...p, bx: Math.min(w - R - 2, Math.max(R + 2, p.bx)), by: Math.min(h - R - 2, Math.max(R + 2, p.by)) }));
-  const lines = pts.map((p) => (Math.hypot(p.bx - p.x, p.by - p.y) > 3 ? `<line x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${p.bx.toFixed(1)}" y2="${p.by.toFixed(1)}"/>` : '') + `<circle class="dot" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2"/>`).join('');
-  const pins = pts.map(({ o, bx, by }) => {
-    const r = o.id === S.sel ? RS : R, mv = myVote(o.id);
-    return `<button class="pin" data-sel="${esc(o.id)}" aria-current="${o.id === S.sel}" aria-label="${esc(o.name)}, ${esc(o.island)}${mv ? (mv === 'yes' ? ', you said yes' : ', you said no') : ''}" style="left:${bx.toFixed(1)}px;top:${by.toFixed(1)}px;width:${r * 2}px;height:${r * 2}px"><img src="${thumb(o)}" alt="" loading="lazy">${mv ? `<span class="mine ${mv === 'no' ? 'no' : ''}">${mv === 'yes' ? ICON.heart : ICON.x}</span>` : ''}</button>`;
+  const w = el.clientWidth, h = el.clientHeight;
+  if (!S.view) {
+    S.view = fitView(placePts(visible()), el);
+    // on a phone the world doesn't fit, so start on the selected place
+    const o = byId(S.sel); if (!DESK.matches && o) S.view = centreOn(o, S.view, el);
+  }
+  S.view = clampView(S.view, w, h);
+  const g0 = geo(S.view, w, h), { s, x0, y0 } = g0;
+  base = { s, x0, y0 };
+  const R = w > 700 ? 22 : 19, RS = Math.round(R * 1.4);
+  const pts = visible().map((o) => { const [x, y] = project(o.lon, o.lat); return { o, x: (x - x0) * s, y: (y - y0) * s, bx0: x, by0: y }; })
+    .filter((p) => p.x > -R && p.x < w + R && p.y > -R && p.y < h + R);
+  groups = [];
+  // zoomed right in, places on the same island fan out instead of grouping
+  const atMax = w / s <= MIN_W * 1.8, D = R * 2.1;
+  // the selected place always keeps its own pin
+  for (const p of pts.slice().sort((a, b) => (b.o.id === S.sel) - (a.o.id === S.sel))) {
+    const g = atMax || p.o.id === S.sel ? null : groups.find((g) => !g.sel && Math.hypot(g.x - p.x, g.y - p.y) < D);
+    if (g) g.m.push(p); else groups.push({ x: p.x, y: p.y, m: [p], sel: p.o.id === S.sel });
+  }
+  groups.forEach((g) => { g.x = g.m.reduce((a, p) => a + p.x, 0) / g.m.length; g.y = g.m.reduce((a, p) => a + p.y, 0) / g.m.length; });
+  const laid = spread(groups.map((g, i) => ({ i, x: g.x, y: g.y, r: g.sel ? RS : g.m.length > 1 ? R + 4 : R })), 8);
+  const lines = laid.map((p) => (groups[p.i].m.length === 1 && Math.hypot(p.bx - p.x, p.by - p.y) > 3 ? `<line x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${p.bx.toFixed(1)}" y2="${p.by.toFixed(1)}"/><circle class="dot" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.5"/>` : '')).join('');
+  const pins = laid.map(({ i, bx, by }) => {
+    const g = groups[i], o = g.m[0].o, many = g.m.length > 1, cur = g.m.some((p) => p.o.id === S.sel);
+    const r = !many && cur ? RS : R, mv = myVote(o.id);
+    const style = `left:${bx.toFixed(1)}px;top:${by.toFixed(1)}px;width:${r * 2}px;height:${r * 2}px`;
+    if (many) return `<button class="pin cl" data-zoom="${i}" aria-label="${g.m.length} places, zoom in" style="${style}"><img src="${esc(thumb(o))}" alt="" loading="lazy"><span class="n">${g.m.length}</span></button>`;
+    return `<button class="pin" data-sel="${esc(o.id)}" aria-current="${cur}" aria-label="${esc(o.name)}, ${esc(o.island)}${mv ? (mv === 'yes' ? ', you said yes' : ', you said no') : ''}" style="${style}"><img src="${esc(thumb(o))}" alt="" loading="lazy">${mv === 'yes' ? `<span class="mine">${icon('heart', 10, 3)}</span>` : ''}</button>`;
   }).join('');
-  el.innerHTML = `<svg class="landmap" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><path class="land" transform="scale(${s.toFixed(5)})" d="${LAND}"/>${lines}</svg>${pins}`;
+  const sw = (px) => (px / s).toFixed(3); // a stroke this many screen pixels wide
+  const k = Math.min(1.7, Math.pow(S.view.z, 0.25));
+  el.innerHTML = `<div class="layer"><svg class="landmap" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">
+    <defs><linearGradient id="lg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${H}">${STOPS}</linearGradient></defs>
+    <g transform="translate(${(-x0 * s).toFixed(2)},${(-y0 * s).toFixed(2)}) scale(${s.toFixed(5)})">
+      <path class="grat" d="${GRAT}" stroke-width="${sw(1)}"/>
+      <path class="sh2" d="${LAND}" stroke-width="${sw(14 * k)}"/>
+      <path class="sh1" d="${LAND}" stroke-width="${sw(7 * k)}"/>
+      <path class="sand" d="${LAND}" stroke-width="${sw(2.6 * k)}"/>
+      <path class="land" d="${LAND}" stroke-width="${sw(0.8)}"/>
+    </g>${lines}</svg><div class="pins${enter ? ' enter' : ''}">${pins}</div></div>`;
 }
 
-// host only: everything on one price line, with flights for all eleven
-function strip() {
-  const os = opts().filter((o) => o.price);
-  if (!os.length) return '';
-  const lo = Math.floor(Math.min(...os.map((o) => top(o.price.w))) / 50) * 50, hi = Math.ceil(Math.max(...os.map((o) => top(o.price.w))) / 50) * 50 || lo + 50;
-  const VW = 1000, X = (v) => ((v - lo) / (hi - lo)) * VW, lanes = [];
-  const dots = os.slice().sort((a, b) => top(a.price.w) - top(b.price.w)).map((o) => {
-    const x = X(top(o.price.w)); let lane = 0; while ((lanes[lane] ?? -99) > x - 34) lane++; lanes[lane] = x;
-    const s = o.id === S.sel, y = 74 - lane * 32;
-    return `<g class="sp${s ? ' sel' : ''}" data-sel="${esc(o.id)}" transform="translate(${x.toFixed(1)},${y})"><title>${esc(o.name)}: ${money(o.price.w, o.price.wEst)}</title><line y1="15" y2="${100 - y}"/><circle r="${s ? 17 : 15}"/>${s ? `<text class="sl" y="-25" text-anchor="middle">${money(o.price.w, o.price.wEst)}</text>` : ''}<image href="${thumb(o)}" x="-14" y="-14" width="28" height="28" clip-path="circle(14px)" preserveAspectRatio="xMidYMid slice"/></g>`;
-  }).join('');
-  const ticks = [];
-  for (let v = lo; v <= hi; v += 50) ticks.push(`<text x="${X(v)}" y="124" text-anchor="${v === lo ? 'start' : v === hi ? 'end' : 'middle'}">$${v}k</text>${v !== lo && v !== hi ? `<line class="tier" x1="${X(v)}" x2="${X(v)}" y1="0" y2="100"/>` : ''}`);
-  return `<section class="strip"><div class="sh"><h2>Total for all eleven, with flights</h2>${onlyYou}</div><svg viewBox="-20 -40 ${VW + 40} 172" role="img" aria-label="Prices with flights, from $${lo}k to $${hi}k"><line class="axis" x1="0" x2="${VW}" y1="100" y2="100"/>${ticks.join('')}${dots}</svg></section>`;
+// move the drawn layer to show view v without redrawing (pans, pinches, animations)
+function preview(v) {
+  const el = $('#map'), layer = el?.querySelector('.layer'); if (!layer || !base) return;
+  const g = geo(v, el.clientWidth, el.clientHeight), k = g.s / base.s;
+  layer.style.transform = `translate(${((base.x0 - g.x0) * g.s).toFixed(2)}px,${((base.y0 - g.y0) * g.s).toFixed(2)}px) scale(${k.toFixed(5)})`;
+  layer.style.setProperty('--k', (1 / k).toFixed(4));
+}
+let anim = 0;
+function animateTo(target, { fade = false } = {}) {
+  const el = $('#map'); if (!el) return;
+  cancelAnimationFrame(anim);
+  const w = el.clientWidth, h = el.clientHeight, from = clampView(S.view, w, h), to = clampView(target, w, h);
+  if (REDUCED.matches) { S.view = to; return layoutPins(); }
+  if (fade) el.querySelector('.pins')?.classList.add('out');
+  el.querySelectorAll('line, .dot').forEach((n) => n.remove());
+  const t0 = performance.now(), T = fade ? 480 : 360, ease = (t) => 1 - Math.pow(1 - t, 4);
+  const lz0 = Math.log(from.z), lz1 = Math.log(to.z);
+  S.dragging = true;
+  const step = (now) => {
+    const t = Math.min(1, (now - t0) / T), e = ease(t);
+    S.view = { cx: from.cx + (to.cx - from.cx) * e, cy: from.cy + (to.cy - from.cy) * e, z: Math.exp(lz0 + (lz1 - lz0) * e) };
+    preview(S.view);
+    if (t < 1) anim = requestAnimationFrame(step); else { S.view = to; S.dragging = false; layoutPins({ enter: fade }); }
+  };
+  anim = requestAnimationFrame(step);
+}
+function zoomBy(f, px, py) {
+  const el = $('#map'), w = el.clientWidth, h = el.clientHeight, g = geo(S.view, w, h);
+  px ??= w / 2; py ??= h / 2;
+  const mx = g.x0 + px / g.s, my = g.y0 + py / g.s, z = S.view.z * f, s2 = g.s0 * z;
+  return { cx: mx - px / s2 + w / (2 * s2), cy: my - py / s2 + h / (2 * s2), z };
+}
+function zoomToGroup(gr) {
+  animateTo(fitView(gr.m.map((p) => [p.bx0, p.by0]), $('#map')), { fade: true });
+}
+// a view with this place in the middle of the free area
+function centreOn(o, v, el) {
+  const w = el.clientWidth, h = el.clientHeight, i = insets(el), g = geo(v, w, h), [mx, my] = project(o.lon, o.lat);
+  return clampView({ cx: mx - ((i.l + w - i.r) / 2 - w / 2) / g.s, cy: my - ((i.t + h - i.b) / 2 - h / 2) / g.s, z: v.z }, w, h);
+}
+// bring a place into the free area if it isn't there already
+function reveal(o) {
+  const el = $('#map'); if (!el || !o) return;
+  const w = el.clientWidth, h = el.clientHeight, g = geo(S.view, w, h), i = insets(el), [mx, my] = project(o.lon, o.lat);
+  const x = (mx - g.x0) * g.s, y = (my - g.y0) * g.s, pad = 48;
+  if (x > i.l + pad && x < w - i.r - pad && y > i.t + pad && y < h - i.b - pad) return;
+  animateTo(centreOn(o, S.view, el));
 }
 
-function onsite(o) {
-  return `<div class="onsite">${Object.entries(o.onsite || {}).map(([k, v]) => `<span class="${v === 'no' ? 'no' : ''}">${esc(ON[k] || k)}${v === 'ask' ? ' on request' : ''}</span>`).join('')}</div>`;
-}
-const onsiteText = (o) => Object.entries(o.onsite || {}).filter(([, v]) => v !== 'no').map(([k, v]) => (ON[k] || k) + (v === 'ask' ? ' on request' : '')).join(', ');
-function whoSaid(o) {
-  const ys = yesFrom(o).filter((h) => h.id !== me().id);
-  return ys.length ? `${ys.map((h) => esc(h.a)).join(', ')} ${ys.length === 1 ? 'likes' : 'like'} this one.` : '';
+// drag to pan, pinch or scroll to zoom
+function bindMap() {
+  const el = $('#map'); if (!el || el.dataset.bound) return;
+  el.dataset.bound = '1';
+  const ptrs = new Map(); let start = null, moved = false, last = [], settle = 0;
+  const finish = () => { S.dragging = false; layoutPins(); };
+  const snapshot = () => {
+    const [a, b] = [...ptrs.values()];
+    return { v: { ...S.view }, a: { ...a }, d: b ? Math.hypot(a.x - b.x, a.y - b.y) : 0, m: b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : { ...a } };
+  };
+  el.addEventListener('pointerdown', (e) => {
+    if (e.button) return;
+    cancelAnimationFrame(anim);
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    start = snapshot(); moved = false; last = [{ x: e.clientX, y: e.clientY, t: e.timeStamp }];
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!ptrs.has(e.pointerId)) return;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const now = snapshot();
+    if (!moved && Math.hypot(now.m.x - start.m.x, now.m.y - start.m.y) < 6 && !(now.d && start.d && Math.abs(now.d - start.d) > 6)) return;
+    if (!moved) { moved = true; S.dragging = true; try { el.setPointerCapture(e.pointerId); } catch { /* gone */ } }
+    const w = el.clientWidth, h = el.clientHeight, r = el.getBoundingClientRect(), g = geo(start.v, w, h);
+    const f = start.d && now.d ? now.d / start.d : 1, s2 = g.s0 * start.v.z * f;
+    // the map point under the start midpoint follows the current midpoint
+    const mx = g.x0 + (start.m.x - r.left) / g.s, my = g.y0 + (start.m.y - r.top) / g.s;
+    S.view = clampView({ cx: mx - (now.m.x - r.left) / s2 + w / (2 * s2), cy: my - (now.m.y - r.top) / s2 + h / (2 * s2), z: start.v.z * f }, w, h);
+    preview(S.view);
+    last.push({ x: now.m.x, y: now.m.y, t: e.timeStamp }); if (last.length > 5) last.shift();
+  });
+  const up = (e) => {
+    if (!ptrs.has(e.pointerId)) return;
+    const pinch = ptrs.size > 1;
+    ptrs.delete(e.pointerId);
+    if (ptrs.size) { start = snapshot(); return; }
+    if (!moved) return;
+    setTimeout(() => (moved = false));
+    // a flick keeps the map gliding for a moment
+    const a = last[0], b = last[last.length - 1], dt = b.t - a.t;
+    const vx = dt > 0 ? (b.x - a.x) / dt : 0, vy = dt > 0 ? (b.y - a.y) / dt : 0;
+    if (pinch || REDUCED.matches || Math.hypot(vx, vy) < 0.3 || e.timeStamp - b.t > 80) return finish();
+    const g = geo(S.view, el.clientWidth, el.clientHeight), T = 0.325; // seconds of glide
+    animateTo({ cx: S.view.cx - (vx * 1000 * T) / g.s, cy: S.view.cy - (vy * 1000 * T) / g.s, z: S.view.z });
+  };
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+  el.addEventListener('click', (e) => { if (moved) { e.stopPropagation(); e.preventDefault(); } }, true);
+  el.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    cancelAnimationFrame(anim);
+    const r = el.getBoundingClientRect();
+    S.dragging = true;
+    S.view = clampView(zoomBy(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0022)), e.clientX - r.left, e.clientY - r.top), el.clientWidth, el.clientHeight);
+    preview(S.view);
+    clearTimeout(settle); settle = setTimeout(finish, 160);
+  }, { passive: false });
+  el.addEventListener('dblclick', (e) => { const r = el.getBoundingClientRect(); animateTo(zoomBy(2, e.clientX - r.left, e.clientY - r.top)); });
 }
 
-function detail(o) {
+// phone: the places as cards over the bottom of the map; the middle one is the selected place
+function peek(vis) {
+  return `<div class="peek"><div class="rail-row" role="list">${vis.map((o) => {
+    const mv = myVote(o.id), tags = [KIND[o.kind], ...(o.tags || []).filter((t) => QUICK.includes(t)).map((t) => TAG[t])].filter(Boolean).slice(0, 3).join(' · ');
+    return `<div role="listitem" class="pk" data-pk="${esc(o.id)}" aria-current="${o.id === S.sel}"><button class="pkb" data-pick="${esc(o.id)}"><img src="${esc(thumb(o))}" alt="" loading="lazy"><span class="pkt"><span class="pkw">${esc(o.island)}</span><b>${esc(o.name)}</b><span class="pkg">${esc(tags)}</span></span></button><button class="pklike" data-like="${esc(o.id)}" aria-pressed="${mv === 'yes'}" aria-label="${mv === 'yes' ? 'You love it' : 'Love it'}">${icon('heart', 18, 2.2)}</button></div>`;
+  }).join('')}</div></div>`;
+}
+function bindPeek() {
+  const row = $('.peek .rail-row'); if (!row || row.dataset.bound) return;
+  row.dataset.bound = '1';
+  let t = 0;
+  const pick = () => {
+    const mid = row.getBoundingClientRect().left + row.clientWidth / 2;
+    let best = null, bd = 1e9;
+    for (const c of row.children) { const r = c.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - mid); if (d < bd) { bd = d; best = c; } }
+    const id = best?.dataset.pk; if (!id || id === S.sel) return;
+    selectQuiet(id); reveal(byId(id));
+  };
+  row.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(pick, 90); }, { passive: true });
+  // start with the selected card in the middle
+  const cur = row.querySelector(`[data-pk="${CSS.escape(S.sel || '')}"]`);
+  if (cur) row.scrollLeft = cur.offsetLeft - (row.clientWidth - cur.clientWidth) / 2;
+}
+function selectQuiet(id) {
+  S.sel = id;
+  $$('.peek .pk').forEach((c) => c.setAttribute('aria-current', String(c.dataset.pk === id)));
+  layoutPins();
+}
+function scrollToCard(id) {
+  const row = $('.peek .rail-row'), c = row?.querySelector(`[data-pk="${CSS.escape(id)}"]`); if (!c) return;
+  row.scrollTo({ left: c.offsetLeft - (row.clientWidth - c.clientWidth) / 2, behavior: REDUCED.matches ? 'auto' : 'smooth' });
+}
+
+// ── one place in full ────────────────────────────────
+const tagChips = (o) => {
+  const tags = (o.tags || []).filter((t) => TAG[t]).map((t) => `<span>${TAG[t]}</span>`);
+  const on = Object.entries(o.onsite || {}).filter(([k]) => !(k === 'nanny' && o.tags?.includes('nanny'))).map(([k, v]) => `<span class="${v === 'no' ? 'no' : ''}">${esc(ON[k] || k)}${v === 'ask' ? ' on request' : ''}</span>`);
+  return `<div class="chips">${[...tags, ...on].join('')}</div>`;
+};
+const likers = (o) => yesFrom(o).filter((h) => h.id !== me().id).map((h) => esc(h.a));
+const row = (ic, label, value) => `<div class="row">${icon(ic, 20)}<span class="k">${label}</span><span class="v">${value}</span></div>`;
+const hasUnits = (o) => Object.keys(o.units || {}).length > 0;
+
+function detail(o, inDialog = false) {
   if (!o) return '';
-  const mv = myVote(o.id), p = o.price;
-  return `<article class="detail">
-    <img class="hero" src="${photo(o)}" alt="${esc(o.caption || o.name)}">
+  const fl = inDialog === 'float'; if (fl) inDialog = false;
+  const mv = myVote(o.id), p = o.price, lk = likers(o);
+  return `<article class="sheet${inDialog ? ' in-dialog' : ''}">
+    ${inDialog ? `<button class="iconbtn close" data-close-detail aria-label="Close">${icon('x', 20, 2)}</button>` : fl ? `<button class="iconbtn close" data-unsel aria-label="Close">${icon('x', 20, 2)}</button>` : '<div class="grab" aria-hidden="true"></div>'}
+    ${gallery(o, 'hero')}
     <div class="in">
-      <p class="where">${esc(o.bay)}, ${esc(o.island)}</p>
-      <h1>${esc(o.name)}</h1>
+      <p class="where">${icon('pin', 15, 2)} ${esc(where(o))}${o.kind ? ` <span class="kind">${esc(KIND[o.kind] || '')}</span>` : ''}</p>
+      <h2>${esc(o.name)}</h2>
       <p class="line">${esc(o.line)}</p>
-      ${p ? `<div class="money"><dl><div><dt>With flights</dt><dd>${money(p.w, p.wEst)}</dd></div><div><dt>Without flights</dt><dd>${money(p.wo, p.woEst)}</dd></div></dl>${p.note ? `<p>${esc(p.note)}</p>` : ''}${onlyYou}</div>` : ''}
-      <h3>Where everyone sleeps</h3>
-      <ul class="units">${hh().map((h) => `<li class="${h.id === me().id ? 'me' : ''}"><b>${pair(h)}</b><span>${esc(o.units?.[h.id] || '')}</span></li>`).join('')}</ul>
-      <h3>On site</h3>${onsite(o)}
-      ${o.catch ? `<h3>The catch</h3><p class="catch">${esc(o.catch)}</p>` : ''}
-      ${whoSaid(o) ? `<p class="who">${whoSaid(o)}</p>` : ''}
+      <div class="rows">
+        ${hasUnits(o) ? row('bed', 'Your room', esc(o.units?.[me().id] || '')) : ''}
+        ${row('users', 'Who likes it', lk.length ? lk.join(', ') : 'Nobody yet')}
+        ${p ? row('plane', `With flights ${icon('lock', 12, 2)}`, money(p.w, p.wEst)) + row('lock', 'Without flights', money(p.wo, p.woEst)) : ''}
+      </div>
+      ${p?.note ? `<p class="hostnote">${icon('lock', 13, 2)} ${esc(p.note)}</p>` : ''}
+      <h3>${icon('baby', 17)} What it has</h3>${tagChips(o)}
+      ${o.catch ? `<h3>${icon('alert', 17)} The catch</h3><p class="catch">${esc(o.catch)}</p>` : ''}
+      ${hasUnits(o) ? `<h3>${icon('bed', 17)} Where everyone sleeps</h3>
+      <ul class="units">${hh().map((h) => `<li class="${h.id === me().id ? 'me' : ''}"><span class="av sm">${ini(h)}</span><b>${pair(h)}</b><span>${esc(o.units?.[h.id] || '')}</span></li>`).join('')}</ul>` : ''}
+      <a class="ext" href="${lookUp(o)}" target="_blank" rel="noopener noreferrer">${icon('ext', 17)} More photos and the website</a>
     </div>
-    <div class="act"><button class="no" data-vote="no" aria-pressed="${mv === 'no'}">Not for us</button><button class="yes" data-vote="yes" aria-pressed="${mv === 'yes'}">We’d love this</button></div>
+    <div class="act"><button class="no" data-vote="no" data-oid="${esc(o.id)}" aria-pressed="${mv === 'no'}">${icon('x', 20, 2)} Not for us</button><button class="yes" data-vote="yes" data-oid="${esc(o.id)}" aria-pressed="${mv === 'yes'}">${icon('heart', 20, 2)} Love it</button></div>
   </article>`;
 }
 
-// one by one
+function openDetail(id, keep) {
+  const d = $('#detail'), o = byId(id); if (!o) return;
+  const y = keep ? d.scrollTop : 0, gx = keep ? d.querySelector('.gal')?.scrollLeft : 0;
+  S.open = id;
+  d.innerHTML = detail(o, true);
+  if (!d.open) d.showModal();
+  d.scrollTop = y; const g = d.querySelector('.gal'); if (g && gx) g.scrollLeft = gx;
+}
+
+// ── explore ──────────────────────────────────────────
+function explore(vis) {
+  const host = isHost();
+  return `<section class="explore"><div class="xhead"><h2>${plural(vis.length, 'place')}</h2>
+      <label class="sortsel">${icon('sort', 16)}<select data-sort aria-label="Sort">${SORTS.filter(([k]) => k !== 'price' || host).map(([k, l]) => `<option value="${k}" ${S.f.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
+    <div class="grid">${vis.map((o) => {
+      const mv = myVote(o.id), ys = yesFrom(o);
+      return `<article class="xc">
+        ${gallery(o)}
+        <button class="like${mv === 'yes' ? ' on' : ''}" data-like="${esc(o.id)}" aria-pressed="${mv === 'yes'}" aria-label="${mv === 'yes' ? 'You love this. Tap to undo' : 'Love it'}">${icon('heart', 20, 2.2)}</button>
+        <button class="xi" data-open="${esc(o.id)}"><span class="where">${esc(where(o))}</span><b>${esc(o.name)}</b>
+          <span class="tags">${[KIND[o.kind], ...(o.tags || []).filter((t) => QUICK.includes(t)).map((t) => TAG[t])].filter(Boolean).join(' · ')}</span>
+          <span class="meta">${ys.length ? `<span class="faces">${ys.map((h) => `<span class="face yes" title="${pair(h)}">${ini(h)}</span>`).join('')}</span>` : ''}${mv === 'no' ? '<span class="pass">You passed</span>' : ''}${host && o.price ? `<span class="pr">${icon('lock', 12, 2)} ${money(o.price.w, o.price.wEst)}</span>` : ''}</span></button>
+      </article>`;
+    }).join('')}</div></section>`;
+}
+
+// ── one by one ───────────────────────────────────────
 function resetDeck() {
-  const os = opts();
+  const os = visible();
   S.deckIds = [...os.filter((o) => !myVote(o.id)), ...os.filter((o) => myVote(o.id))].map((o) => o.id);
   const first = S.deckIds.findIndex((id) => !myVote(id));
   S.deckAt = first === -1 ? S.deckIds.length : first;
 }
 function cardHTML(o, cls) {
-  const ys = whoSaid(o);
+  const lk = likers(o), ps = pics(o), at = S.pi[o.id] || 0;
   return `<article class="card ${cls}" data-id="${esc(o.id)}" ${cls === 'top' ? '' : 'aria-hidden="true"'}>
-    <img src="${photo(o)}" alt="${cls === 'top' ? esc(o.caption || o.name) : ''}" draggable="false">
+    <div class="cph"><img src="${esc(ps[at].src)}" alt="${cls === 'top' ? esc(o.caption || o.name) : ''}" draggable="false">
+      ${ps.length > 1 ? `<div class="bars" aria-hidden="true">${ps.map((_, i) => `<i class="${i === at ? 'on' : ''}"></i>`).join('')}</div>` : ''}
+      <div class="cap"><p>${icon('pin', 14, 2)} ${esc(where(o))}</p><h2>${esc(o.name)}</h2></div></div>
     <div class="in">
-      <p class="where">${esc(o.bay)}, ${esc(o.island)}</p>
-      <h2>${esc(o.name)}</h2>
       <p class="line">${esc(o.line)}</p>
-      <div class="room"><span>Your room</span><b>${esc(o.units?.[me().id] || '')}</b></div>
-      <div class="room"><span>On site</span><b>${esc(onsiteText(o))}</b></div>
-      ${o.price ? `<div class="room"><span>With flights ${ICON.lock}</span><b>${money(o.price.w, o.price.wEst)}</b></div>` : ''}
-      ${ys ? `<div class="room"><span>So far</span><b>${ys}</b></div>` : ''}
+      <div class="rows">
+        ${hasUnits(o) ? row('bed', 'Your room', esc(o.units?.[me().id] || '')) : ''}
+        ${row('baby', 'Has', esc((o.tags || []).filter((t) => TAG[t]).slice(0, 3).map((t) => TAG[t]).join(', ')))}
+        ${o.price ? row('plane', `With flights ${icon('lock', 12, 2)}`, money(o.price.w, o.price.wEst)) : ''}
+        ${lk.length ? row('users', 'Who likes it', lk.join(', ')) : ''}
+      </div>
     </div>
-    ${cls === 'top' ? '<span class="stamp y">Yes</span><span class="stamp n">Not for us</span>' : ''}
+    ${cls === 'top' ? `<span class="stamp y">${icon('heart', 18, 2.2)} Yes</span><span class="stamp n">${icon('x', 18, 2.2)} Pass</span>` : ''}
   </article>`;
 }
 function deckView() {
   const ids = S.deckIds, n = ids.length, at = S.deckAt;
-  const answered = opts().filter((o) => myVote(o.id)).length;
-  const head = `<div class="cnt"><span>${Math.min(at + 1, n)} of ${n} · ${pair(me())}</span><button data-back ${at === 0 ? 'disabled' : ''}>Back</button></div><div class="prog"><i style="transform:scaleX(${(answered / n).toFixed(3)})"></i></div>`;
+  const answered = ids.filter((id) => myVote(id)).length;
+  const head = `<div class="dhead"><span>${Math.min(at + 1, n)} of ${n}</span><div class="prog"><i style="transform:scaleX(${n ? (answered / n).toFixed(3) : 0})"></i></div><span>${answered} answered</span></div>`;
   if (at >= n) {
-    const mine = opts().filter((o) => myVote(o.id) === 'yes');
-    return `<section class="deck">${head}<div class="done"><h2>That’s all ${n}</h2><p>${mine.length ? `You said yes to ${mine.length}. You can change any answer later from the map.` : 'You didn’t say yes to any yet. Go through again, or open the map to look closer.'}</p>${mine.length ? `<ul>${mine.map((o) => `<li><img src="${thumb(o)}" alt="">${esc(o.name)}<span>${yesFrom(o).length} of ${hh().length} said yes</span></li>`).join('')}</ul>` : ''}<div class="row"><button data-again>Go through again</button><button class="go" data-mode="answers">See everyone’s answers</button></div></div></section>`;
+    const mine = ids.map(byId).filter((o) => myVote(o.id) === 'yes');
+    return `<section class="deck">${head}<div class="done"><span class="big">${icon('check', 28, 2)}</span><h2>That’s all ${n}</h2><p>${mine.length ? `You said yes to ${mine.length}. You can change any answer later.` : 'You didn’t say yes to any yet. Go again, or try other filters.'}</p>${mine.length ? `<ul>${mine.slice(0, 12).map((o) => `<li><img src="${esc(thumb(o))}" alt="">${esc(o.name)}<span>${yesFrom(o).length} of ${hh().length}</span></li>`).join('')}</ul>` : ''}<div class="two"><button class="btn" data-again>${icon('undo', 18)} Go again</button><button class="btn go" data-mode="answers">${icon('answers', 18)} Answers</button></div></div></section>`;
   }
   const cards = ids.slice(at, at + 3).map((id, i) => cardHTML(byId(id), ['top', 'back', 'back2'][i])).reverse().join('');
-  return `<section class="deck">${head}<div class="stack">${cards}</div><div class="btns"><button class="rb n" data-swipe="no" aria-label="Not for us">${ICON.x}</button><button class="rb y" data-swipe="yes" aria-label="We’d love this">${ICON.heart}</button></div></section>`;
+  return `<section class="deck">${head}<div class="stack">${cards}</div>
+    <div class="btns"><button class="rb sm" data-back ${at === 0 ? 'disabled' : ''} aria-label="Back to the last one">${icon('undo', 20)}</button><button class="rb n" data-swipe="no" aria-label="Not for us">${icon('x', 28, 2.2)}</button><button class="rb y" data-swipe="yes" aria-label="Love it">${icon('heart', 28, 2.2)}</button><button class="rb sm" data-info aria-label="More about this place">${icon('chevron', 20)}</button></div></section>`;
 }
 
 function bindDeck() {
   const card = app.querySelector('.card.top');
   if (!card) return;
   const sy = card.querySelector('.stamp.y'), sn = card.querySelector('.stamp.n');
-  let x0 = 0, y0 = 0, dx = 0, id = null;
+  let x0 = 0, y0 = 0, dx = 0, t0 = 0, id = null;
   const set = (x, t = '') => {
     card.style.transition = t;
     card.style.transform = `translateX(${x}px) rotate(${x / 22}deg)`;
     sy.style.opacity = Math.max(0, Math.min(1, x / 90)); sn.style.opacity = Math.max(0, Math.min(1, -x / 90));
   };
-  card.addEventListener('pointerdown', (e) => { if (e.button) return; id = e.pointerId; x0 = e.clientX; y0 = e.clientY; dx = 0; card.setPointerCapture(id); });
+  card.addEventListener('pointerdown', (e) => { if (e.button || id !== null) return; id = e.pointerId; x0 = e.clientX; y0 = e.clientY; dx = 0; t0 = performance.now(); card.setPointerCapture(id); });
   card.addEventListener('pointermove', (e) => {
     if (e.pointerId !== id) return;
     dx = e.clientX - x0;
@@ -278,13 +620,26 @@ function bindDeck() {
   });
   const end = (e) => {
     if (e.pointerId !== id) return; id = null;
-    if (!S.dragging) return;
+    if (!S.dragging) {
+      // a tap on the photo flips through the gallery: left third back, the rest forward
+      const r = card.querySelector('.cph').getBoundingClientRect();
+      if (e.type === 'pointerup' && e.clientY < r.bottom && Math.abs(e.clientX - x0) < 6) flip(card, e.clientX - r.left < r.width / 3 ? -1 : 1);
+      return;
+    }
     S.dragging = false; card.classList.remove('dragging');
-    if (Math.abs(dx) > 110) decide(dx > 0 ? 'yes' : 'no');
-    else set(0, 'transform .35s var(--ease)');
+    const fast = Math.abs(dx) / (performance.now() - t0) > 0.5 && Math.abs(dx) > 40; // a quick flick counts
+    if (Math.abs(dx) > 110 || fast) decide(dx > 0 ? 'yes' : 'no');
+    else set(0, 'transform .3s var(--ease)');
   };
   card.addEventListener('pointerup', end);
   card.addEventListener('pointercancel', end);
+}
+function flip(card, d) {
+  const o = byId(card.dataset.id), ps = pics(o), cur = S.pi[o.id] || 0, at = Math.max(0, Math.min(ps.length - 1, cur + d));
+  if (at === cur) return;
+  S.pi[o.id] = at;
+  card.querySelector('.cph img').src = ps[at].src;
+  card.querySelectorAll('.bars i').forEach((b, i) => b.classList.toggle('on', i === at));
 }
 
 let deciding = false;
@@ -295,59 +650,127 @@ async function decide(v) {
   deciding = true;
   const oid = card.dataset.id;
   if (!REDUCED.matches) {
-    card.style.transition = 'transform .32s var(--ease), opacity .32s';
+    card.style.transition = 'transform .28s var(--ease), opacity .28s var(--ease)';
     card.style.transform = `translateX(${v === 'yes' ? 520 : -520}px) rotate(${v === 'yes' ? 18 : -18}deg)`;
     card.style.opacity = '0';
-    await new Promise((r) => setTimeout(r, 260));
+    await new Promise((r) => setTimeout(r, 220));
   }
-  // record without toggling: the deck always sets, never clears
-  if (myVote(oid) !== v) await setVote(oid, v);
+  if (myVote(oid) !== v) await setVote(oid, v); // the deck always sets, never clears
   S.deckAt++;
   deciding = false;
   render();
 }
 
-// answers: who said yes to what; prices only for the host
+// ── answers ──────────────────────────────────────────
 function answersView(compact) {
-  const rows = opts().slice().sort((a, b) => yesFrom(b).length - yesFrom(a).length || opts().indexOf(a) - opts().indexOf(b));
-  const cell = (h, o) => { const v = vote(h.id, o.id); return `<td class="v">${v === 'yes' ? `<span class="y" title="Yes">${ICON.heart}</span>` : v === 'no' ? `<span class="n" title="Not for us">${ICON.x}</span>` : '<span class="q" title="No answer yet">·</span>'}</td>`; };
-  const host = isHost();
-  return `<section class="answers"><div class="th"><h2>Everyone’s answers</h2>${host ? onlyYou : ''}</div>
-    <table class="tbl"><thead><tr><th></th><th></th>${hh().map((h) => `<th title="${pair(h)}">${esc(h.a[0] + h.b[0])}</th>`).join('')}${host ? '<th class="m">With flights</th><th class="m">Without</th>' : ''}</tr></thead>
-    <tbody>${rows.map((o) => `<tr data-open="${esc(o.id)}" class="${compact && S.deckIds[S.deckAt] === o.id ? 'sel' : ''}"><td class="ph"><img src="${thumb(o)}" alt="" loading="lazy"></td><td class="nm">${esc(o.name)}<span>${esc(o.island)}</span></td>${hh().map((h) => cell(h, o)).join('')}${host && o.price ? `<td class="m">${money(o.price.w, o.price.wEst)}</td><td class="m s">${money(o.price.wo, o.price.woEst)}</td>` : ''}</tr>`).join('')}</tbody></table></section>`;
+  const host = isHost(), i = (o) => opts().indexOf(o);
+  const any = (o) => hh().some((h) => vote(h.id, o.id));
+  const vis = visible();
+  const rows = vis.filter(any).sort((a, b) => yesFrom(b).length - yesFrom(a).length || i(a) - i(b));
+  const rest = vis.length - rows.length;
+  const lead = rows[0], leadN = lead ? yesFrom(lead).length : 0;
+  const face = (h, o) => { const v = vote(h.id, o.id); return `<span class="face ${v || 'q'}" title="${pair(h)}: ${v === 'yes' ? 'yes' : v === 'no' ? 'not for us' : 'no answer yet'}">${v === 'yes' ? icon('heart', 12, 2.6) : v === 'no' ? icon('x', 12, 2.6) : ini(h)}</span>`; };
+  const people = hh().map((h) => { const n = opts().filter((o) => vote(h.id, o.id)).length; return `<li><span class="av sm">${ini(h)}</span><b>${pair(h)}</b><span>${n === opts().length ? `${icon('check', 15, 2.4)} All done` : `${n} answered`}</span></li>`; }).join('');
+  return `<section class="answers">
+    ${!compact && leadN ? `<button class="lead card" data-open="${esc(lead.id)}"><img src="${esc(thumb(lead))}" alt=""><span><span class="k">Most loved so far</span><b>${esc(lead.name)}</b><span class="n">${leadN} of ${hh().length} households said yes</span></span></button>` : ''}
+    ${!compact ? `<div class="card people"><h2>Who has answered</h2><ul>${people}</ul></div>` : ''}
+    <div class="card list"><div class="sh"><h2>${rows.length ? 'Places with answers' : 'No answers yet'}</h2>${host ? onlyYou : ''}</div>
+      ${rows.length ? `<ul>${rows.map((o) => `<li><button data-open="${esc(o.id)}" class="${compact && S.deckIds[S.deckAt] === o.id ? 'sel' : ''}"><img src="${esc(thumb(o))}" alt="" loading="lazy"><span class="nm"><b>${esc(o.name)}</b><span>${esc(o.island)}${host && o.price ? ` · ${money(o.price.w, o.price.wEst)}` : ''}</span></span><span class="faces">${hh().map((h) => face(h, o)).join('')}</span>${icon('chevron', 18)}</button></li>`).join('')}</ul>` : ''}
+      ${rest ? `<p class="rest">${plural(rest, 'other place')} with no answers yet. <button class="link" data-mode="swipe">Go one by one</button></p>` : ''}
+    </div>
+  </section>`;
 }
 
-// invite links (host)
+// ── filters sheet ────────────────────────────────────
+function filtersSheet(keep) {
+  const d = $('#filters'), f = S.f, host = isHost(), y = keep ? d.scrollTop : 0;
+  const chip = (on, attr, label) => `<button class="chip" ${attr} aria-pressed="${on}">${label}</button>`;
+  const prices = opts().filter((o) => o.price).map((o) => top(o.price.w));
+  const lo = prices.length ? Math.floor(Math.min(...prices) / 10) * 10 : 0, hi = prices.length ? Math.ceil(Math.max(...prices) / 10) * 10 : 0;
+  const n = visible().length;
+  d.innerHTML = `<div class="grab" aria-hidden="true"></div>
+    <div class="fh"><h2 id="filters-h">Filters</h2><button class="iconbtn" data-close aria-label="Close">${icon('x', 20, 2)}</button></div>
+    <h3>Kind of place</h3><div class="chips sel">${KINDS.map(([k, l]) => chip(f.kind.includes(k), `data-kind="${k}"`, l)).join('')}</div>
+    <h3>Where</h3><div class="chips sel">${WHERE.map((w) => chip(f.where.includes(w), `data-where="${esc(w)}"`, w)).join('')}</div>
+    <h3>Must have</h3><div class="chips sel">${TAGS.map(([t, l]) => chip(f.tags.includes(t), `data-tag="${t}"`, l)).join('')}</div>
+    <h3>Show</h3><div class="chips sel">${SHOW.map(([k, l]) => chip(f.show === k, `data-show="${k}"`, l)).join('')}</div>
+    ${host && hi ? `<h3 class="hosth">Price with flights ${onlyYou}</h3>
+      <div class="range"><input type="range" min="${lo}" max="${hi}" step="5" value="${f.max || hi}" data-max aria-label="Highest price"><output>${f.max && f.max < hi ? `Up to $${f.max}k` : 'Any price'}</output></div>` : ''}
+    <div class="fa"><button class="btn" data-clear ${activeCount() ? '' : 'disabled'}>Clear</button><button class="btn go" data-close>${n ? `Show ${n}` : 'None match'}</button></div>`;
+  if (!d.open) d.showModal();
+  d.scrollTop = y;
+}
+$('#filters').addEventListener('input', (e) => {
+  const r = e.target.closest('[data-max]'); if (!r) return;
+  r.nextElementSibling.textContent = +r.value < +r.max ? `Up to $${r.value}k` : 'Any price';
+});
+$('#filters').addEventListener('change', (e) => {
+  const r = e.target.closest('[data-max]'); if (!r) return;
+  setFilter((f) => { f.max = +r.value < +r.max ? +r.value : 0; });
+});
+
+// ── links (host) ─────────────────────────────────────
 function invite() {
   const d = document.getElementById('invite');
   const base = location.origin + location.pathname;
-  d.innerHTML = `<h2 id="invite-h">Links for everyone</h2><p>Each household gets its own link. Anyone with a link can answer for that household, so send each one privately.</p><ul>${hh().map((h) => `<li><b>${pair(h)}${h.id === me().id ? ' (you)' : ''}</b>${navigator.share ? `<button data-share="${esc(h.key)}" data-who="${esc(h.a)}">Share</button>` : ''}<button data-copy="${esc(h.key)}">Copy link</button></li>`).join('')}</ul><button class="close" data-close>Done</button>`;
+  d.innerHTML = `<div class="grab" aria-hidden="true"></div><h2 id="invite-h">Links for everyone</h2><p>Each household gets its own link. Anyone with a link can answer for that household, so send each one privately.</p><ul>${hh().map((h) => `<li><span class="av sm">${ini(h)}</span><b>${pair(h)}${h.id === me().id ? ' · you' : ''}</b>${navigator.share ? `<button class="iconbtn" data-share="${esc(h.key)}" data-who="${esc(h.a)}" aria-label="Share ${esc(h.a)}’s link">${icon('share', 19)}</button>` : ''}<button class="iconbtn" data-copy="${esc(h.key)}" aria-label="Copy ${esc(h.a)}’s link">${icon('copy', 19)}</button></li>`).join('')}</ul><button class="btn go wide" data-close>Done</button>`;
   d.onclick = async (e) => {
+    if (e.target === d) return d.close(); // tap outside
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.close !== undefined) return d.close();
     const url = `${base}#k=${b.dataset.copy || b.dataset.share}`;
     if (b.dataset.share) { try { await navigator.share({ title: 'Summer 2027', text: `${b.dataset.who}, here’s where we might go next summer.`, url }); } catch { /* cancelled */ } return; }
-    try { await navigator.clipboard.writeText(url); b.textContent = 'Copied'; b.classList.add('copied'); setTimeout(() => { b.textContent = 'Copy link'; b.classList.remove('copied'); }, 1800); }
+    try { await navigator.clipboard.writeText(url); b.innerHTML = icon('check', 19, 2.4); b.classList.add('copied'); setTimeout(() => { b.innerHTML = icon('copy', 19); b.classList.remove('copied'); }, 1600); }
     catch { prompt('Copy this link', url); }
   };
   d.showModal();
 }
 
 // ── events ───────────────────────────────────────────
-app.addEventListener('click', async (e) => {
+const go = (mode) => { document.getElementById('toast').hidden = true; S.mode = mode; S.enter = true; localStorage.setItem(MODE_STORE, mode); if (mode === 'swipe') resetDeck(); render(); scrollTo(0, 0); };
+document.addEventListener('click', async (e) => {
+  if (e.target.closest('#invite')) return;
+  const dlg = e.target.closest('dialog');
+  if (dlg && e.target === dlg) return dlg.close(); // tap on the backdrop
   const t = e.target.closest('button, [data-sel], [data-open]');
-  if (!t || S.dragging) return;
-  if (t.dataset.mode) { S.mode = t.dataset.mode; localStorage.setItem(MODE_STORE, S.mode); if (S.mode === 'swipe') resetDeck(); render(); scrollTo(0, 0); return; }
-  if (t.dataset.invite !== undefined) return invite();
-  if (t.dataset.sel) { S.sel = t.dataset.sel; render(); if (!DESK.matches) document.querySelector('.detail')?.scrollIntoView({ behavior: REDUCED.matches ? 'auto' : 'smooth', block: 'start' }); return; }
-  if (t.dataset.open) { S.sel = t.dataset.open; S.mode = 'map'; localStorage.setItem(MODE_STORE, 'map'); render(); return; }
-  if (t.dataset.vote) { const v = await setVote(S.sel, t.dataset.vote); render(); if (v === 'yes') toast('Saved. Everyone can see you like this one.'); return; }
-  if (t.dataset.swipe) return decide(t.dataset.swipe);
-  if (t.dataset.back !== undefined) { S.deckAt = Math.max(0, S.deckAt - 1); render(); return; }
-  if (t.dataset.again !== undefined) { S.deckIds = opts().map((o) => o.id); S.deckAt = 0; render(); return; }
+  if (!t || S.dragging || t.disabled) return;
+  const ds = t.dataset;
+  if (ds.close !== undefined || ds.closeDetail !== undefined) return t.closest('dialog')?.close();
+  if (ds.mode) { $('#filters').close(); $('#detail').close(); return go(ds.mode); }
+  if (ds.invite !== undefined) return invite();
+  if (ds.filters !== undefined) return filtersSheet();
+  if (ds.clear !== undefined) return setFilter((f) => Object.assign(f, { ...F0, sort: f.sort }));
+  if (ds.kind) return setFilter((f) => { f.kind = toggle(f.kind, ds.kind); });
+  if (ds.where) return setFilter((f) => { f.where = toggle(f.where, ds.where); });
+  if (ds.tag) return setFilter((f) => { f.tags = toggle(f.tags, ds.tag); });
+  if (ds.show) return setFilter((f) => { f.show = f.show === ds.show ? 'all' : ds.show; });
+  if (ds.gal) { const g = t.parentElement.querySelector('.gal'); g.scrollBy({ left: g.clientWidth * +ds.gal, behavior: REDUCED.matches ? 'auto' : 'smooth' }); return; }
+  if (ds.world !== undefined) return animateTo(fitView(placePts(visible()), $('#map')), { fade: true });
+  if (ds.zin !== undefined) return animateTo(zoomBy(2));
+  if (ds.zout !== undefined) return animateTo(zoomBy(0.5));
+  if (ds.unsel !== undefined) { S.sel = null; render({ keepScroll: true }); return; }
+  if (ds.pick) { if (ds.pick === S.sel) return openDetail(ds.pick); scrollToCard(ds.pick); return; }
+  if (ds.zoom) { const g = groups[+ds.zoom]; if (g) zoomToGroup(g); return; }
+  if (ds.sel) {
+    if (DESK.matches) { const had = !!$('.float'); S.sel = ds.sel; const st = $('.mapstage'); if (st && had) { $('.float').innerHTML = detail(byId(S.sel), 'float'); $('.float').scrollTop = 0; layoutPins(); } else render({ keepScroll: true }); reveal(byId(S.sel)); }
+    else { selectQuiet(ds.sel); scrollToCard(ds.sel); }
+    return;
+  }
+  if (ds.open) return openDetail(ds.open);
+  if (ds.info !== undefined) { const id = S.deckIds[S.deckAt]; if (id) openDetail(id); return; }
+  if (ds.like) { const v = await setVote(ds.like, 'yes'); render({ keepScroll: true }); if (v === 'yes') toast('Saved. Everyone can see you love it.'); return; }
+  if (ds.vote) { const v = await setVote(ds.oid, ds.vote); render({ keepScroll: true }); if (v === 'yes') toast('Saved. Everyone can see you love it.'); return; }
+  if (ds.swipe) return decide(ds.swipe);
+  if (ds.back !== undefined) { S.deckAt = Math.max(0, S.deckAt - 1); render(); return; }
+  if (ds.again !== undefined) { S.deckIds = visible().map((o) => o.id); S.deckAt = 0; render(); return; }
 });
+document.addEventListener('change', (e) => {
+  const s = e.target.closest('[data-sort]'); if (!s) return;
+  setFilter((f) => { f.sort = s.value; });
+});
+$('#detail').addEventListener('close', () => { S.open = null; });
 addEventListener('keydown', (e) => {
-  if (S.mode !== 'swipe' || document.querySelector('dialog[open]') || e.target.closest?.('input, textarea')) return;
+  if (S.mode !== 'swipe' || document.querySelector('dialog[open]') || e.target.closest?.('input, textarea, select')) return;
   if (e.key === 'ArrowRight') decide('yes');
   if (e.key === 'ArrowLeft') decide('no');
 });
