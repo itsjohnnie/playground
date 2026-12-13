@@ -13,6 +13,8 @@
   --fill: oklch(0.21 0.01 250 / 0.06);
   --acc: oklch(0.6 0.17 38);
   --on-acc: oklch(0.99 0 0);
+  --love: oklch(0.55 0.2 278);
+  --on-love: oklch(0.99 0 0);
   --shade: oklch(0.3 0.02 250 / 0.07);
   /* light shadows: a hairline plus a wide, faint lift */
   --lift: 0 0 0 1px oklch(0.3 0.02 250 / 0.05), 0 1px 2px oklch(0.3 0.02 250 / 0.04), 0 8px 24px -6px oklch(0.3 0.02 250 / 0.1);
@@ -38,6 +40,8 @@
     --fill: oklch(0.95 0.01 250 / 0.08);
     --acc: oklch(0.71 0.16 42);
     --on-acc: oklch(0.17 0.01 50);
+    --love: oklch(0.74 0.14 280);
+    --on-love: oklch(0.17 0.02 280);
     --shade: oklch(0.05 0.02 255 / 0.4);
     --lift: 0 0 0 1px oklch(1 0 0 / 0.05), 0 8px 24px -6px oklch(0.05 0.02 255 / 0.5);
     --lift-hi: 0 0 0 1px oklch(1 0 0 / 0.06), 0 18px 40px -12px oklch(0.05 0.02 255 / 0.7);
@@ -90,6 +94,7 @@ svg.i { flex: none; display: block; }
 .faces { display: flex; gap: 3px; }
 .face { width: 25px; height: 25px; border-radius: 50%; display: grid; place-items: center; font-size: 9.5px; font-weight: 700; }
 .face.yes { background: var(--acc); color: var(--on-acc); }
+.face.love { background: var(--love); color: var(--on-love); }
 .face.no, .face.q { color: var(--soft); box-shadow: inset 0 0 0 1.2px var(--line); }
 .face.q { opacity: .7; }
 
@@ -171,6 +176,9 @@ svg.i { flex: none; display: block; }
 .pklike:active { transform: scale(.9); }
 .pklike[aria-pressed="true"] { background: var(--acc); color: var(--on-acc); }
 .pklike[aria-pressed="true"] svg { fill: currentColor; }
+.pklike.love { background: var(--love); color: var(--on-love); }
+.pin .mine.love { background: var(--love); color: var(--on-love); }
+.pin .mine.love svg { fill: currentColor; }
 .sh { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 4px; }
 .sh h2 { font-size: 16px; font-weight: 700; }
 
@@ -232,13 +240,19 @@ svg.i { flex: none; display: block; }
 .weblinks a > svg { color: var(--soft); flex: none; }
 .ext { display: inline-flex; align-items: center; gap: 8px; margin-top: 22px; font-size: 14.5px; font-weight: 600; text-decoration: none; padding: 10px 14px; border-radius: 999px; background: var(--fill); }
 .act { position: sticky; bottom: calc(var(--tabbar) + env(safe-area-inset-bottom)); z-index: var(--z-sticky); display: flex; gap: 10px; padding: 12px 16px; background: var(--card); border-top: 1px solid var(--line); margin-top: 22px; }
-.act button { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 15.5px; font-weight: 600; white-space: nowrap; border-radius: 999px; padding: 14px 10px; background: var(--fill); transition: background-color .2s ease, color .2s ease, transform .16s var(--ease); }
+.act { gap: 8px; }
+.act button { flex: 1 1 0; min-width: 0; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 13.5px; font-weight: 600; white-space: nowrap; border-radius: 18px; padding: 9px 6px 8px; background: var(--fill); transition: background-color .2s ease, color .2s ease, transform .16s var(--ease); }
 .act button:active { transform: scale(.97); }
 .act button .i { flex: none; }
 .act button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .act .yes { color: var(--acc); background: color-mix(in oklch, var(--acc) 14%, transparent); }
 .act .no[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .act .yes[aria-pressed="true"] { background: var(--acc); color: var(--on-acc); }
+.act .love { color: var(--love); background: color-mix(in oklch, var(--love) 14%, transparent); }
+.act .love[aria-pressed="true"] { background: var(--love); color: var(--on-love); }
+.act button[aria-pressed="true"] svg { fill: currentColor; }
+.act .no[aria-pressed="true"] svg { fill: none; }
+.act button span { max-width: 100%; }
 
 /* ── explore ───────────────────────────────────────── */
 .explore { padding: 4px 12px 0; }
@@ -253,6 +267,7 @@ svg.i { flex: none; display: block; }
 .like:active { transform: scale(.9); }
 .like.on { background: var(--acc); color: var(--on-acc); }
 .like.on svg { fill: currentColor; }
+.like.love { background: var(--love); color: var(--on-love); }
 .xi { display: block; width: 100%; text-align: left; padding: 10px 4px 0; }
 .xi .where { font-size: 13px; }
 .xi b { display: block; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; margin-top: 2px; }
@@ -290,11 +305,14 @@ svg.i { flex: none; display: block; }
 .stamp { position: absolute; top: 24px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px; font-size: 16px; font-weight: 700; opacity: 0; pointer-events: none; }
 .stamp.y { left: 18px; background: var(--acc); color: var(--on-acc); }
 .stamp.n { right: 18px; background: var(--card); color: var(--ink); }
+.stamp.l { left: 50%; translate: -50% 0; background: var(--love); color: var(--on-love); }
 .btns { display: flex; justify-content: center; align-items: center; gap: 18px; padding: 18px 0 8px; }
 .rb { width: 68px; height: 68px; border-radius: 50%; display: grid; place-items: center; background: var(--card); color: var(--ink); box-shadow: var(--lift); transition: transform .16s var(--ease); }
 .rb:active { transform: scale(.92); }
 .rb.y { color: var(--on-acc); background: var(--acc); box-shadow: 0 8px 20px -6px color-mix(in oklch, var(--acc) 55%, transparent); }
 .rb.sm { width: 46px; height: 46px; color: var(--soft); }
+.rb.l { width: 56px; height: 56px; color: var(--love); }
+@media (max-width: 380px) { .btns { gap: 10px; } .rb { width: 60px; height: 60px; } .rb.l { width: 50px; height: 50px; } .rb.sm { width: 42px; height: 42px; } }
 .rb.sm:disabled { opacity: .35; cursor: default; }
 .done { width: 100%; max-width: 440px; background: var(--card); border-radius: 26px; padding: 26px 20px 20px; box-shadow: var(--lift); }
 .done .big { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--acc); color: var(--on-acc); margin-bottom: 14px; }

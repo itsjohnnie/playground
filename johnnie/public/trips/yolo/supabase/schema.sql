@@ -80,7 +80,7 @@ alter table trip27.prices add column if not exists host_note_es text;
 create table if not exists trip27.votes (
   household_id text references trip27.households(id) on delete cascade,
   option_id    text references trip27.options(id) on delete cascade,
-  vote         text not null check (vote in ('yes', 'no')),
+  vote         text not null check (vote in ('yes', 'no', 'love')),  -- love: a favourite
   updated_at   timestamptz not null default now(),
   primary key (household_id, option_id)
 );
@@ -89,6 +89,9 @@ alter table trip27.households enable row level security;
 alter table trip27.options    enable row level security;
 alter table trip27.units      enable row level security;
 alter table trip27.prices     enable row level security;
+-- Older databases: widen the answer check to allow favourites.
+alter table trip27.votes drop constraint if exists votes_vote_check;
+alter table trip27.votes add constraint votes_vote_check check (vote in ('yes', 'no', 'love'));
 alter table trip27.votes      enable row level security;
 
 -- Everything one household may see, as one JSON document.
@@ -159,12 +162,12 @@ begin
 
   if p_vote is null then
     delete from trip27.votes where household_id = hid and option_id = p_option;
-  elsif p_vote in ('yes', 'no') then
+  elsif p_vote in ('yes', 'no', 'love') then
     insert into trip27.votes (household_id, option_id, vote)
     values (hid, p_option, p_vote)
     on conflict (household_id, option_id) do update set vote = excluded.vote, updated_at = now();
   else
-    raise exception 'vote must be yes, no or null' using errcode = '22023';
+    raise exception 'vote must be yes, no, love or null' using errcode = '22023';
   end if;
 
   return jsonb_build_object('ok', true);

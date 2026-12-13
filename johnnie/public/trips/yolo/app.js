@@ -3,7 +3,7 @@
 // the device and sent to two Supabase functions; the host's key also returns prices.
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 import { W, H, LAND, project } from './land.js';
-import { icon } from './icons.js';
+import { icon } from './icons.js?v=6';
 
 const app = document.getElementById('app');
 const KEY_STORE = 'trip27.key';
@@ -52,7 +52,7 @@ const ES = {
   'Most loved so far': 'El más votado por ahora', 'Who has answered': 'Quién ha respondido', 'Places with answers': 'Lugares con respuestas', 'No answers yet': 'Aún no hay respuestas', 'Go one by one': 'Verlos uno a uno',
   'Kind of place': 'Tipo de lugar', Where: 'Dónde', 'Must have': 'Tiene que tener', Show: 'Mostrar', 'Price with flights': 'Precio con vuelos', 'Highest price': 'Precio máximo', 'Any price': 'Cualquier precio', 'None match': 'Ninguno coincide',
   Done: 'Listo', 'Copy this link': 'Copia este enlace', 'Saved. Everyone can see you love it.': 'Guardado. Todos pueden ver que te encanta.', 'That didn’t save. Check your connection.': 'No se ha guardado. Revisa tu conexión.',
-  Language: 'Idioma', 'You': 'Tú', 'Summer 2027': 'Verano 2027', Place: 'Lugar',
+  Language: 'Idioma', 'Like it': 'Me gusta', 'You like it': 'Te gusta', 'Favorite': 'Favorito', 'Saved. Everyone can see you like it.': 'Guardado. Todos pueden ver que te gusta.', 'A favorite. Everyone can see you love it.': 'Favorito. Todos pueden ver que te encanta.', 'You like this. Tap to undo': 'Te gusta. Toca para deshacer', 'You': 'Tú', 'Summer 2027': 'Verano 2027', Place: 'Lugar',
 };
 const tx = (s) => (isEs() && ES[s]) || s;
 // a place in the chosen language: the Spanish text sits next to the English and falls back to it
@@ -108,7 +108,11 @@ const byId = (id) => opts().find((o) => o.id === id);
 const hh = () => S.board.households;
 const vote = (hid, oid) => S.board.votes?.[hid]?.[oid] || null;
 const myVote = (oid) => vote(me().id, oid);
-const yesFrom = (o) => hh().filter((h) => vote(h.id, o.id) === 'yes');
+// an answer is no, yes or love (a favourite); love counts as a yes too, and double when ranking
+const likes = (v) => v === 'yes' || v === 'love';
+const yesFrom = (o) => hh().filter((h) => likes(vote(h.id, o.id)));
+const lovesFrom = (o) => hh().filter((h) => vote(h.id, o.id) === 'love');
+const score = (o) => yesFrom(o).length + lovesFrom(o).length;
 const pair = (h) => `${esc(h.a)} &amp; ${esc(h.b)}`;
 const ini = (h) => esc((h.a[0] || '') + (h.b[0] || ''));
 const where = (o) => [...new Set([o.bay, o.island, o.country].filter(Boolean))].slice(0, 3).join(', ');
@@ -146,14 +150,14 @@ function matches(o, f = S.f) {
   if (f.where.length && !f.where.includes(o.region)) return false;
   if (f.tags.some((t) => !(o.tags || []).includes(t))) return false;
   if (f.show === 'todo' && myVote(o.id)) return false;
-  if (f.show === 'ours' && myVote(o.id) !== 'yes') return false;
+  if (f.show === 'ours' && !likes(myVote(o.id))) return false;
   if (f.show === 'loved' && !yesFrom(o).length) return false;
   if (isHost() && f.max && o.price && top(o.price.w) > f.max) return false;
   return true;
 }
 function sorted(list) {
   const i = (o) => opts().indexOf(o);
-  if (S.f.sort === 'loved') return list.sort((a, b) => yesFrom(b).length - yesFrom(a).length || i(a) - i(b));
+  if (S.f.sort === 'loved') return list.sort((a, b) => score(b) - score(a) || i(a) - i(b));
   if (S.f.sort === 'price' && isHost()) return list.sort((a, b) => (top(a.price?.w) || 1e9) - (top(b.price?.w) || 1e9));
   return list;
 }
@@ -429,7 +433,7 @@ function layoutPins({ enter = false } = {}) {
     const r = !many && cur ? RS : R, mv = myVote(o.id);
     const style = `left:${bx.toFixed(1)}px;top:${by.toFixed(1)}px;width:${r * 2}px;height:${r * 2}px`;
     if (many) return `<button class="pin cl" data-zoom="${i}" aria-label="${isEs() ? `${g.m.length} lugares, acercar` : `${g.m.length} places, zoom in`}" style="${style}"><img src="${esc(thumb(o))}" alt="" loading="lazy"><span class="n">${g.m.length}</span></button>`;
-    return `<button class="pin" data-sel="${esc(o.id)}" aria-current="${cur}" aria-label="${esc(o.name)}, ${esc(o.island)}${mv ? (mv === 'yes' ? (isEs() ? ', te gusta' : ', you said yes') : (isEs() ? ', no es para ti' : ', you said no')) : ''}" style="${style}"><img src="${esc(thumb(o))}" alt="" loading="lazy">${mv === 'yes' ? `<span class="mine">${icon('heart', 10, 3)}</span>` : ''}</button>`;
+    return `<button class="pin" data-sel="${esc(o.id)}" aria-current="${cur}" aria-label="${esc(o.name)}, ${esc(o.island)}${mv ? (mv === 'love' ? (isEs() ? ', te encanta' : ', you love it') : mv === 'yes' ? (isEs() ? ', te gusta' : ', you like it') : (isEs() ? ', no es para ti' : ', you said no')) : ''}" style="${style}"><img src="${esc(thumb(o))}" alt="" loading="lazy">${mv === 'love' ? `<span class="mine love">${icon('star', 10, 3)}</span>` : mv === 'yes' ? `<span class="mine">${icon('heart', 10, 3)}</span>` : ''}</button>`;
   }).join('');
   drawLand(el, S.view); el.classList.remove('moving', 'zooming');
   el.querySelector('.layer')?.remove();
@@ -574,7 +578,7 @@ function bindMap() {
 function peek(vis) {
   return `<div class="peek"><div class="rail-row" role="list">${vis.map((o) => {
     const mv = myVote(o.id), tags = [KIND[o.kind], ...(o.tags || []).filter((t) => QUICK.includes(t)).map((t) => TAG[t])].map(tx).filter(Boolean).slice(0, 2).join(' · ');
-    return `<div role="listitem" class="pk" data-pk="${esc(o.id)}" aria-current="${o.id === S.sel}"><button class="pkb" data-pick="${esc(o.id)}"><img src="${esc(thumb(o))}" alt="" loading="lazy"><span class="pkt"><span class="pkw">${esc(o.island)}</span><b>${esc(o.name)}</b><span class="pkg">${esc(tags)}</span></span></button><button class="pklike" data-like="${esc(o.id)}" aria-pressed="${mv === 'yes'}" aria-label="${tx(mv === 'yes' ? 'You love it' : 'Love it')}">${icon('heart', 18, 2.2)}</button></div>`;
+    return `<div role="listitem" class="pk" data-pk="${esc(o.id)}" aria-current="${o.id === S.sel}"><button class="pkb" data-pick="${esc(o.id)}"><img src="${esc(thumb(o))}" alt="" loading="lazy"><span class="pkt"><span class="pkw">${esc(o.island)}</span><b>${esc(o.name)}</b><span class="pkg">${esc(tags)}</span></span></button><button class="pklike${mv === 'love' ? ' love' : ''}" data-like="${esc(o.id)}" aria-pressed="${likes(mv)}" aria-label="${tx(mv === 'love' ? 'You love it' : mv === 'yes' ? 'You like it' : 'Like it')}">${icon(mv === 'love' ? 'star' : 'heart', 18, 2.2)}</button></div>`;
   }).join('')}</div></div>`;
 }
 function bindPeek() {
@@ -609,7 +613,7 @@ const tagChips = (o) => {
   const on = Object.entries(o.onsite || {}).filter(([k]) => !(k === 'nanny' && o.tags?.includes('nanny'))).map(([k, v]) => `<span class="${v === 'no' ? 'no' : ''}">${esc(tx(ON[k] || k))}${v === 'ask' ? (isEs() ? ' bajo petición' : ' on request') : ''}</span>`);
   return `<div class="chips">${[...tags, ...on].join('')}</div>`;
 };
-const likers = (o) => yesFrom(o).filter((h) => h.id !== me().id).map((h) => esc(h.a));
+const likers = (o) => yesFrom(o).filter((h) => h.id !== me().id).map((h) => esc(h.a) + (vote(h.id, o.id) === 'love' ? ` (${tx('Favorite').toLowerCase()})` : ''));
 const row = (ic, label, value) => `<div class="row">${icon(ic, 20)}<span class="k">${label}</span><span class="v">${value}</span></div>`;
 const hasUnits = (o) => Object.keys(o.units || {}).length > 0;
 
@@ -639,7 +643,7 @@ function detail(o, inDialog = false) {
       ${practical(o)}
       ${safe(o.info?.site) ? '' : `<a class="ext" href="${lookUp(o)}" target="_blank" rel="noopener noreferrer">${icon('search', 17)} ${tx('Search the web')}</a>`}
     </div>
-    <div class="act"><button class="no" data-vote="no" data-oid="${esc(o.id)}" aria-pressed="${mv === 'no'}">${icon('x', 20, 2)}<span>${tx('Not for us')}</span></button><button class="yes" data-vote="yes" data-oid="${esc(o.id)}" aria-pressed="${mv === 'yes'}">${icon('heart', 20, 2)}<span>${tx('Love it')}</span></button></div>
+    <div class="act"><button class="no" data-vote="no" data-oid="${esc(o.id)}" aria-pressed="${mv === 'no'}">${icon('x', 20, 2)}<span>${tx('Not for us')}</span></button><button class="yes" data-vote="yes" data-oid="${esc(o.id)}" aria-pressed="${mv === 'yes'}">${icon('heart', 20, 2)}<span>${tx('Like it')}</span></button><button class="love" data-vote="love" data-oid="${esc(o.id)}" aria-pressed="${mv === 'love'}">${icon('star', 20, 2)}<span>${tx('Love it')}</span></button></div>
   </article>`;
 }
 
@@ -661,10 +665,10 @@ function explore(vis) {
       const mv = myVote(o.id), ys = yesFrom(o);
       return `<article class="xc">
         ${gallery(o)}
-        <button class="like${mv === 'yes' ? ' on' : ''}" data-like="${esc(o.id)}" aria-pressed="${mv === 'yes'}" aria-label="${tx(mv === 'yes' ? 'You love this. Tap to undo' : 'Love it')}">${icon('heart', 20, 2.2)}</button>
+        <button class="like${likes(mv) ? ' on' : ''}${mv === 'love' ? ' love' : ''}" data-like="${esc(o.id)}" aria-pressed="${likes(mv)}" aria-label="${tx(mv === 'love' ? 'You love this. Tap to undo' : mv === 'yes' ? 'You like this. Tap to undo' : 'Like it')}">${icon(mv === 'love' ? 'star' : 'heart', 20, 2.2)}</button>
         <button class="xi" data-open="${esc(o.id)}"><span class="where">${esc(where(o))}</span><b>${esc(o.name)}</b>
           <span class="tags">${[KIND[o.kind], ...(o.tags || []).filter((t) => QUICK.includes(t)).map((t) => TAG[t])].filter(Boolean).map(tx).join(' · ')}</span>
-          <span class="meta">${ys.length ? `<span class="faces">${ys.map((h) => `<span class="face yes" title="${pair(h)}">${ini(h)}</span>`).join('')}</span>` : ''}${mv === 'no' ? `<span class="pass">${tx('You passed')}</span>` : ''}${host && o.price ? `<span class="pr">${icon('lock', 12, 2)} ${money(o.price.w, o.price.wEst)}</span>` : ''}</span></button>
+          <span class="meta">${ys.length ? `<span class="faces">${ys.map((h) => `<span class="face ${vote(h.id, o.id)}" title="${pair(h)}">${ini(h)}</span>`).join('')}</span>` : ''}${mv === 'no' ? `<span class="pass">${tx('You passed')}</span>` : ''}${host && o.price ? `<span class="pr">${icon('lock', 12, 2)} ${money(o.price.w, o.price.wEst)}</span>` : ''}</span></button>
       </article>`;
     }).join('')}</div></section>`;
 }
@@ -691,7 +695,7 @@ function cardHTML(o, cls) {
         ${lk.length ? row('users', tx('Who likes it'), lk.join(', ')) : ''}
       </div>
     </div>
-    ${cls === 'top' ? `<span class="stamp y">${icon('heart', 18, 2.2)} ${tx('Yes')}</span><span class="stamp n">${icon('x', 18, 2.2)} ${tx('Pass')}</span>` : ''}
+    ${cls === 'top' ? `<span class="stamp y">${icon('heart', 18, 2.2)} ${tx('Yes')}</span><span class="stamp l">${icon('star', 18, 2.2)} ${tx('Favorite')}</span><span class="stamp n">${icon('x', 18, 2.2)} ${tx('Pass')}</span>` : ''}
   </article>`;
 }
 function deckView() {
@@ -699,12 +703,12 @@ function deckView() {
   const answered = ids.filter((id) => myVote(id)).length;
   const head = `<div class="dhead"><span>${Math.min(at + 1, n)} ${isEs() ? 'de' : 'of'} ${n}</span><div class="prog"><i style="transform:scaleX(${n ? (answered / n).toFixed(3) : 0})"></i></div><span>${answeredN(answered)}</span></div>`;
   if (at >= n) {
-    const mine = ids.map(byId).filter((o) => myVote(o.id) === 'yes');
+    const mine = ids.map(byId).filter((o) => likes(myVote(o.id)));
     return `<section class="deck">${head}<div class="done"><span class="big">${icon('check', 28, 2)}</span><h2>${isEs() ? `Ya viste los ${n}` : `That’s all ${n}`}</h2><p>${isEs() ? (mine.length ? `Te gustaron ${mine.length}. Puedes cambiar cualquier respuesta más tarde.` : 'Todavía no te ha gustado ninguno. Empieza de nuevo o prueba otros filtros.') : (mine.length ? `You said yes to ${mine.length}. You can change any answer later.` : 'You didn’t say yes to any yet. Go again, or try other filters.')}</p>${mine.length ? `<ul>${mine.slice(0, 12).map((o) => `<li><img src="${esc(thumb(o))}" alt="">${esc(o.name)}<span>${yesFrom(o).length} ${isEs() ? 'de' : 'of'} ${hh().length}</span></li>`).join('')}</ul>` : ''}<div class="two"><button class="btn" data-again>${icon('undo', 18)} ${tx('Go again')}</button><button class="btn go" data-mode="answers">${icon('answers', 18)} ${tx('Answers')}</button></div></div></section>`;
   }
   const cards = ids.slice(at, at + 3).map((id, i) => cardHTML(byId(id), ['top', 'back', 'back2'][i])).reverse().join('');
   return `<section class="deck">${head}<div class="stack">${cards}</div>
-    <div class="btns"><button class="rb sm" data-back ${at === 0 ? 'disabled' : ''} aria-label="${tx('Back to the last one')}">${icon('undo', 20)}</button><button class="rb n" data-swipe="no" aria-label="${tx('Not for us')}">${icon('x', 28, 2.2)}</button><button class="rb y" data-swipe="yes" aria-label="${tx('Love it')}">${icon('heart', 28, 2.2)}</button><button class="rb sm" data-info aria-label="${tx('More about this place')}">${icon('chevron', 20)}</button></div></section>`;
+    <div class="btns"><button class="rb sm" data-back ${at === 0 ? 'disabled' : ''} aria-label="${tx('Back to the last one')}">${icon('undo', 20)}</button><button class="rb n" data-swipe="no" aria-label="${tx('Not for us')}">${icon('x', 28, 2.2)}</button><button class="rb l" data-swipe="love" aria-label="${tx('Love it')}">${icon('star', 24, 2.2)}</button><button class="rb y" data-swipe="yes" aria-label="${tx('Like it')}">${icon('heart', 28, 2.2)}</button><button class="rb sm" data-info aria-label="${tx('More about this place')}">${icon('chevron', 20)}</button></div></section>`;
 }
 
 function bindDeck() {
@@ -757,7 +761,8 @@ async function decide(v) {
   const oid = card.dataset.id;
   if (!REDUCED.matches) {
     card.style.transition = 'transform .28s var(--ease), opacity .28s var(--ease)';
-    card.style.transform = `translateX(${v === 'yes' ? 520 : -520}px) rotate(${v === 'yes' ? 18 : -18}deg)`;
+    if (v === 'love') card.querySelector('.stamp.l').style.opacity = '1';
+    card.style.transform = v === 'love' ? 'translateY(-760px) scale(.96)' : `translateX(${v === 'yes' ? 520 : -520}px) rotate(${v === 'yes' ? 18 : -18}deg)`;
     card.style.opacity = '0';
     await new Promise((r) => setTimeout(r, 220));
   }
@@ -772,13 +777,13 @@ function answersView(compact) {
   const host = isHost(), i = (o) => opts().indexOf(o);
   const any = (o) => hh().some((h) => vote(h.id, o.id));
   const vis = visible();
-  const rows = vis.filter(any).sort((a, b) => yesFrom(b).length - yesFrom(a).length || i(a) - i(b));
+  const rows = vis.filter(any).sort((a, b) => score(b) - score(a) || i(a) - i(b));
   const rest = vis.length - rows.length;
   const lead = rows[0], leadN = lead ? yesFrom(lead).length : 0;
-  const face = (h, o) => { const v = vote(h.id, o.id); return `<span class="face ${v || 'q'}" title="${pair(h)}: ${isEs() ? (v === 'yes' ? 'les encanta' : v === 'no' ? 'no es para ellos' : 'aún no ha respondido') : (v === 'yes' ? 'yes' : v === 'no' ? 'not for us' : 'no answer yet')}">${v === 'yes' ? icon('heart', 12, 2.6) : v === 'no' ? icon('x', 12, 2.6) : ini(h)}</span>`; };
+  const face = (h, o) => { const v = vote(h.id, o.id); return `<span class="face ${v || 'q'}" title="${pair(h)}: ${isEs() ? (v === 'love' ? 'favorito' : v === 'yes' ? 'les gusta' : v === 'no' ? 'no es para ellos' : 'aún no ha respondido') : (v === 'love' ? 'favorite' : v === 'yes' ? 'likes it' : v === 'no' ? 'not for us' : 'no answer yet')}">${v === 'love' ? icon('star', 12, 2.6) : v === 'yes' ? icon('heart', 12, 2.6) : v === 'no' ? icon('x', 12, 2.6) : ini(h)}</span>`; };
   const people = hh().map((h) => { const n = opts().filter((o) => vote(h.id, o.id)).length; return `<li><span class="av sm">${ini(h)}</span><b>${pair(h)}</b><span>${n === opts().length ? `${icon('check', 15, 2.4)} ${isEs() ? 'Terminado' : 'All done'}` : answeredN(n)}</span></li>`; }).join('');
   return `<section class="answers">
-    ${!compact && leadN ? `<button class="lead card" data-open="${esc(lead.id)}"><img src="${esc(thumb(lead))}" alt=""><span><span class="k">${tx('Most loved so far')}</span><b>${esc(lead.name)}</b><span class="n">${isEs() ? `A ${leadN} de ${hh().length} familias les encanta` : `${leadN} of ${hh().length} households said yes`}</span></span></button>` : ''}
+    ${!compact && leadN ? `<button class="lead card" data-open="${esc(lead.id)}"><img src="${esc(thumb(lead))}" alt=""><span><span class="k">${tx('Most loved so far')}</span><b>${esc(lead.name)}</b><span class="n">${isEs() ? `A ${leadN} de ${hh().length} familias les gusta` : `${leadN} of ${hh().length} households like it`}${lovesFrom(lead).length ? ` · ${lovesFrom(lead).length} ${isEs() ? (lovesFrom(lead).length === 1 ? 'favorito' : 'favoritos') : (lovesFrom(lead).length === 1 ? 'favorite' : 'favorites')}` : ''}</span></span></button>` : ''}
     ${!compact ? `<div class="card people"><h2>${tx('Who has answered')}</h2><ul>${people}</ul></div>` : ''}
     <div class="card list"><div class="sh"><h2>${tx(rows.length ? 'Places with answers' : 'No answers yet')}</h2>${host ? onlyYou() : ''}</div>
       ${rows.length ? `<ul>${rows.map((o) => `<li><button data-open="${esc(o.id)}" class="${compact && S.deckIds[S.deckAt] === o.id ? 'sel' : ''}"><img src="${esc(thumb(o))}" alt="" loading="lazy"><span class="nm"><b>${esc(o.name)}</b><span>${esc(o.island)}${host && o.price ? ` · ${money(o.price.w, o.price.wEst)}` : ''}</span></span><span class="faces">${hh().map((h) => face(h, o)).join('')}</span>${icon('chevron', 18)}</button></li>`).join('')}</ul>` : ''}
@@ -847,6 +852,7 @@ function invite() {
 }
 
 // ── events ───────────────────────────────────────────
+const saved = (v) => { if (v === 'yes') toast(tx('Saved. Everyone can see you like it.')); if (v === 'love') toast(tx('A favorite. Everyone can see you love it.')); };
 const go = (mode) => { document.getElementById('toast').hidden = true; S.mode = mode; S.enter = true; localStorage.setItem(MODE_STORE, mode); if (mode === 'swipe') resetDeck(); render(); scrollTo(0, 0); };
 document.addEventListener('click', async (e) => {
   if (e.target.closest('#invite')) return;
@@ -879,8 +885,8 @@ document.addEventListener('click', async (e) => {
   }
   if (ds.open) return openDetail(ds.open);
   if (ds.info !== undefined) { const id = S.deckIds[S.deckAt]; if (id) openDetail(id); return; }
-  if (ds.like) { const v = await setVote(ds.like, 'yes'); render({ keepScroll: true }); if (v === 'yes') toast(tx('Saved. Everyone can see you love it.')); return; }
-  if (ds.vote) { const v = await setVote(ds.oid, ds.vote); render({ keepScroll: true }); if (v === 'yes') toast(tx('Saved. Everyone can see you love it.')); return; }
+  if (ds.like) { const v = await setVote(ds.like, myVote(ds.like) === 'love' ? 'love' : 'yes'); render({ keepScroll: true }); saved(v); return; }
+  if (ds.vote) { const v = await setVote(ds.oid, ds.vote); render({ keepScroll: true }); saved(v); return; }
   if (ds.swipe) return decide(ds.swipe);
   if (ds.back !== undefined) { S.deckAt = Math.max(0, S.deckAt - 1); render(); return; }
   if (ds.again !== undefined) { S.deckIds = visible().map((o) => o.id); S.deckAt = 0; render(); return; }
@@ -894,6 +900,7 @@ addEventListener('keydown', (e) => {
   if (S.mode !== 'swipe' || document.querySelector('dialog[open]') || e.target.closest?.('input, textarea, select')) return;
   if (e.key === 'ArrowRight') decide('yes');
   if (e.key === 'ArrowLeft') decide('no');
+  if (e.key === 'ArrowUp') { e.preventDefault(); decide('love'); }
 });
 
 boot();
