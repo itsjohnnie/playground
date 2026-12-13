@@ -23,12 +23,65 @@ const SHOW = [['all', 'Everything'], ['todo', 'Not answered'], ['ours', 'We said
 const SORTS = [['suggested', 'Suggested'], ['loved', 'Most loved'], ['price', 'Lowest price']];
 const KIND = Object.fromEntries(KINDS), TAG = Object.fromEntries(TAGS);
 const ON = { restaurant: 'Restaurant', chef: 'Chef', nanny: 'Nanny', spa: 'Spa' };
-const MODES = ['map', 'explore', 'swipe', 'answers'];
+const MODES = ['map', 'explore', 'swipe', 'answers', 'settings'];
+const WHERE_ES = { Caribbean: 'Caribe', Americas: 'América', Europe: 'Europa', 'Indian Ocean': 'Océano Índico', Pacific: 'Pacífico', Asia: 'Asia' };
+
+// ── language ─────────────────────────────────────────
+// English or Spanish (neutral, for Argentina and Spain alike). Each device remembers its choice;
+// until someone picks, the host sees English and the other households Spanish.
+const LANG_STORE = 'trip27.lang';
+let LANG = localStorage.getItem(LANG_STORE) || '';
+const isEs = () => LANG === 'es';
+const ES = {
+  Beach: 'Playa', Lake: 'Lago', Countryside: 'Campo', Coast: 'Costa', Mountains: 'Montaña',
+  'White sand': 'Arena blanca', 'Calm water': 'Agua tranquila', 'Kids club': 'Club infantil', Babysitting: 'Niñera', Pool: 'Piscina', 'Whole house': 'Casa entera', 'All-inclusive': 'Todo incluido',
+  Everything: 'Todos', 'Not answered': 'Sin responder', 'We said yes': 'Nos gustan', 'Anyone said yes': 'Le gustan a alguien',
+  Suggested: 'Sugeridos', 'Most loved': 'Más votados', 'Lowest price': 'Más baratos',
+  Restaurant: 'Restaurante', Chef: 'Chef', Nanny: 'Niñera', Spa: 'Spa',
+  Map: 'Mapa', Explore: 'Explorar', 'One by one': 'Uno a uno', Answers: 'Respuestas', Settings: 'Ajustes',
+  Website: 'Web', Call: 'Llamar', Email: 'Correo',
+  'Getting there': 'Cómo llegar', 'Late June': 'A finales de junio', Phone: 'Teléfono', Address: 'Dirección',
+  'Good to know': 'Conviene saber', 'Useful links': 'Enlaces útiles', 'Only you see this': 'Solo lo ves tú',
+  Views: 'Vistas', Host: 'Anfitrión', Links: 'Enlaces', Filters: 'Filtros', Clear: 'Borrar', 'Links for everyone': 'Enlaces para todos',
+  'Nothing matches': 'No hay coincidencias', 'Try fewer filters.': 'Prueba con menos filtros.', 'Clear filters': 'Borrar filtros',
+  'Previous photo': 'Foto anterior', 'Next photo': 'Foto siguiente', 'Zoom in': 'Acercar', 'Zoom out': 'Alejar', 'Show all': 'Ver todo',
+  'You love it': 'Te encanta', 'Love it': 'Me encanta', Close: 'Cerrar', 'Your room': 'Tu habitación', 'Who likes it': 'A quién le gusta', 'Nobody yet': 'A nadie todavía',
+  'With flights': 'Con vuelos', 'Without flights': 'Sin vuelos', 'What it has': 'Qué tiene', 'The catch': 'Inconvenientes', 'Where everyone sleeps': 'Dónde duerme cada uno',
+  'Search the web': 'Buscar en internet', 'Not for us': 'No es para nosotros', Sort: 'Ordenar', 'You love this. Tap to undo': 'Te encanta. Toca para deshacer', 'You passed': 'Lo descartaste',
+  Has: 'Tiene', Yes: 'Sí', Pass: 'Paso', 'Go again': 'Empezar de nuevo', 'Back to the last one': 'Volver al anterior', 'More about this place': 'Más sobre este lugar',
+  'Most loved so far': 'El más votado por ahora', 'Who has answered': 'Quién ha respondido', 'Places with answers': 'Lugares con respuestas', 'No answers yet': 'Aún no hay respuestas', 'Go one by one': 'Verlos uno a uno',
+  'Kind of place': 'Tipo de lugar', Where: 'Dónde', 'Must have': 'Tiene que tener', Show: 'Mostrar', 'Price with flights': 'Precio con vuelos', 'Highest price': 'Precio máximo', 'Any price': 'Cualquier precio', 'None match': 'Ninguno coincide',
+  Done: 'Listo', 'Copy this link': 'Copia este enlace', 'Saved. Everyone can see you love it.': 'Guardado. Todos pueden ver que te encanta.', 'That didn’t save. Check your connection.': 'No se ha guardado. Revisa tu conexión.',
+  Language: 'Idioma', 'You': 'Tú', 'Summer 2027': 'Verano 2027', Place: 'Lugar',
+};
+const tx = (s) => (isEs() && ES[s]) || s;
+// a place in the chosen language: the Spanish text sits next to the English and falls back to it
+function localize(o) {
+  const e = o.es || {};
+  if (!isEs() || !Object.keys(e).length) return o;
+  const pick = (k) => e[k] || o[k];
+  const i = o.info || {}, ei = e.info || {};
+  return {
+    ...o, bay: pick('bay'), island: pick('island'), country: pick('country'), line: pick('line'), catch: pick('catch'), caption: pick('caption'),
+    info: { ...i, about: ei.about || i.about, season: ei.season || i.season, airport: ei.airport || i.airport, links: (i.links || []).map((l, n) => ({ ...l, label: ei.links?.[n] || l.label })) },
+    units: o.unitsEs && Object.keys(o.unitsEs).length ? o.unitsEs : o.units,
+    price: o.price && { ...o.price, note: o.price.noteEs || o.price.note },
+  };
+}
+const shown = (raw) => ({ ...raw, options: raw.options.map(localize) });
+function setLang(l) {
+  LANG = l; localStorage.setItem(LANG_STORE, l);
+  document.documentElement.lang = l;
+  S.board = shown(S.raw);
+  document.title = tx('Summer 2027');
+  $('#detail').setAttribute('aria-label', tx('Place'));
+  render({ keepScroll: true });
+}
 
 // ── state ────────────────────────────────────────────
 const F0 = { kind: [], where: [], tags: [], show: 'all', max: 0, sort: 'suggested' };
 const S = {
-  key: null, board: null, mode: localStorage.getItem(MODE_STORE) || 'map',
+  key: null, raw: null, board: null, mode: localStorage.getItem(MODE_STORE) || 'map',
   sel: null, open: null, deckAt: 0, deckIds: [], busy: false, dragging: false,
   view: null, enter: true, pi: {}, f: loadFilters(),
 };
@@ -47,7 +100,7 @@ const pics = (o) => (o.photos?.length ? o.photos.map(pic) : [{ src: `photos/${o.
 const thumb = (o) => pics(o)[0].th || pics(o)[0].src;
 const money = (r, est) => (r ? `${est ? '~' : ''}$${r[0]}${r[1] ? '–' + r[1] : ''}k` : '');
 const top = (r) => (r ? r[r.length - 1] : 0);
-const onlyYou = `<span class="only">${icon('lock', 13, 2)} Only you see this</span>`;
+const onlyYou = () => `<span class="only">${icon('lock', 13, 2)} ${tx('Only you see this')}</span>`;
 const me = () => S.board.me;
 const isHost = () => !!S.board?.me?.host;
 const opts = () => S.board.options;
@@ -59,7 +112,7 @@ const yesFrom = (o) => hh().filter((h) => vote(h.id, o.id) === 'yes');
 const pair = (h) => `${esc(h.a)} &amp; ${esc(h.b)}`;
 const ini = (h) => esc((h.a[0] || '') + (h.b[0] || ''));
 const where = (o) => [...new Set([o.bay, o.island, o.country].filter(Boolean))].slice(0, 3).join(', ');
-const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const places = (n) => `${n} ${isEs() ? (n === 1 ? 'lugar' : 'lugares') : (n === 1 ? 'place' : 'places')}`;
 // practical info: the place's own pages, a phone number, directions, how to get there
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 const safe = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
@@ -67,23 +120,23 @@ const mapsUrl = (o) => `https://www.google.com/maps/search/?api=1&query=${encode
 function quick(o) {
   const i = o.info || {}, a = (href, ic, label, ext = true) => `<a class="qa" href="${esc(href)}"${ext ? ' target="_blank" rel="noopener noreferrer"' : ''}>${icon(ic, 18, 2)}<span>${label}</span></a>`;
   const out = [];
-  if (safe(i.site)) out.push(a(i.site, 'globe', 'Website'));
-  if (i.phone) out.push(a(`tel:${i.phone.replace(/[^+\d]/g, '')}`, 'phone', 'Call', false));
-  out.push(a(mapsUrl(o), 'route', 'Map'));
-  if (i.email) out.push(a(`mailto:${i.email}`, 'mail', 'Email', false));
+  if (safe(i.site)) out.push(a(i.site, 'globe', tx('Website')));
+  if (i.phone) out.push(a(`tel:${i.phone.replace(/[^+\d]/g, '')}`, 'phone', tx('Call'), false));
+  out.push(a(mapsUrl(o), 'route', tx('Map')));
+  if (i.email) out.push(a(`mailto:${i.email}`, 'mail', tx('Email'), false));
   return `<div class="qas">${out.join('')}</div>`;
 }
 function practical(o) {
   const i = o.info || {}, links = (i.links || []).filter((l) => safe(l.url) && l.label).slice(0, 5);
   const facts = [
-    i.airport && `<li>${icon('plane', 17)}<span><b>Getting there</b>${esc(i.airport)}</span></li>`,
-    i.season && `<li>${icon('sun', 17)}<span><b>Late June</b>${esc(i.season)}</span></li>`,
-    i.phone && `<li>${icon('phone', 17)}<span><b>Phone</b><a href="tel:${esc(i.phone.replace(/[^+\d]/g, ''))}">${esc(i.phone)}</a></span></li>`,
-    i.address && `<li>${icon('pin', 17)}<span><b>Address</b><a href="${esc(mapsUrl(o))}" target="_blank" rel="noopener noreferrer">${esc(i.address)}</a></span></li>`,
+    i.airport && `<li>${icon('plane', 17)}<span><b>${tx('Getting there')}</b>${esc(i.airport)}</span></li>`,
+    i.season && `<li>${icon('sun', 17)}<span><b>${tx('Late June')}</b>${esc(i.season)}</span></li>`,
+    i.phone && `<li>${icon('phone', 17)}<span><b>${tx('Phone')}</b><a href="tel:${esc(i.phone.replace(/[^+\d]/g, ''))}">${esc(i.phone)}</a></span></li>`,
+    i.address && `<li>${icon('pin', 17)}<span><b>${tx('Address')}</b><a href="${esc(mapsUrl(o))}" target="_blank" rel="noopener noreferrer">${esc(i.address)}</a></span></li>`,
   ].filter(Boolean).join('');
   const ls = links.map((l) => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer"><span><b>${esc(l.label)}</b><small>${esc(host(l.url))}</small></span>${icon('ext', 16)}</a></li>`).join('');
-  return `${facts ? `<h3>${icon('info', 17)} Good to know</h3><ul class="facts">${facts}</ul>` : ''}
-    ${ls ? `<h3>${icon('link', 17)} Useful links</h3><ul class="weblinks">${ls}</ul>` : ''}`;
+  return `${facts ? `<h3>${icon('info', 17)} ${tx('Good to know')}</h3><ul class="facts">${facts}</ul>` : ''}
+    ${ls ? `<h3>${icon('link', 17)} ${tx('Useful links')}</h3><ul class="weblinks">${ls}</ul>` : ''}`;
 }
 const lookUp = (o) => `https://www.google.com/search?q=${encodeURIComponent(`${o.name} ${o.island}`)}`;
 
@@ -154,16 +207,20 @@ function screen(title, body) { app.innerHTML = `<div class="note"><h1>${title}</
 async function boot() {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return screen('Almost ready', 'The trip isn’t connected to its database yet. Johnnie will send you a link once it is.');
   S.key = readKey();
-  if (!S.key) return screen('Summer 2027', 'Open the link Johnnie sent you. Each household has its own.');
+  const es0 = () => (LANG ? isEs() : /^es\b/i.test(navigator.language || ''));
+  if (!S.key) return es0() ? screen('Verano 2027', 'Abre el enlace que te mandó Johnnie. Cada familia tiene el suyo.') : screen('Summer 2027', 'Open the link Johnnie sent you. Each household has its own.');
   try {
-    S.board = await loadBoard();
+    S.raw = await loadBoard();
   } catch (e) {
     if (e.code === '28000' || e.status === 400 || e.status === 403) {
       localStorage.removeItem(KEY_STORE);
-      return screen('That link didn’t work', 'Ask Johnnie for your household’s link and open it again on this phone.');
+      return es0() ? screen('Ese enlace no funcionó', 'Pídele a Johnnie el enlace de tu familia y ábrelo de nuevo en este teléfono.') : screen('That link didn’t work', 'Ask Johnnie for your household’s link and open it again on this phone.');
     }
-    return screen('Couldn’t load the places', 'Check your connection and reload the page.');
+    return es0() ? screen('No se pudieron cargar los lugares', 'Revisa tu conexión y vuelve a cargar la página.') : screen('Couldn’t load the places', 'Check your connection and reload the page.');
   }
+  if (!LANG) LANG = S.raw.me?.host ? 'en' : 'es';
+  document.documentElement.lang = LANG; document.title = tx('Summer 2027'); $('#detail').setAttribute('aria-label', tx('Place'));
+  S.board = shown(S.raw);
   if (!MODES.includes(S.mode)) S.mode = 'map';
   S.sel = visible()[0]?.id || opts()[0]?.id;
   resetDeck();
@@ -181,8 +238,8 @@ async function refresh() {
   try {
     const b = await loadBoard();
     if (S.dragging || S.busy) return;
-    const changed = JSON.stringify(b) !== JSON.stringify(S.board);
-    S.board = b;
+    const changed = JSON.stringify(b) !== JSON.stringify(S.raw);
+    S.raw = b; S.board = shown(b);
     if (changed && S.mode !== 'swipe') render({ keepScroll: true });
   } catch { /* quiet: try again next time */ }
 }
@@ -197,39 +254,40 @@ async function setVote(oid, v) {
   try { await sendVote(oid, v); }
   catch {
     if (prev) S.board.votes[me().id][oid] = prev; else delete S.board.votes[me().id][oid];
-    toast('That didn’t save. Check your connection.');
+    toast(tx('That didn’t save. Check your connection.'));
     render({ keepScroll: true });
   } finally { S.busy = false; }
   return v;
 }
 
 // ── chrome ───────────────────────────────────────────
-const TABS = [['map', 'map', 'Map'], ['explore', 'grid', 'Explore'], ['swipe', 'deck', 'One by one'], ['answers', 'answers', 'Answers']];
+const answeredN = (n) => (isEs() ? `${n} ${n === 1 ? 'respondido' : 'respondidos'}` : `${n} answered`);
+const TABS = [['map', 'map', 'Map'], ['explore', 'grid', 'Explore'], ['swipe', 'deck', 'One by one'], ['answers', 'answers', 'Answers'], ['settings', 'settings', 'Settings']];
 function topbar() {
   const left = visible().filter((o) => !myVote(o.id)).length;
   const answered = opts().filter((o) => myVote(o.id)).length;
   return `<header class="topbar">
-    <nav class="nav" aria-label="Views"><div class="tabs">${TABS.map(([m, ic, l]) => `<button class="tab" data-mode="${m}" aria-current="${S.mode === m ? 'page' : 'false'}">${icon(ic, 22)}<span>${l}</span>${m === 'swipe' && left ? `<i class="badge" aria-label="${left} left">${left > 99 ? '99+' : left}</i>` : ''}</button>`).join('')}</div></nav>
-    <div class="who"><span class="av">${ini(me())}</span><span><b>${pair(me())}</b>${isHost() ? 'Host' : `${answered} answered`}</span>
-      ${isHost() ? `<button class="btn sm" data-invite>${icon('share', 17)} Links</button>` : ''}</div>
+    <nav class="nav" aria-label="${tx('Views')}"><div class="tabs">${TABS.map(([m, ic, l]) => `<button class="tab" data-mode="${m}" aria-current="${S.mode === m ? 'page' : 'false'}">${icon(ic, 22)}<span>${tx(l)}</span>${m === 'swipe' && left ? `<i class="badge" aria-label="${isEs() ? `Quedan ${left}` : `${left} left`}">${left > 99 ? '99+' : left}</i>` : ''}</button>`).join('')}</div></nav>
+    <div class="who"><span class="av">${ini(me())}</span><span><b>${pair(me())}</b>${isHost() ? tx('Host') : answeredN(answered)}</span>
+      ${isHost() ? `<button class="btn sm" data-invite>${icon('share', 17)} ${tx('Links')}</button>` : ''}</div>
   </header>`;
 }
 function fbar() {
   const n = activeCount(), vis = visible().length;
   const chip = (on, attr, label) => `<button class="chip" ${attr} aria-pressed="${on}">${label}</button>`;
   return `<div class="fbar"><div class="fscroll">
-      <button class="chip fbtn" data-filters aria-label="All filters${n ? `, ${n} on` : ''}">${icon('filters', 17)}<span>Filters</span>${n ? `<i>${n}</i>` : ''}</button>
-      ${KINDS.map(([k, l]) => chip(S.f.kind.includes(k), `data-kind="${k}"`, l)).join('')}
+      <button class="chip fbtn" data-filters aria-label="${isEs() ? `Todos los filtros${n ? `, ${n} activos` : ''}` : `All filters${n ? `, ${n} on` : ''}`}">${icon('filters', 17)}<span>${tx('Filters')}</span>${n ? `<i>${n}</i>` : ''}</button>
+      ${KINDS.map(([k, l]) => chip(S.f.kind.includes(k), `data-kind="${k}"`, tx(l))).join('')}
       <span class="sep" aria-hidden="true"></span>
-      ${QUICK.map((t) => chip(S.f.tags.includes(t), `data-tag="${t}"`, TAG[t])).join('')}
+      ${QUICK.map((t) => chip(S.f.tags.includes(t), `data-tag="${t}"`, tx(TAG[t]))).join('')}
     </div>
-    <div class="fend"><span class="count">${vis === opts().length ? plural(vis, 'place') : `${vis} of ${opts().length}`}</span>${n ? `<button class="link" data-clear>Clear</button>` : ''}
-      ${isHost() ? `<button class="iconbtn ph-only" data-invite aria-label="Links for everyone">${icon('share', 20)}</button>` : `<span class="av ph-only" title="${pair(me())}">${ini(me())}</span>`}</div>
+    <div class="fend"><span class="count">${vis === opts().length ? places(vis) : `${vis} ${isEs() ? 'de' : 'of'} ${opts().length}`}</span>${n ? `<button class="link" data-clear>${tx('Clear')}</button>` : ''}
+      ${isHost() ? `<button class="iconbtn ph-only" data-invite aria-label="${tx('Links for everyone')}">${icon('share', 20)}</button>` : `<span class="av ph-only" title="${pair(me())}">${ini(me())}</span>`}</div>
   </div>`;
 }
 
 function empty() {
-  return `<div class="empty"><span class="big">${icon('search', 26)}</span><h2>Nothing matches</h2><p>Try fewer filters.</p><button class="btn" data-clear>Clear filters</button></div>`;
+  return `<div class="empty"><span class="big">${icon('search', 26)}</span><h2>${tx('Nothing matches')}</h2><p>${tx('Try fewer filters.')}</p><button class="btn" data-clear>${tx('Clear filters')}</button></div>`;
 }
 
 function render({ keepScroll } = {}) {
@@ -237,7 +295,8 @@ function render({ keepScroll } = {}) {
   const y = scrollY, sc = $('.rail-row')?.scrollLeft, my = $('.main')?.scrollTop;
   const vis = visible();
   let main = '', side = '';
-  if (!vis.length && S.mode !== 'answers') main = empty();
+  if (S.mode === 'settings') main = settingsView();
+  else if (!vis.length && S.mode !== 'answers') main = empty();
   else if (S.mode === 'map') {
     main = mapView(vis);
   } else if (S.mode === 'explore') main = explore(vis);
@@ -258,7 +317,7 @@ function render({ keepScroll } = {}) {
 function gallery(o, cls = '') {
   const ps = pics(o);
   return `<div class="galw ${cls}" data-at="start"><div class="gal">${ps.map((p, i) => `<figure><img src="${esc(p.src)}" alt="${i ? '' : esc(o.caption || o.name)}" loading="${i ? 'lazy' : 'eager'}" decoding="async">${p.by ? `<figcaption>${esc(p.by)}</figcaption>` : ''}</figure>`).join('')}</div>
-    ${ps.length > 1 ? `<span class="gn" aria-hidden="true">1 / ${ps.length}</span><button class="ga prev" data-gal="-1" aria-label="Previous photo">${icon('back', 20, 2)}</button><button class="ga next" data-gal="1" aria-label="Next photo">${icon('chevron', 20, 2)}</button>` : ''}</div>`;
+    ${ps.length > 1 ? `<span class="gn" aria-hidden="true">1 / ${ps.length}</span><button class="ga prev" data-gal="-1" aria-label="${tx('Previous photo')}">${icon('back', 20, 2)}</button><button class="ga next" data-gal="1" aria-label="${tx('Next photo')}">${icon('chevron', 20, 2)}</button>` : ''}</div>`;
 }
 document.addEventListener('scroll', (e) => {
   const g = e.target; if (!(g instanceof Element) || !g.classList.contains('gal')) return;
@@ -278,7 +337,7 @@ function mapView(vis) {
     ? (o ? `<aside class="float" aria-label="${esc(o.name)}">${detail(o, 'float')}</aside>` : '')
     : peek(vis);
   return `<section class="mapstage${o ? ' has-sel' : ''}"><div class="mapwrap" id="map"></div>
-    <div class="mapctl">${DESK.matches ? `<button class="mapbtn sq" data-zin aria-label="Zoom in">${icon('plus', 18, 2)}</button><button class="mapbtn sq" data-zout aria-label="Zoom out">${icon('minus', 18, 2)}</button>` : ''}<button class="mapbtn" data-world>${icon('globe', 17)} Show all</button></div>
+    <div class="mapctl">${DESK.matches ? `<button class="mapbtn sq" data-zin aria-label="${tx('Zoom in')}">${icon('plus', 18, 2)}</button><button class="mapbtn sq" data-zout aria-label="${tx('Zoom out')}">${icon('minus', 18, 2)}</button>` : ''}<button class="mapbtn" data-world>${icon('globe', 17)} ${tx('Show all')}</button></div>
     ${float}</section>`;
 }
 
@@ -369,8 +428,8 @@ function layoutPins({ enter = false } = {}) {
     const g = groups[i], o = g.m[0].o, many = g.m.length > 1, cur = g.m.some((p) => p.o.id === S.sel);
     const r = !many && cur ? RS : R, mv = myVote(o.id);
     const style = `left:${bx.toFixed(1)}px;top:${by.toFixed(1)}px;width:${r * 2}px;height:${r * 2}px`;
-    if (many) return `<button class="pin cl" data-zoom="${i}" aria-label="${g.m.length} places, zoom in" style="${style}"><img src="${esc(thumb(o))}" alt="" loading="lazy"><span class="n">${g.m.length}</span></button>`;
-    return `<button class="pin" data-sel="${esc(o.id)}" aria-current="${cur}" aria-label="${esc(o.name)}, ${esc(o.island)}${mv ? (mv === 'yes' ? ', you said yes' : ', you said no') : ''}" style="${style}"><img src="${esc(thumb(o))}" alt="" loading="lazy">${mv === 'yes' ? `<span class="mine">${icon('heart', 10, 3)}</span>` : ''}</button>`;
+    if (many) return `<button class="pin cl" data-zoom="${i}" aria-label="${isEs() ? `${g.m.length} lugares, acercar` : `${g.m.length} places, zoom in`}" style="${style}"><img src="${esc(thumb(o))}" alt="" loading="lazy"><span class="n">${g.m.length}</span></button>`;
+    return `<button class="pin" data-sel="${esc(o.id)}" aria-current="${cur}" aria-label="${esc(o.name)}, ${esc(o.island)}${mv ? (mv === 'yes' ? (isEs() ? ', te gusta' : ', you said yes') : (isEs() ? ', no es para ti' : ', you said no')) : ''}" style="${style}"><img src="${esc(thumb(o))}" alt="" loading="lazy">${mv === 'yes' ? `<span class="mine">${icon('heart', 10, 3)}</span>` : ''}</button>`;
   }).join('');
   drawLand(el, S.view); el.classList.remove('moving', 'zooming');
   el.querySelector('.layer')?.remove();
@@ -514,8 +573,8 @@ function bindMap() {
 // phone: the places as cards over the bottom of the map; the middle one is the selected place
 function peek(vis) {
   return `<div class="peek"><div class="rail-row" role="list">${vis.map((o) => {
-    const mv = myVote(o.id), tags = [KIND[o.kind], ...(o.tags || []).filter((t) => QUICK.includes(t)).map((t) => TAG[t])].filter(Boolean).slice(0, 3).join(' · ');
-    return `<div role="listitem" class="pk" data-pk="${esc(o.id)}" aria-current="${o.id === S.sel}"><button class="pkb" data-pick="${esc(o.id)}"><img src="${esc(thumb(o))}" alt="" loading="lazy"><span class="pkt"><span class="pkw">${esc(o.island)}</span><b>${esc(o.name)}</b><span class="pkg">${esc(tags)}</span></span></button><button class="pklike" data-like="${esc(o.id)}" aria-pressed="${mv === 'yes'}" aria-label="${mv === 'yes' ? 'You love it' : 'Love it'}">${icon('heart', 18, 2.2)}</button></div>`;
+    const mv = myVote(o.id), tags = [KIND[o.kind], ...(o.tags || []).filter((t) => QUICK.includes(t)).map((t) => TAG[t])].map(tx).filter(Boolean).slice(0, 3).join(' · ');
+    return `<div role="listitem" class="pk" data-pk="${esc(o.id)}" aria-current="${o.id === S.sel}"><button class="pkb" data-pick="${esc(o.id)}"><img src="${esc(thumb(o))}" alt="" loading="lazy"><span class="pkt"><span class="pkw">${esc(o.island)}</span><b>${esc(o.name)}</b><span class="pkg">${esc(tags)}</span></span></button><button class="pklike" data-like="${esc(o.id)}" aria-pressed="${mv === 'yes'}" aria-label="${tx(mv === 'yes' ? 'You love it' : 'Love it')}">${icon('heart', 18, 2.2)}</button></div>`;
   }).join('')}</div></div>`;
 }
 function bindPeek() {
@@ -546,8 +605,8 @@ function scrollToCard(id) {
 
 // ── one place in full ────────────────────────────────
 const tagChips = (o) => {
-  const tags = (o.tags || []).filter((t) => TAG[t]).map((t) => `<span>${TAG[t]}</span>`);
-  const on = Object.entries(o.onsite || {}).filter(([k]) => !(k === 'nanny' && o.tags?.includes('nanny'))).map(([k, v]) => `<span class="${v === 'no' ? 'no' : ''}">${esc(ON[k] || k)}${v === 'ask' ? ' on request' : ''}</span>`);
+  const tags = (o.tags || []).filter((t) => TAG[t]).map((t) => `<span>${tx(TAG[t])}</span>`);
+  const on = Object.entries(o.onsite || {}).filter(([k]) => !(k === 'nanny' && o.tags?.includes('nanny'))).map(([k, v]) => `<span class="${v === 'no' ? 'no' : ''}">${esc(tx(ON[k] || k))}${v === 'ask' ? (isEs() ? ' bajo petición' : ' on request') : ''}</span>`);
   return `<div class="chips">${[...tags, ...on].join('')}</div>`;
 };
 const likers = (o) => yesFrom(o).filter((h) => h.id !== me().id).map((h) => esc(h.a));
@@ -559,28 +618,28 @@ function detail(o, inDialog = false) {
   const fl = inDialog === 'float'; if (fl) inDialog = false;
   const mv = myVote(o.id), p = o.price, lk = likers(o);
   return `<article class="sheet${inDialog ? ' in-dialog' : ''}">
-    ${inDialog ? `<button class="iconbtn close" data-close-detail aria-label="Close">${icon('x', 20, 2)}</button>` : fl ? `<button class="iconbtn close" data-unsel aria-label="Close">${icon('x', 20, 2)}</button>` : '<div class="grab" aria-hidden="true"></div>'}
+    ${inDialog ? `<button class="iconbtn close" data-close-detail aria-label="${tx('Close')}">${icon('x', 20, 2)}</button>` : fl ? `<button class="iconbtn close" data-unsel aria-label="${tx('Close')}">${icon('x', 20, 2)}</button>` : '<div class="grab" aria-hidden="true"></div>'}
     ${gallery(o, 'hero')}
     <div class="in">
-      <p class="where">${icon('pin', 15, 2)} ${esc(where(o))}${o.kind ? ` <span class="kind">${esc(KIND[o.kind] || '')}</span>` : ''}</p>
+      <p class="where">${icon('pin', 15, 2)} ${esc(where(o))}${o.kind ? ` <span class="kind">${esc(tx(KIND[o.kind] || ''))}</span>` : ''}</p>
       <h2>${esc(o.name)}</h2>
       <p class="line">${esc(o.line)}</p>
       ${o.info?.about ? `<p class="about">${esc(o.info.about)}</p>` : ''}
       ${quick(o)}
       <div class="rows">
-        ${hasUnits(o) ? row('bed', 'Your room', esc(o.units?.[me().id] || '')) : ''}
-        ${row('users', 'Who likes it', lk.length ? lk.join(', ') : 'Nobody yet')}
-        ${p ? row('plane', `With flights ${icon('lock', 12, 2)}`, money(p.w, p.wEst)) + row('lock', 'Without flights', money(p.wo, p.woEst)) : ''}
+        ${hasUnits(o) ? row('bed', tx('Your room'), esc(o.units?.[me().id] || '')) : ''}
+        ${row('users', tx('Who likes it'), lk.length ? lk.join(', ') : tx('Nobody yet'))}
+        ${p ? row('plane', `${tx('With flights')} ${icon('lock', 12, 2)}`, money(p.w, p.wEst)) + row('lock', tx('Without flights'), money(p.wo, p.woEst)) : ''}
       </div>
       ${p?.note ? `<p class="hostnote">${icon('lock', 13, 2)} ${esc(p.note)}</p>` : ''}
-      <h3>${icon('baby', 17)} What it has</h3>${tagChips(o)}
-      ${o.catch ? `<h3>${icon('alert', 17)} The catch</h3><p class="catch">${esc(o.catch)}</p>` : ''}
-      ${hasUnits(o) ? `<h3>${icon('bed', 17)} Where everyone sleeps</h3>
+      <h3>${icon('baby', 17)} ${tx('What it has')}</h3>${tagChips(o)}
+      ${o.catch ? `<h3>${icon('alert', 17)} ${tx('The catch')}</h3><p class="catch">${esc(o.catch)}</p>` : ''}
+      ${hasUnits(o) ? `<h3>${icon('bed', 17)} ${tx('Where everyone sleeps')}</h3>
       <ul class="units">${hh().map((h) => `<li class="${h.id === me().id ? 'me' : ''}"><span class="av sm">${ini(h)}</span><b>${pair(h)}</b><span>${esc(o.units?.[h.id] || '')}</span></li>`).join('')}</ul>` : ''}
       ${practical(o)}
-      ${safe(o.info?.site) ? '' : `<a class="ext" href="${lookUp(o)}" target="_blank" rel="noopener noreferrer">${icon('search', 17)} Search the web</a>`}
+      ${safe(o.info?.site) ? '' : `<a class="ext" href="${lookUp(o)}" target="_blank" rel="noopener noreferrer">${icon('search', 17)} ${tx('Search the web')}</a>`}
     </div>
-    <div class="act"><button class="no" data-vote="no" data-oid="${esc(o.id)}" aria-pressed="${mv === 'no'}">${icon('x', 20, 2)} Not for us</button><button class="yes" data-vote="yes" data-oid="${esc(o.id)}" aria-pressed="${mv === 'yes'}">${icon('heart', 20, 2)} Love it</button></div>
+    <div class="act"><button class="no" data-vote="no" data-oid="${esc(o.id)}" aria-pressed="${mv === 'no'}">${icon('x', 20, 2)} ${tx('Not for us')}</button><button class="yes" data-vote="yes" data-oid="${esc(o.id)}" aria-pressed="${mv === 'yes'}">${icon('heart', 20, 2)} ${tx('Love it')}</button></div>
   </article>`;
 }
 
@@ -596,16 +655,16 @@ function openDetail(id, keep) {
 // ── explore ──────────────────────────────────────────
 function explore(vis) {
   const host = isHost();
-  return `<section class="explore"><div class="xhead"><h2>${plural(vis.length, 'place')}</h2>
-      <label class="sortsel">${icon('sort', 16)}<select data-sort aria-label="Sort">${SORTS.filter(([k]) => k !== 'price' || host).map(([k, l]) => `<option value="${k}" ${S.f.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
+  return `<section class="explore"><div class="xhead"><h2>${places(vis.length)}</h2>
+      <label class="sortsel">${icon('sort', 16)}<select data-sort aria-label="${tx('Sort')}">${SORTS.filter(([k]) => k !== 'price' || host).map(([k, l]) => `<option value="${k}" ${S.f.sort === k ? 'selected' : ''}>${tx(l)}</option>`).join('')}</select></label></div>
     <div class="grid">${vis.map((o) => {
       const mv = myVote(o.id), ys = yesFrom(o);
       return `<article class="xc">
         ${gallery(o)}
-        <button class="like${mv === 'yes' ? ' on' : ''}" data-like="${esc(o.id)}" aria-pressed="${mv === 'yes'}" aria-label="${mv === 'yes' ? 'You love this. Tap to undo' : 'Love it'}">${icon('heart', 20, 2.2)}</button>
+        <button class="like${mv === 'yes' ? ' on' : ''}" data-like="${esc(o.id)}" aria-pressed="${mv === 'yes'}" aria-label="${tx(mv === 'yes' ? 'You love this. Tap to undo' : 'Love it')}">${icon('heart', 20, 2.2)}</button>
         <button class="xi" data-open="${esc(o.id)}"><span class="where">${esc(where(o))}</span><b>${esc(o.name)}</b>
-          <span class="tags">${[KIND[o.kind], ...(o.tags || []).filter((t) => QUICK.includes(t)).map((t) => TAG[t])].filter(Boolean).join(' · ')}</span>
-          <span class="meta">${ys.length ? `<span class="faces">${ys.map((h) => `<span class="face yes" title="${pair(h)}">${ini(h)}</span>`).join('')}</span>` : ''}${mv === 'no' ? '<span class="pass">You passed</span>' : ''}${host && o.price ? `<span class="pr">${icon('lock', 12, 2)} ${money(o.price.w, o.price.wEst)}</span>` : ''}</span></button>
+          <span class="tags">${[KIND[o.kind], ...(o.tags || []).filter((t) => QUICK.includes(t)).map((t) => TAG[t])].filter(Boolean).map(tx).join(' · ')}</span>
+          <span class="meta">${ys.length ? `<span class="faces">${ys.map((h) => `<span class="face yes" title="${pair(h)}">${ini(h)}</span>`).join('')}</span>` : ''}${mv === 'no' ? `<span class="pass">${tx('You passed')}</span>` : ''}${host && o.price ? `<span class="pr">${icon('lock', 12, 2)} ${money(o.price.w, o.price.wEst)}</span>` : ''}</span></button>
       </article>`;
     }).join('')}</div></section>`;
 }
@@ -626,26 +685,26 @@ function cardHTML(o, cls) {
     <div class="in">
       <p class="line">${esc(o.line)}</p>
       <div class="rows">
-        ${hasUnits(o) ? row('bed', 'Your room', esc(o.units?.[me().id] || '')) : ''}
-        ${row('baby', 'Has', esc((o.tags || []).filter((t) => TAG[t]).slice(0, 3).map((t) => TAG[t]).join(', ')))}
-        ${o.price ? row('plane', `With flights ${icon('lock', 12, 2)}`, money(o.price.w, o.price.wEst)) : ''}
-        ${lk.length ? row('users', 'Who likes it', lk.join(', ')) : ''}
+        ${hasUnits(o) ? row('bed', tx('Your room'), esc(o.units?.[me().id] || '')) : ''}
+        ${row('baby', tx('Has'), esc((o.tags || []).filter((t) => TAG[t]).slice(0, 3).map((t) => tx(TAG[t])).join(', ')))}
+        ${o.price ? row('plane', `${tx('With flights')} ${icon('lock', 12, 2)}`, money(o.price.w, o.price.wEst)) : ''}
+        ${lk.length ? row('users', tx('Who likes it'), lk.join(', ')) : ''}
       </div>
     </div>
-    ${cls === 'top' ? `<span class="stamp y">${icon('heart', 18, 2.2)} Yes</span><span class="stamp n">${icon('x', 18, 2.2)} Pass</span>` : ''}
+    ${cls === 'top' ? `<span class="stamp y">${icon('heart', 18, 2.2)} ${tx('Yes')}</span><span class="stamp n">${icon('x', 18, 2.2)} ${tx('Pass')}</span>` : ''}
   </article>`;
 }
 function deckView() {
   const ids = S.deckIds, n = ids.length, at = S.deckAt;
   const answered = ids.filter((id) => myVote(id)).length;
-  const head = `<div class="dhead"><span>${Math.min(at + 1, n)} of ${n}</span><div class="prog"><i style="transform:scaleX(${n ? (answered / n).toFixed(3) : 0})"></i></div><span>${answered} answered</span></div>`;
+  const head = `<div class="dhead"><span>${Math.min(at + 1, n)} ${isEs() ? 'de' : 'of'} ${n}</span><div class="prog"><i style="transform:scaleX(${n ? (answered / n).toFixed(3) : 0})"></i></div><span>${answeredN(answered)}</span></div>`;
   if (at >= n) {
     const mine = ids.map(byId).filter((o) => myVote(o.id) === 'yes');
-    return `<section class="deck">${head}<div class="done"><span class="big">${icon('check', 28, 2)}</span><h2>That’s all ${n}</h2><p>${mine.length ? `You said yes to ${mine.length}. You can change any answer later.` : 'You didn’t say yes to any yet. Go again, or try other filters.'}</p>${mine.length ? `<ul>${mine.slice(0, 12).map((o) => `<li><img src="${esc(thumb(o))}" alt="">${esc(o.name)}<span>${yesFrom(o).length} of ${hh().length}</span></li>`).join('')}</ul>` : ''}<div class="two"><button class="btn" data-again>${icon('undo', 18)} Go again</button><button class="btn go" data-mode="answers">${icon('answers', 18)} Answers</button></div></div></section>`;
+    return `<section class="deck">${head}<div class="done"><span class="big">${icon('check', 28, 2)}</span><h2>${isEs() ? `Ya viste los ${n}` : `That’s all ${n}`}</h2><p>${isEs() ? (mine.length ? `Te gustaron ${mine.length}. Puedes cambiar cualquier respuesta más tarde.` : 'Todavía no te ha gustado ninguno. Empieza de nuevo o prueba otros filtros.') : (mine.length ? `You said yes to ${mine.length}. You can change any answer later.` : 'You didn’t say yes to any yet. Go again, or try other filters.')}</p>${mine.length ? `<ul>${mine.slice(0, 12).map((o) => `<li><img src="${esc(thumb(o))}" alt="">${esc(o.name)}<span>${yesFrom(o).length} ${isEs() ? 'de' : 'of'} ${hh().length}</span></li>`).join('')}</ul>` : ''}<div class="two"><button class="btn" data-again>${icon('undo', 18)} ${tx('Go again')}</button><button class="btn go" data-mode="answers">${icon('answers', 18)} ${tx('Answers')}</button></div></div></section>`;
   }
   const cards = ids.slice(at, at + 3).map((id, i) => cardHTML(byId(id), ['top', 'back', 'back2'][i])).reverse().join('');
   return `<section class="deck">${head}<div class="stack">${cards}</div>
-    <div class="btns"><button class="rb sm" data-back ${at === 0 ? 'disabled' : ''} aria-label="Back to the last one">${icon('undo', 20)}</button><button class="rb n" data-swipe="no" aria-label="Not for us">${icon('x', 28, 2.2)}</button><button class="rb y" data-swipe="yes" aria-label="Love it">${icon('heart', 28, 2.2)}</button><button class="rb sm" data-info aria-label="More about this place">${icon('chevron', 20)}</button></div></section>`;
+    <div class="btns"><button class="rb sm" data-back ${at === 0 ? 'disabled' : ''} aria-label="${tx('Back to the last one')}">${icon('undo', 20)}</button><button class="rb n" data-swipe="no" aria-label="${tx('Not for us')}">${icon('x', 28, 2.2)}</button><button class="rb y" data-swipe="yes" aria-label="${tx('Love it')}">${icon('heart', 28, 2.2)}</button><button class="rb sm" data-info aria-label="${tx('More about this place')}">${icon('chevron', 20)}</button></div></section>`;
 }
 
 function bindDeck() {
@@ -716,19 +775,33 @@ function answersView(compact) {
   const rows = vis.filter(any).sort((a, b) => yesFrom(b).length - yesFrom(a).length || i(a) - i(b));
   const rest = vis.length - rows.length;
   const lead = rows[0], leadN = lead ? yesFrom(lead).length : 0;
-  const face = (h, o) => { const v = vote(h.id, o.id); return `<span class="face ${v || 'q'}" title="${pair(h)}: ${v === 'yes' ? 'yes' : v === 'no' ? 'not for us' : 'no answer yet'}">${v === 'yes' ? icon('heart', 12, 2.6) : v === 'no' ? icon('x', 12, 2.6) : ini(h)}</span>`; };
-  const people = hh().map((h) => { const n = opts().filter((o) => vote(h.id, o.id)).length; return `<li><span class="av sm">${ini(h)}</span><b>${pair(h)}</b><span>${n === opts().length ? `${icon('check', 15, 2.4)} All done` : `${n} answered`}</span></li>`; }).join('');
+  const face = (h, o) => { const v = vote(h.id, o.id); return `<span class="face ${v || 'q'}" title="${pair(h)}: ${isEs() ? (v === 'yes' ? 'les encanta' : v === 'no' ? 'no es para ellos' : 'aún no ha respondido') : (v === 'yes' ? 'yes' : v === 'no' ? 'not for us' : 'no answer yet')}">${v === 'yes' ? icon('heart', 12, 2.6) : v === 'no' ? icon('x', 12, 2.6) : ini(h)}</span>`; };
+  const people = hh().map((h) => { const n = opts().filter((o) => vote(h.id, o.id)).length; return `<li><span class="av sm">${ini(h)}</span><b>${pair(h)}</b><span>${n === opts().length ? `${icon('check', 15, 2.4)} ${isEs() ? 'Terminado' : 'All done'}` : answeredN(n)}</span></li>`; }).join('');
   return `<section class="answers">
-    ${!compact && leadN ? `<button class="lead card" data-open="${esc(lead.id)}"><img src="${esc(thumb(lead))}" alt=""><span><span class="k">Most loved so far</span><b>${esc(lead.name)}</b><span class="n">${leadN} of ${hh().length} households said yes</span></span></button>` : ''}
-    ${!compact ? `<div class="card people"><h2>Who has answered</h2><ul>${people}</ul></div>` : ''}
-    <div class="card list"><div class="sh"><h2>${rows.length ? 'Places with answers' : 'No answers yet'}</h2>${host ? onlyYou : ''}</div>
+    ${!compact && leadN ? `<button class="lead card" data-open="${esc(lead.id)}"><img src="${esc(thumb(lead))}" alt=""><span><span class="k">${tx('Most loved so far')}</span><b>${esc(lead.name)}</b><span class="n">${isEs() ? `A ${leadN} de ${hh().length} familias les encanta` : `${leadN} of ${hh().length} households said yes`}</span></span></button>` : ''}
+    ${!compact ? `<div class="card people"><h2>${tx('Who has answered')}</h2><ul>${people}</ul></div>` : ''}
+    <div class="card list"><div class="sh"><h2>${tx(rows.length ? 'Places with answers' : 'No answers yet')}</h2>${host ? onlyYou() : ''}</div>
       ${rows.length ? `<ul>${rows.map((o) => `<li><button data-open="${esc(o.id)}" class="${compact && S.deckIds[S.deckAt] === o.id ? 'sel' : ''}"><img src="${esc(thumb(o))}" alt="" loading="lazy"><span class="nm"><b>${esc(o.name)}</b><span>${esc(o.island)}${host && o.price ? ` · ${money(o.price.w, o.price.wEst)}` : ''}</span></span><span class="faces">${hh().map((h) => face(h, o)).join('')}</span>${icon('chevron', 18)}</button></li>`).join('')}</ul>` : ''}
-      ${rest ? `<p class="rest">${plural(rest, 'other place')} with no answers yet. <button class="link" data-mode="swipe">Go one by one</button></p>` : ''}
+      ${rest ? `<p class="rest">${isEs() ? `${rest === 1 ? 'Queda 1 lugar' : `Quedan ${rest} lugares`} sin respuestas.` : `${rest} other place${rest === 1 ? '' : 's'} with no answers yet.`} <button class="link" data-mode="swipe">${tx('Go one by one')}</button></p>` : ''}
     </div>
   </section>`;
 }
 
+// ── settings ─────────────────────────────────────────
+function settingsView() {
+  const opt = (l, label, sub) => `<button class="lang" data-lang="${l}" aria-pressed="${LANG === l}"><span><b>${label}</b><small>${sub}</small></span>${LANG === l ? icon('check', 20, 2.4) : ''}</button>`;
+  return `<section class="settings">
+    <div class="card"><h2>${icon('lang', 19)} ${tx('Language')}</h2>
+      <div class="langs" role="group" aria-label="${tx('Language')}">${opt('en', 'English', 'Places and buttons in English')}${opt('es', 'Español', 'Lugares y botones en español')}</div>
+      <p class="hint">${isEs() ? 'Solo cambia en este dispositivo. Cada familia elige el suyo.' : 'This only changes this device. Each household picks its own.'}</p></div>
+    <div class="card"><h2>${icon('users', 19)} ${pair(me())}</h2>
+      <p class="hint">${isEs() ? 'Lo que respondas aquí cuenta para toda tu familia.' : 'What you answer here counts for your whole household.'}</p>
+      ${isHost() ? `<button class="btn" data-invite>${icon('share', 17)} ${tx('Links for everyone')}</button>` : ''}</div>
+  </section>`;
+}
+
 // ── filters sheet ────────────────────────────────────
+const upTo = (k) => `${isEs() ? 'Hasta' : 'Up to'} $${k}k`;
 function filtersSheet(keep) {
   const d = $('#filters'), f = S.f, host = isHost(), y = keep ? d.scrollTop : 0;
   const chip = (on, attr, label) => `<button class="chip" ${attr} aria-pressed="${on}">${label}</button>`;
@@ -736,20 +809,20 @@ function filtersSheet(keep) {
   const lo = prices.length ? Math.floor(Math.min(...prices) / 10) * 10 : 0, hi = prices.length ? Math.ceil(Math.max(...prices) / 10) * 10 : 0;
   const n = visible().length;
   d.innerHTML = `<div class="grab" aria-hidden="true"></div>
-    <div class="fh"><h2 id="filters-h">Filters</h2><button class="iconbtn" data-close aria-label="Close">${icon('x', 20, 2)}</button></div>
-    <h3>Kind of place</h3><div class="chips sel">${KINDS.map(([k, l]) => chip(f.kind.includes(k), `data-kind="${k}"`, l)).join('')}</div>
-    <h3>Where</h3><div class="chips sel">${WHERE.map((w) => chip(f.where.includes(w), `data-where="${esc(w)}"`, w)).join('')}</div>
-    <h3>Must have</h3><div class="chips sel">${TAGS.map(([t, l]) => chip(f.tags.includes(t), `data-tag="${t}"`, l)).join('')}</div>
-    <h3>Show</h3><div class="chips sel">${SHOW.map(([k, l]) => chip(f.show === k, `data-show="${k}"`, l)).join('')}</div>
-    ${host && hi ? `<h3 class="hosth">Price with flights ${onlyYou}</h3>
-      <div class="range"><input type="range" min="${lo}" max="${hi}" step="5" value="${f.max || hi}" data-max aria-label="Highest price"><output>${f.max && f.max < hi ? `Up to $${f.max}k` : 'Any price'}</output></div>` : ''}
-    <div class="fa"><button class="btn" data-clear ${activeCount() ? '' : 'disabled'}>Clear</button><button class="btn go" data-close>${n ? `Show ${n}` : 'None match'}</button></div>`;
+    <div class="fh"><h2 id="filters-h">${tx('Filters')}</h2><button class="iconbtn" data-close aria-label="${tx('Close')}">${icon('x', 20, 2)}</button></div>
+    <h3>${tx('Kind of place')}</h3><div class="chips sel">${KINDS.map(([k, l]) => chip(f.kind.includes(k), `data-kind="${k}"`, tx(l))).join('')}</div>
+    <h3>${tx('Where')}</h3><div class="chips sel">${WHERE.map((w) => chip(f.where.includes(w), `data-where="${esc(w)}"`, isEs() ? WHERE_ES[w] : w)).join('')}</div>
+    <h3>${tx('Must have')}</h3><div class="chips sel">${TAGS.map(([t, l]) => chip(f.tags.includes(t), `data-tag="${t}"`, tx(l))).join('')}</div>
+    <h3>${tx('Show')}</h3><div class="chips sel">${SHOW.map(([k, l]) => chip(f.show === k, `data-show="${k}"`, tx(l))).join('')}</div>
+    ${host && hi ? `<h3 class="hosth">${tx('Price with flights')} ${onlyYou()}</h3>
+      <div class="range"><input type="range" min="${lo}" max="${hi}" step="5" value="${f.max || hi}" data-max aria-label="${tx('Highest price')}"><output>${f.max && f.max < hi ? upTo(f.max) : tx('Any price')}</output></div>` : ''}
+    <div class="fa"><button class="btn" data-clear ${activeCount() ? '' : 'disabled'}>${tx('Clear')}</button><button class="btn go" data-close>${n ? `${isEs() ? 'Ver' : 'Show'} ${n}` : tx('None match')}</button></div>`;
   if (!d.open) d.showModal();
   d.scrollTop = y;
 }
 $('#filters').addEventListener('input', (e) => {
   const r = e.target.closest('[data-max]'); if (!r) return;
-  r.nextElementSibling.textContent = +r.value < +r.max ? `Up to $${r.value}k` : 'Any price';
+  r.nextElementSibling.textContent = +r.value < +r.max ? upTo(r.value) : tx('Any price');
 });
 $('#filters').addEventListener('change', (e) => {
   const r = e.target.closest('[data-max]'); if (!r) return;
@@ -760,15 +833,15 @@ $('#filters').addEventListener('change', (e) => {
 function invite() {
   const d = document.getElementById('invite');
   const base = location.origin + location.pathname;
-  d.innerHTML = `<div class="grab" aria-hidden="true"></div><h2 id="invite-h">Links for everyone</h2><p>Each household gets its own link. Anyone with a link can answer for that household, so send each one privately.</p><ul>${hh().map((h) => `<li><span class="av sm">${ini(h)}</span><b>${pair(h)}${h.id === me().id ? ' · you' : ''}</b>${navigator.share ? `<button class="iconbtn" data-share="${esc(h.key)}" data-who="${esc(h.a)}" aria-label="Share ${esc(h.a)}’s link">${icon('share', 19)}</button>` : ''}<button class="iconbtn" data-copy="${esc(h.key)}" aria-label="Copy ${esc(h.a)}’s link">${icon('copy', 19)}</button></li>`).join('')}</ul><button class="btn go wide" data-close>Done</button>`;
+  d.innerHTML = `<div class="grab" aria-hidden="true"></div><h2 id="invite-h">${tx('Links for everyone')}</h2><p>${isEs() ? 'Cada familia tiene su propio enlace. Cualquiera que lo tenga puede responder por esa familia, así que manda cada uno en privado.' : 'Each household gets its own link. Anyone with a link can answer for that household, so send each one privately.'}</p><ul>${hh().map((h) => `<li><span class="av sm">${ini(h)}</span><b>${pair(h)}${h.id === me().id ? (isEs() ? ' · tú' : ' · you') : ''}</b>${navigator.share ? `<button class="iconbtn" data-share="${esc(h.key)}" data-who="${esc(h.a)}" aria-label="${isEs() ? `Compartir el enlace de ${esc(h.a)}` : `Share ${esc(h.a)}’s link`}">${icon('share', 19)}</button>` : ''}<button class="iconbtn" data-copy="${esc(h.key)}" aria-label="${isEs() ? `Copiar el enlace de ${esc(h.a)}` : `Copy ${esc(h.a)}’s link`}">${icon('copy', 19)}</button></li>`).join('')}</ul><button class="btn go wide" data-close>${tx('Done')}</button>`;
   d.onclick = async (e) => {
     if (e.target === d) return d.close(); // tap outside
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.close !== undefined) return d.close();
     const url = `${base}#k=${b.dataset.copy || b.dataset.share}`;
-    if (b.dataset.share) { try { await navigator.share({ title: 'Summer 2027', text: `${b.dataset.who}, here’s where we might go next summer.`, url }); } catch { /* cancelled */ } return; }
+    if (b.dataset.share) { try { await navigator.share({ title: tx('Summer 2027'), text: isEs() ? `${b.dataset.who}, estos son los sitios a los que podríamos ir el próximo verano.` : `${b.dataset.who}, here’s where we might go next summer.`, url }); } catch { /* cancelled */ } return; }
     try { await navigator.clipboard.writeText(url); b.innerHTML = icon('check', 19, 2.4); b.classList.add('copied'); setTimeout(() => { b.innerHTML = icon('copy', 19); b.classList.remove('copied'); }, 1600); }
-    catch { prompt('Copy this link', url); }
+    catch { prompt(tx('Copy this link'), url); }
   };
   d.showModal();
 }
@@ -785,6 +858,7 @@ document.addEventListener('click', async (e) => {
   if (ds.close !== undefined || ds.closeDetail !== undefined) return t.closest('dialog')?.close();
   if (ds.mode) { $('#filters').close(); $('#detail').close(); return go(ds.mode); }
   if (ds.invite !== undefined) return invite();
+  if (ds.lang) return setLang(ds.lang);
   if (ds.filters !== undefined) return filtersSheet();
   if (ds.clear !== undefined) return setFilter((f) => Object.assign(f, { ...F0, sort: f.sort }));
   if (ds.kind) return setFilter((f) => { f.kind = toggle(f.kind, ds.kind); });
@@ -805,8 +879,8 @@ document.addEventListener('click', async (e) => {
   }
   if (ds.open) return openDetail(ds.open);
   if (ds.info !== undefined) { const id = S.deckIds[S.deckAt]; if (id) openDetail(id); return; }
-  if (ds.like) { const v = await setVote(ds.like, 'yes'); render({ keepScroll: true }); if (v === 'yes') toast('Saved. Everyone can see you love it.'); return; }
-  if (ds.vote) { const v = await setVote(ds.oid, ds.vote); render({ keepScroll: true }); if (v === 'yes') toast('Saved. Everyone can see you love it.'); return; }
+  if (ds.like) { const v = await setVote(ds.like, 'yes'); render({ keepScroll: true }); if (v === 'yes') toast(tx('Saved. Everyone can see you love it.')); return; }
+  if (ds.vote) { const v = await setVote(ds.oid, ds.vote); render({ keepScroll: true }); if (v === 'yes') toast(tx('Saved. Everyone can see you love it.')); return; }
   if (ds.swipe) return decide(ds.swipe);
   if (ds.back !== undefined) { S.deckAt = Math.max(0, S.deckAt - 1); render(); return; }
   if (ds.again !== undefined) { S.deckIds = visible().map((o) => o.id); S.deckAt = 0; render(); return; }
