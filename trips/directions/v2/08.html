@@ -1,0 +1,79 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1440"><title>Swipe</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Rethink Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style>*{box-sizing:border-box;margin:0;padding:0}html,body{width:1440px;height:900px;overflow:hidden}img{display:block}h1,h2,h3{text-wrap:balance}p{text-wrap:pretty}
+  :root{--bg:oklch(0.9 0.13 95);--ink:oklch(0.22 0.03 70);--soft:oklch(0.38 0.05 75);--wh:oklch(0.99 0.005 95);--no:oklch(0.6 0.2 25);--yes:oklch(0.55 0.15 150)}
+  body{background:var(--bg);color:var(--ink);font-family:'Rethink Sans',sans-serif}
+  header{position:absolute;left:64px;top:110px;width:330px}
+  h1{font-size:64px;line-height:.98;font-weight:800;letter-spacing:-.035em}
+  header p{margin-top:22px;font-size:17px;line-height:1.5;color:var(--soft)}
+  .row{position:absolute;left:430px;top:48px;display:flex;gap:44px}
+  figure{display:flex;flex-direction:column;align-items:center;gap:16px}
+  figcaption{font-size:15px;font-weight:500;color:var(--soft);width:290px;text-align:center}
+  .ph{width:290px;height:720px;border-radius:44px;background:var(--wh);box-shadow:0 0 0 9px var(--ink),0 30px 60px oklch(0.3 0.08 80 / .35);overflow:hidden;position:relative;display:flex;flex-direction:column;padding:22px 16px 18px}
+  .top{padding:16px 4px 10px}.me{font-weight:700;font-size:15px}
+  .prog{height:5px;border-radius:9px;background:oklch(0.9 0.02 90);margin-top:10px}.prog i{display:block;height:100%;border-radius:9px;background:var(--ink)}
+  .cnt{font-size:12.5px;color:var(--soft);margin-top:6px}
+  .stack{position:relative;flex:1}
+  .cd{position:absolute;inset:0;border-radius:22px;overflow:hidden;background:var(--ink)}
+  .cd img{width:100%;height:100%;object-fit:cover}
+  .cd.back{transform:translateY(10px) scale(.95);opacity:.7}.cd.back2{transform:translateY(20px) scale(.9);opacity:.4}
+  .cd.drag{transform:translate(34px,-6px) rotate(7deg);box-shadow:0 18px 30px oklch(0.2 0.03 70 / .35)}
+  .sc{position:absolute;inset:0;background:linear-gradient(to top,oklch(0.15 0.02 70 / .92) 0%,oklch(0.15 0.02 70 / .5) 38%,transparent 62%)}
+  .tx{position:absolute;left:18px;right:18px;bottom:16px;color:var(--wh)}
+  .pl{font-size:13px;opacity:.85}
+  .cd h2{font-size:25px;line-height:1.05;font-weight:800;letter-spacing:-.02em;margin:5px 0 8px}
+  .pr{font-size:14px}.pr b{font-size:17px;font-weight:700}.pr span{opacity:.6}
+  .ct{font-size:13px;margin-top:6px;opacity:.85}
+  .stamp{position:absolute;top:26px;left:20px;transform:rotate(-12deg);font-weight:800;font-size:28px;color:var(--wh);background:var(--yes);padding:4px 14px;border-radius:10px}
+  .acts{display:flex;justify-content:center;align-items:center;gap:18px;padding-top:16px}
+  button{font:inherit;border:0;border-radius:999px;cursor:pointer}
+  .no,.ys{width:58px;height:58px;font-size:24px;background:var(--wh);box-shadow:0 0 0 2px oklch(0.88 0.02 90)}
+  .no{color:var(--no)}.ys{color:var(--yes)}.ys.on{background:var(--yes);color:var(--wh);box-shadow:none}
+  .mb{height:44px;padding:0 20px;font-size:15px;font-weight:600;background:oklch(0.94 0.03 92);color:var(--ink)}
+  .mt{padding:0}
+  .hero{position:relative;height:330px;color:var(--wh)}.hero img{width:100%;height:100%;object-fit:cover}
+  .big{position:absolute;left:20px;bottom:86px;font-size:38px;font-weight:800;letter-spacing:-.03em}
+  .who{position:absolute;left:20px;right:20px;bottom:52px;font-size:14px;line-height:1.35}
+  .faces{position:absolute;left:20px;bottom:16px;display:flex}
+  .faces span.off{opacity:.45;background:var(--wh)}.faces span{width:30px;height:30px;border-radius:50%;background:var(--bg);color:var(--ink);font-size:11.5px;font-weight:700;display:grid;place-items:center;margin-right:4px;box-shadow:0 0 0 2px var(--ink)}
+  .mt h3{font-size:15px;font-weight:700;padding:16px 20px 6px}
+  ol{list-style:none;padding:0 20px}
+  li{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid oklch(0.9 0.02 90)}
+  li img{width:44px;height:44px;border-radius:10px;object-fit:cover}
+  li b{display:block;font-size:14px;font-weight:600;line-height:1.2}li span{font-size:12.5px;color:var(--soft)}
+  li em{font-style:normal;font-weight:700;font-size:14px}
+  </style></head><body>
+  <header><h1>One trip at a time.</h1><p>Each household swipes through all 32 options on their phone, privately. When three of four households like the same place, it lands on the shortlist. Nobody sees a no.</p></header>
+  <section class="row">
+    <figure><div class="ph">
+    <div class="top"><p class="me">Bruno &amp; Sabella</p><div class="prog"><i style="width:34.375%"></i></div><p class="cnt">11 of 32</p></div>
+    <div class="stack"><article class="cd back2"><img src="photos/bal.jpg" alt="">
+    <div class="sc"></div>
+    <div class="tx"><p class="pl">Bali, Indonesia · 11 nights</p><h2>Cliff villa, Uluwatu</h2>
+    <p class="pr"><b>$70k</b> land <span>·</span> <b>$127k</b> with flights</p>
+    <p class="ct">Catch: Long flights from Europe</p></div></article><article class="cd back"><img src="photos/ken.jpg" alt="">
+    <div class="sc"></div>
+    <div class="tx"><p class="pl">Kenya, Kenya · Tanzania · 10 nights</p><h2>Tented camp + Zanzibar villa</h2>
+    <p class="pr"><b>$148k</b> land <span>·</span> <b>$196k</b> with flights</p>
+    <p class="ct">Catch: Malaria pills, vaccines</p></div></article><article class="cd front"><img src="photos/san.jpg" alt="">
+    <div class="sc"></div>
+    <div class="tx"><p class="pl">Santorini, Greece · 10 nights</p><h2>Caldera villa, Oia</h2>
+    <p class="pr"><b>$112k</b> land <span>·</span> <b>$148k</b> with flights</p>
+    <p class="ct">Catch: Crowds at sunset</p></div></article></div>
+    <div class="acts"><button class="no" aria-label="Not for us">✕</button><button class="mb">Maybe</button><button class="ys" aria-label="We’d go">♥</button></div></div><figcaption>Swipe right if you’d go, left if not.</figcaption></figure>
+    <figure><div class="ph">
+    <div class="top"><p class="me">Bruno &amp; Sabella</p><div class="prog"><i style="width:37.5%"></i></div><p class="cnt">12 of 32</p></div>
+    <div class="stack"><article class="cd back"><img src="photos/bal.jpg" alt="">
+    <div class="sc"></div>
+    <div class="tx"><p class="pl">Bali, Indonesia · 11 nights</p><h2>Cliff villa, Uluwatu</h2>
+    <p class="pr"><b>$70k</b> land <span>·</span> <b>$127k</b> with flights</p>
+    <p class="ct">Catch: Long flights from Europe</p></div></article><article class="cd front drag"><img src="photos/kyo.jpg" alt="">
+    <div class="sc"></div><p class="stamp">We’d go</p>
+    <div class="tx"><p class="pl">Tokyo → Kyoto · 12 nights</p><h2>Ryokan, Hakone + Kyoto</h2>
+    <p class="pr"><b>$128k</b> land <span>·</span> <b>$182k</b> with flights</p>
+    <p class="ct">Catch: Rainy season</p></div></article></div>
+    <div class="acts"><button class="no">✕</button><button class="mb">Maybe</button><button class="ys on">♥</button></div></div><figcaption>Prices stay on the card. Nobody has to ask.</figcaption></figure>
+    <figure><div class="ph mt">
+    <div class="hero"><img src="photos/kyo.jpg" alt=""><div class="sc"></div><p class="big">It’s a match.</p><p class="who">Three of four households said yes to <b>Ryokan, Hakone + Kyoto</b>.</p>
+    <div class="faces"><span class="">JD</span><span class="">TG</span><span class="off">GL</span><span class="">BS</span></div></div>
+    <h3>Most liked so far</h3>
+    <ol><li><img src="photos/san.jpg" alt=""><div><b>Two villas, Antiparos</b><span>Santorini · $132k all-in</span></div><em>3/4</em></li><li><img src="photos/kyo.jpg" alt=""><div><b>Ryokan, Hakone + Kyoto</b><span>Japan · $182k all-in</span></div><em>3/4</em></li><li><img src="photos/san.jpg" alt=""><div><b>Caldera villa, Oia</b><span>Santorini · $148k all-in</span></div><em>2/4</em></li><li><img src="photos/san.jpg" alt=""><div><b>Island house, Paros</b><span>Santorini · $120k all-in</span></div><em>2/4</em></li><li><img src="photos/kyo.jpg" alt=""><div><b>Machiya houses, Kyoto</b><span>Japan · $152k all-in</span></div><em>2/4</em></li></ol></div><figcaption>The shortlist builds itself.</figcaption></figure>
+  </section></body></html>
