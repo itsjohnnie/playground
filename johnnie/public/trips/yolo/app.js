@@ -207,32 +207,78 @@ const loadBoard = () => rpc('trip27_board', { p_key: S.key });
 const sendVote = (oid, v) => rpc('trip27_vote', { p_key: S.key, p_option: oid, p_vote: v });
 
 // ── boot ─────────────────────────────────────────────
+// A key from the link is only kept once the person confirms the household is theirs,
+// so opening someone else's link by mistake doesn't quietly answer for them.
 function readKey() {
   const m = location.hash.match(/[#&]k=([0-9a-f-]{36})/i);
-  if (m) {
-    localStorage.setItem(KEY_STORE, m[1].toLowerCase());
-    history.replaceState(null, '', location.pathname + location.search); // keep the key out of the address bar
-  }
-  return localStorage.getItem(KEY_STORE);
+  const stored = localStorage.getItem(KEY_STORE);
+  if (m) history.replaceState(null, '', location.pathname + location.search); // keep the key out of the address bar
+  const link = m?.[1].toLowerCase() || null;
+  return { key: link || stored, stored, unconfirmed: !!link && link !== stored };
+}
+// "Is this you?" before a new link is kept on this device
+function confirmWho(stored) {
+  const h = S.raw.households.find((x) => x.id === S.raw.me.id) || S.raw.me;
+  const es = isEs(), kids = (h.kids || []).filter(Boolean);
+  const kidsTxt = kids.length ? (es ? ` y ${kids.length === 1 ? 'su hijo' : 'sus hijos'} ` : ' and ') + kids.map(esc).join(es ? ' y ' : ' and ') : '';
+  return new Promise((done) => {
+    const ask = () => {
+      app.innerHTML = `<div class="who-check"><span class="av xl">${ini(h)}</span>
+        <h1>${es ? `¿Eres de ${pair(h)}?` : `Are you ${pair(h)}?`}</h1>
+        <p>${es ? `Este enlace es de ${pair(h)}${kidsTxt}${h.home ? `, de ${esc(h.home)}` : ''}. Lo que respondas contará como suyo.` : `This link belongs to ${pair(h)}${kidsTxt}${h.home ? `, from ${esc(h.home)}` : ''}. What you answer will count as theirs.`}</p>
+        <div class="two"><button class="btn" data-who-no>${es ? 'No, no somos' : 'No, that’s not us'}</button><button class="btn go" data-who-yes>${es ? 'Sí, somos nosotros' : 'Yes, that’s us'}</button></div></div>`;
+    };
+    const wrong = () => {
+      const other = stored && stored !== S.key;
+      app.innerHTML = `<div class="who-check"><span class="av xl q">?</span>
+        <h1>${es ? 'Entonces este enlace no es el tuyo' : 'Then this isn’t your link'}</h1>
+        <p>${es ? `Cada familia tiene su propio enlace. Pídele a Johnnie el tuyo y ábrelo en este teléfono.` : `Each household has its own link. Ask Johnnie for yours and open it on this phone.`}</p>
+        <div class="two"><button class="btn${other ? '' : ' go'}" data-who-again>${es ? 'Me equivoqué, sí somos' : 'My mistake, it is us'}</button>${other ? `<button class="btn go" data-who-back>${es ? 'Seguir con mi enlace' : 'Go back to my link'}</button>` : ''}</div></div>`;
+    };
+    app.onclick = (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.whoYes !== undefined || b.dataset.whoAgain !== undefined) { app.onclick = null; done(true); }
+      else if (b.dataset.whoNo !== undefined) wrong();
+      else if (b.dataset.whoBack !== undefined) { app.onclick = null; done(false); }
+    };
+    ask();
+  });
 }
 
 function screen(title, body) { app.innerHTML = `<div class="note"><h1>${title}</h1><p>${body}</p></div>`; }
 
+// opening another household's link in an open tab starts over, so the new link is checked too
+addEventListener('hashchange', () => { if (/[#&]k=[0-9a-f-]{36}/i.test(location.hash)) location.reload(); });
 async function boot() {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return screen('Almost ready', 'The trip isn’t connected to its database yet. Johnnie will send you a link once it is.');
-  S.key = readKey();
+  const got = readKey();
+  S.key = got.key;
   const es0 = () => (LANG ? isEs() : /^es\b/i.test(navigator.language || ''));
   if (!S.key) return es0() ? screen('Verano 2027', 'Abre el enlace que te mandó Johnnie. Cada familia tiene el suyo.') : screen('Summer 2027', 'Open the link Johnnie sent you. Each household has its own.');
   try {
     S.raw = await loadBoard();
   } catch (e) {
     if (e.code === '28000' || e.status === 400 || e.status === 403) {
-      localStorage.removeItem(KEY_STORE);
+      if (!got.unconfirmed) localStorage.removeItem(KEY_STORE);
       return es0() ? screen('Ese enlace no funcionó', 'Pídele a Johnnie el enlace de tu familia y ábrelo de nuevo en este teléfono.') : screen('That link didn’t work', 'Ask Johnnie for your household’s link and open it again on this phone.');
     }
     return es0() ? screen('No se pudieron cargar los lugares', 'Revisa tu conexión y vuelve a cargar la página.') : screen('Couldn’t load the places', 'Check your connection and reload the page.');
   }
   if (!LANG) LANG = S.raw.me?.host ? 'en' : 'es';
+  document.documentElement.lang = LANG;
+  if (got.unconfirmed) {
+    if (await confirmWho(got.stored)) localStorage.setItem(KEY_STORE, S.key);
+    else { S.key = got.stored; LANG = localStorage.getItem(LANG_STORE) || ''; return boot2(); }
+  }
+  await start();
+}
+// back to the household already on this device
+async function boot2() {
+  try { S.raw = await loadBoard(); } catch { return screen(tx('Summer 2027'), isEs() ? 'Revisa tu conexión y vuelve a cargar la página.' : 'Check your connection and reload the page.'); }
+  if (!LANG) LANG = S.raw.me?.host ? 'en' : 'es';
+  await start();
+}
+async function start() {
   document.documentElement.lang = LANG; document.title = tx('Summer 2027'); $('#detail').setAttribute('aria-label', tx('Place'));
   S.board = shown(S.raw);
   if (!MODES.includes(S.mode)) S.mode = 'map';
