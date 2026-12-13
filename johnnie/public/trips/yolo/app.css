@@ -121,23 +121,25 @@ svg.i { flex: none; display: block; }
 .mapwrap { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(172deg, var(--sea-a), var(--sea-b)); touch-action: none; cursor: grab; }
 .mapwrap:active { cursor: grabbing; }
 .layer { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform; }
-.landmap { display: block; }
-.landmap path { fill: none; stroke-linejoin: round; }
-.landmap .land { fill: url(#lg); }
-.landmap .grat { stroke: var(--grat); }
-.landmap .sh2 { stroke: var(--sh2); }
-.landmap .sh1 { stroke: var(--sh1); }
-.landmap .sand { stroke: var(--sandc); }
-.landmap .land { stroke: var(--coast); }
-.landmap line { stroke: var(--ring); stroke-width: 1.5; opacity: .9; }
-.landmap circle.dot { fill: var(--ring); stroke: oklch(0.3 0.03 240 / .5); stroke-width: 1; }
+.landmap { position: absolute; inset: 0; display: block; }
+.landmap path { fill: none; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.landmap .grat { stroke: var(--grat); stroke-width: 1px; }
+.landmap .sh2 { stroke: var(--sh2); stroke-width: calc(14px * var(--sk, 1)); }
+.landmap .sh1 { stroke: var(--sh1); stroke-width: calc(7px * var(--sk, 1)); }
+.landmap .sand { stroke: var(--sandc); stroke-width: calc(2.6px * var(--sk, 1)); }
+.landmap .land { fill: url(#lg); stroke: var(--coast); stroke-width: .8px; }
+.links { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+.links line { stroke: var(--ring); stroke-width: 1.5; opacity: .9; }
+.links circle.dot { fill: var(--ring); stroke: oklch(0.3 0.03 240 / .5); stroke-width: 1; }
 .pins { transition: opacity .18s ease; }
+.mapwrap.moving .pin { transition: none; }
+.mapwrap.zooming .links { opacity: 0; }
 .pins.out { opacity: 0; }
-.pin { position: absolute; border-radius: 50%; padding: 0; transform: translate(-50%, -50%) scale(var(--k, 1)); background: var(--ring); box-shadow: 0 0 0 2.5px var(--ring), 0 3px 10px oklch(0.25 0.06 240 / .3); transition: transform .16s var(--ease), box-shadow .2s ease; }
+.pin { position: absolute; border-radius: 50%; padding: 0; transform: translate(-50%, -50%); background: var(--ring); box-shadow: 0 0 0 2.5px var(--ring), 0 3px 10px oklch(0.25 0.06 240 / .3); transition: transform .16s var(--ease), box-shadow .2s ease; }
 .pins.enter .pin { animation: pin-in .32s var(--ease) both; }
 @keyframes pin-in { from { opacity: 0; transform: translate(-50%, -50%) scale(.85); } }
 .pin img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; color: transparent; background: var(--sh1); }
-.pin:active { transform: translate(-50%, -50%) scale(calc(var(--k, 1) * .94)); }
+.pin:active { transform: translate(-50%, -50%) scale(.94); }
 .pin[aria-current="true"] { box-shadow: 0 0 0 3px var(--ring), 0 0 0 6px var(--acc), 0 6px 16px oklch(0.25 0.06 240 / .35); z-index: 2; }
 .pin .mine { position: absolute; right: -3px; bottom: -3px; width: 17px; height: 17px; border-radius: 50%; display: grid; place-items: center; background: var(--acc); color: var(--on-acc); box-shadow: 0 0 0 2px var(--ring); }
 .pin.cl { box-shadow: 0 0 0 2.5px var(--ring), 0 0 0 5px oklch(1 0 0 / .45), 0 3px 10px oklch(0.25 0.06 240 / .3); }

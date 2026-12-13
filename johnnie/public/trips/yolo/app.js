@@ -327,7 +327,6 @@ function layoutPins({ enter = false } = {}) {
   base = { s, x0, y0 };
   const R = w > 700 ? 22 : 19, RS = Math.round(R * 1.4);
   const pts = visible().map((o) => { const [x, y] = project(o.lon, o.lat); return { o, x: (x - x0) * s, y: (y - y0) * s, bx0: x, by0: y }; })
-    .filter((p) => p.x > -R && p.x < w + R && p.y > -R && p.y < h + R);
   groups = [];
   // zoomed right in, places on the same island fan out instead of grouping
   const atMax = w / s <= MIN_W * 1.8, D = R * 2.1;
@@ -346,25 +345,41 @@ function layoutPins({ enter = false } = {}) {
     if (many) return `<button class="pin cl" data-zoom="${i}" aria-label="${g.m.length} places, zoom in" style="${style}"><img src="${esc(thumb(o))}" alt="" loading="lazy"><span class="n">${g.m.length}</span></button>`;
     return `<button class="pin" data-sel="${esc(o.id)}" aria-current="${cur}" aria-label="${esc(o.name)}, ${esc(o.island)}${mv ? (mv === 'yes' ? ', you said yes' : ', you said no') : ''}" style="${style}"><img src="${esc(thumb(o))}" alt="" loading="lazy">${mv === 'yes' ? `<span class="mine">${icon('heart', 10, 3)}</span>` : ''}</button>`;
   }).join('');
-  const sw = (px) => (px / s).toFixed(3); // a stroke this many screen pixels wide
-  const k = Math.min(1.7, Math.pow(S.view.z, 0.25));
-  el.innerHTML = `<div class="layer"><svg class="landmap" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">
+  drawLand(el, S.view); el.classList.remove('moving', 'zooming');
+  el.querySelector('.layer')?.remove();
+  el.insertAdjacentHTML('beforeend', `<div class="layer"><svg class="links" width="${w}" height="${h}" aria-hidden="true">${lines}</svg><div class="pins${enter ? ' enter' : ''}">${pins}</div></div>`);
+  pinAt = [...el.querySelectorAll('.pin')].map((n) => [n, parseFloat(n.style.left), parseFloat(n.style.top)]);
+}
+let pinAt = [];
+
+// the land is vector and covers the whole world, so it is redrawn for every frame of a pan or
+// pinch instead of stretching a picture of the last view: nothing goes blank or blurry mid-gesture
+function drawLand(el, v) {
+  const w = el.clientWidth, h = el.clientHeight, { s, x0, y0 } = geo(v, w, h);
+  let svg = el.querySelector('.landmap');
+  if (!svg) {
+    el.insertAdjacentHTML('afterbegin', `<svg class="landmap" aria-hidden="true">
     <defs><linearGradient id="lg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${H}">${STOPS}</linearGradient></defs>
-    <g transform="translate(${(-x0 * s).toFixed(2)},${(-y0 * s).toFixed(2)}) scale(${s.toFixed(5)})">
-      <path class="grat" d="${GRAT}" stroke-width="${sw(1)}"/>
-      <path class="sh2" d="${LAND}" stroke-width="${sw(14 * k)}"/>
-      <path class="sh1" d="${LAND}" stroke-width="${sw(7 * k)}"/>
-      <path class="sand" d="${LAND}" stroke-width="${sw(2.6 * k)}"/>
-      <path class="land" d="${LAND}" stroke-width="${sw(0.8)}"/>
-    </g>${lines}</svg><div class="pins${enter ? ' enter' : ''}">${pins}</div></div>`;
+    <g class="world"><path class="grat" d="${GRAT}"/><path class="sh2" d="${LAND}"/><path class="sh1" d="${LAND}"/><path class="sand" d="${LAND}"/><path class="land" d="${LAND}"/></g></svg>`);
+    svg = el.querySelector('.landmap');
+  }
+  if (svg.getAttribute('width') != w || svg.getAttribute('height') != h) { svg.setAttribute('width', w); svg.setAttribute('height', h); }
+  svg.firstElementChild.nextElementSibling.setAttribute('transform', `translate(${(-x0 * s).toFixed(2)},${(-y0 * s).toFixed(2)}) scale(${s.toFixed(5)})`);
+  // shallows widen a little as you zoom in
+  svg.style.setProperty('--sk', Math.min(1.7, Math.pow(v.z, 0.25)).toFixed(3));
 }
 
 // move the drawn layer to show view v without redrawing (pans, pinches, animations)
 function preview(v) {
   const el = $('#map'), layer = el?.querySelector('.layer'); if (!layer || !base) return;
+  drawLand(el, v); el.classList.add('moving');
   const g = geo(v, el.clientWidth, el.clientHeight), k = g.s / base.s;
-  layer.style.transform = `translate(${((base.x0 - g.x0) * g.s).toFixed(2)}px,${((base.y0 - g.y0) * g.s).toFixed(2)}px) scale(${k.toFixed(5)})`;
-  layer.style.setProperty('--k', (1 / k).toFixed(4));
+  // the layer only slides; on a zoom each pin moves to its new spot at its own size, so photos stay sharp
+  layer.style.transform = `translate(${((base.x0 - g.x0) * g.s).toFixed(2)}px,${((base.y0 - g.y0) * g.s).toFixed(2)}px)`;
+  const z = Math.abs(k - 1) > 1e-4;
+  el.classList.toggle('zooming', z);
+  if (z || layer.dataset.z) for (const [n, x, y] of pinAt) n.style.translate = z ? `${((k - 1) * x).toFixed(1)}px ${((k - 1) * y).toFixed(1)}px` : '';
+  layer.dataset.z = z ? '1' : '';
 }
 let anim = 0;
 function animateTo(target, { fade = false } = {}) {
@@ -412,8 +427,10 @@ function reveal(o) {
 function bindMap() {
   const el = $('#map'); if (!el || el.dataset.bound) return;
   el.dataset.bound = '1';
-  const ptrs = new Map(); let start = null, moved = false, last = [], settle = 0;
-  const finish = () => { S.dragging = false; layoutPins(); };
+  const ptrs = new Map(); let start = null, moved = false, last = [], settle = 0, raf = 0;
+  const finish = () => { cancelAnimationFrame(raf); raf = 0; S.dragging = false; layoutPins(); };
+  // draw at most once a frame, however many events arrive
+  const paint = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; preview(S.view); }); };
   const snapshot = () => {
     const [a, b] = [...ptrs.values()];
     return { v: { ...S.view }, a: { ...a }, d: b ? Math.hypot(a.x - b.x, a.y - b.y) : 0, m: b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : { ...a } };
@@ -435,7 +452,7 @@ function bindMap() {
     // the map point under the start midpoint follows the current midpoint
     const mx = g.x0 + (start.m.x - r.left) / g.s, my = g.y0 + (start.m.y - r.top) / g.s;
     S.view = clampView({ cx: mx - (now.m.x - r.left) / s2 + w / (2 * s2), cy: my - (now.m.y - r.top) / s2 + h / (2 * s2), z: start.v.z * f }, w, h);
-    preview(S.view);
+    paint();
     last.push({ x: now.m.x, y: now.m.y, t: e.timeStamp }); if (last.length > 5) last.shift();
   });
   const up = (e) => {
@@ -461,7 +478,7 @@ function bindMap() {
     const r = el.getBoundingClientRect();
     S.dragging = true;
     S.view = clampView(zoomBy(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0022)), e.clientX - r.left, e.clientY - r.top), el.clientWidth, el.clientHeight);
-    preview(S.view);
+    paint();
     clearTimeout(settle); settle = setTimeout(finish, 160);
   }, { passive: false });
   el.addEventListener('dblclick', (e) => { const r = el.getBoundingClientRect(); animateTo(zoomBy(2, e.clientX - r.left, e.clientY - r.top)); });
