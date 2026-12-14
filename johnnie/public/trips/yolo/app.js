@@ -18,6 +18,8 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const KINDS = [['beach', 'Beach'], ['lake', 'Lake'], ['countryside', 'Countryside'], ['coast', 'Coast'], ['mountains', 'Mountains']];
 const WHERE = ['Caribbean', 'Americas', 'Europe', 'Indian Ocean', 'Pacific', 'Asia'];
 const TAGS = [['white_sand', 'White sand'], ['calm_water', 'Calm water'], ['kids_club', 'Kids club'], ['nanny', 'Babysitting'], ['pool', 'Pool'], ['villa', 'Whole house'], ['all_inclusive', 'All-inclusive']];
+const STAYS = [['hotel', 'Hotel'], ['rental', 'Airbnb']];
+const stayOf = (o) => ((o.tags || []).includes('rental') ? 'rental' : 'hotel');
 const QUICK = ['white_sand', 'calm_water', 'kids_club'];
 const SHOW = [['all', 'Everything'], ['todo', 'Not answered'], ['ours', 'We said yes'], ['loved', 'Anyone said yes']];
 const SORTS = [['suggested', 'Suggested'], ['loved', 'Most loved'], ['price', 'Lowest price']];
@@ -56,9 +58,9 @@ const ES = {
   'Search the web': 'Buscar en internet', 'Not for us': 'No, gracias', Sort: 'Ordenar', 'You love this. Tap to undo': 'Te encanta. Toca para deshacer', 'You passed': 'Lo descartaste',
   Has: 'Tiene', Yes: 'Sí', Pass: 'Paso', 'Go again': 'Empezar de nuevo', 'Back to the last one': 'Volver al anterior', 'More about this place': 'Más sobre este lugar',
   'Most loved so far': 'El más votado por ahora', 'Who has answered': 'Quién ha respondido', 'Places with answers': 'Lugares con respuestas', 'No answers yet': 'Aún no hay respuestas', 'Go one by one': 'Verlos uno a uno',
-  'Kind of place': 'Tipo de lugar', Where: 'Dónde', 'Must have': 'Tiene que tener', Show: 'Mostrar', 'Price with flights': 'Precio con vuelos', 'Highest price': 'Precio máximo', 'Any price': 'Cualquier precio', 'None match': 'Ninguno coincide',
+  'Type of stay': 'Tipo de alojamiento', 'Kind of place': 'Tipo de lugar', Where: 'Dónde', 'Must have': 'Tiene que tener', Show: 'Mostrar', 'Price with flights': 'Precio con vuelos', 'Highest price': 'Precio máximo', 'Any price': 'Cualquier precio', 'None match': 'Ninguno coincide',
   Done: 'Listo', 'Copy this link': 'Copia este enlace', 'Saved. Everyone can see you love it.': 'Guardado. Todos pueden ver que te encanta.', 'That didn’t save. Check your connection.': 'No se ha guardado. Revisa tu conexión.',
-  Language: 'Idioma', 'Favorite color': 'Color de favoritos', 'Like it': 'Me gusta', 'You like it': 'Te gusta', 'Favorite': 'Favorito', 'Saved. Everyone can see you like it.': 'Guardado. Todos pueden ver que te gusta.', 'A favorite. Everyone can see you love it.': 'Favorito. Todos pueden ver que te encanta.', 'You like this. Tap to undo': 'Te gusta. Toca para deshacer', 'You': 'Tú', 'Summer 2027': 'Verano 2027', Place: 'Lugar',
+  Language: 'Idioma', 'App color': 'Color de la app', 'Like it': 'Me gusta', 'You like it': 'Te gusta', 'Favorite': 'Favorito', 'Saved. Everyone can see you like it.': 'Guardado. Todos pueden ver que te gusta.', 'A favorite. Everyone can see you love it.': 'Favorito. Todos pueden ver que te encanta.', 'You like this. Tap to undo': 'Te gusta. Toca para deshacer', 'You': 'Tú', 'Summer 2027': 'Verano 2027', Place: 'Lugar',
 };
 const tx = (s) => (isEs() && ES[s]) || s;
 // a place in the chosen language: the Spanish text sits next to the English and falls back to it
@@ -85,7 +87,7 @@ function setLang(l) {
 }
 
 // ── state ────────────────────────────────────────────
-const F0 = { kind: [], where: [], tags: [], show: 'all', max: 0, sort: 'suggested' };
+const F0 = { stay: '', kind: [], where: [], tags: [], show: 'all', max: 0, sort: 'suggested' };
 const S = {
   key: null, raw: null, board: null, mode: localStorage.getItem(MODE_STORE) || 'map',
   sel: null, open: null, deckAt: 0, deckIds: [], busy: false, dragging: false,
@@ -156,6 +158,7 @@ const lookUp = (o) => `https://www.google.com/search?q=${encodeURIComponent(`${o
 
 // ── filters ──────────────────────────────────────────
 function matches(o, f = S.f) {
+  if (f.stay && stayOf(o) !== f.stay) return false;
   if (f.kind.length && !f.kind.includes(o.kind || 'beach')) return false;
   if (f.where.length && !f.where.includes(o.region)) return false;
   if (f.tags.some((t) => !(o.tags || []).includes(t))) return false;
@@ -172,7 +175,7 @@ function sorted(list) {
   return list;
 }
 const visible = () => sorted(opts().filter((o) => matches(o)));
-const activeCount = () => S.f.kind.length + S.f.where.length + S.f.tags.length + (S.f.show !== 'all') + (isHost() && S.f.max ? 1 : 0);
+const activeCount = () => !!S.f.stay + S.f.kind.length + S.f.where.length + S.f.tags.length + (S.f.show !== 'all') + (isHost() && S.f.max ? 1 : 0);
 function setFilter(fn) {
   fn(S.f); saveFilters();
   S.view = null; S.enter = true;
@@ -363,6 +366,8 @@ function fbar() {
   const chip = (on, attr, label) => `<button class="chip" ${attr} aria-pressed="${on}">${label}</button>`;
   return `<div class="fbar"><div class="fscroll">
       <button class="chip fbtn" data-filters aria-label="${isEs() ? `Todos los filtros${n ? `, ${n} activos` : ''}` : `All filters${n ? `, ${n} on` : ''}`}">${icon('filters', 17)}<span>${tx('Filters')}</span>${n ? `<i>${n}</i>` : ''}</button>
+      ${STAYS.map(([k, l]) => chip(S.f.stay === k, `data-stay="${k}"`, tx(l))).join('')}
+      <span class="sep" aria-hidden="true"></span>
       ${KINDS.map(([k, l]) => chip(S.f.kind.includes(k), `data-kind="${k}"`, tx(l))).join('')}
       <span class="sep" aria-hidden="true"></span>
       ${QUICK.map((t) => chip(S.f.tags.includes(t), `data-tag="${t}"`, tx(TAG[t]))).join('')}
@@ -660,7 +665,7 @@ function bindMap() {
 // phone: the places as cards over the bottom of the map; the middle one is the selected place
 function peek(vis) {
   return `<div class="peek"><div class="rail-row" role="list">${vis.map((o) => {
-    const mv = myVote(o.id), tags = [KIND[o.kind], ...(o.tags || []).filter((t) => QUICK.includes(t)).map((t) => TAG[t])].map(tx).filter(Boolean).slice(0, 2).join(' · ');
+    const mv = myVote(o.id), tags = [KIND[o.kind], stayOf(o) === 'rental' ? 'Airbnb' : '', ...(o.tags || []).filter((t) => QUICK.includes(t)).map((t) => TAG[t])].map(tx).filter(Boolean).slice(0, 2).join(' · ');
     return `<div role="listitem" class="pk" data-pk="${esc(o.id)}" aria-current="${o.id === S.sel}"><button class="pkb" data-pick="${esc(o.id)}"><img src="${esc(thumb(o))}"${ph0(o)} alt="" loading="lazy"><span class="pkt"><span class="pkw">${esc(o.island)}</span><b>${esc(o.name)}</b><span class="pkg">${esc(tags)}</span></span></button><button class="pklike${mv === 'love' ? ' love' : ''}" data-like="${esc(o.id)}" aria-pressed="${likes(mv)}" aria-label="${tx(mv === 'love' ? 'You love it' : mv === 'yes' ? 'You like it' : 'Like it')}">${icon(mv === 'love' ? 'star' : 'heart', 18, 2.2)}</button></div>`;
   }).join('')}</div></div>`;
 }
@@ -760,7 +765,7 @@ function explore(vis) {
         ${gallery(o)}
         <button class="like${likes(mv) ? ' on' : ''}${mv === 'love' ? ' love' : ''}" data-like="${esc(o.id)}" aria-pressed="${likes(mv)}" aria-label="${tx(mv === 'love' ? 'You love this. Tap to undo' : mv === 'yes' ? 'You like this. Tap to undo' : 'Like it')}">${icon(mv === 'love' ? 'star' : 'heart', 20, 2.2)}</button>
         <button class="xi" data-open="${esc(o.id)}"><span class="where">${esc(where(o))}</span><b>${esc(o.name)}</b>
-          <span class="tags">${[KIND[o.kind], ...(o.tags || []).filter((t) => QUICK.includes(t)).map((t) => TAG[t])].filter(Boolean).map(tx).join(' · ')}</span>
+          <span class="tags">${[KIND[o.kind], stayOf(o) === 'rental' ? 'Airbnb' : '', ...(o.tags || []).filter((t) => QUICK.includes(t)).map((t) => TAG[t])].filter(Boolean).map(tx).join(' · ')}</span>
           <span class="meta">${ys.length ? `<span class="faces">${ys.map((h) => `<span class="face ${vote(h.id, o.id)}" title="${pair(h)}">${ini(h)}</span>`).join('')}</span>` : ''}${mv === 'no' ? `<span class="pass">${tx('You passed')}</span>` : ''}${host && o.price ? `<span class="pr">${icon('lock', 12, 2)} ${money(o.price.w, o.price.wEst)}</span>` : ''}</span></button>
       </article>`;
     }).join('')}</div></section>`;
@@ -901,8 +906,8 @@ function settingsView() {
     <div class="card"><h2>${icon('lang', 19)} ${tx('Language')}</h2>
       <div class="langs" role="group" aria-label="${tx('Language')}">${opt('en', 'English', 'Places and buttons in English')}${opt('es', 'Español', 'Lugares y botones en español')}</div>
       <p class="hint">${isEs() ? 'Solo cambia en este dispositivo. Cada familia elige el suyo.' : 'This only changes this device. Each household picks its own.'}</p></div>
-    <div class="card"><h2>${icon('star', 19)} ${tx('Favorite color')}</h2>
-      <div class="favs" role="group" aria-label="${tx('Favorite color')}">${FAVS.map((c) => `<button class="fav" data-fav="${c}" aria-pressed="${FAV === c}"><i data-c="${c}">${icon('star', 18, 2)}</i><span>${FAV_NAMES[c][isEs() ? 1 : 0]}</span></button>`).join('')}</div>
+    <div class="card"><h2>${icon('star', 19)} ${tx('App color')}</h2>
+      <div class="favs" role="group" aria-label="${tx('App color')}">${FAVS.map((c) => `<button class="fav" data-fav="${c}" aria-pressed="${FAV === c}"><i data-c="${c}">${icon('star', 18, 2)}</i><span>${FAV_NAMES[c][isEs() ? 1 : 0]}</span></button>`).join('')}</div>
       <p class="hint">${isEs() ? 'Es el color de la estrella de “Me encanta”. Solo cambia en este dispositivo.' : 'The color of the “Love it” star. This only changes this device.'}</p></div>
     ${standalone() ? '' : homeCard()}
     <div class="card"><h2>${icon('users', 19)} ${pair(me())}</h2>
@@ -921,6 +926,7 @@ function filtersSheet(keep) {
   const n = visible().length;
   d.innerHTML = `<div class="grab" aria-hidden="true"></div>
     <div class="fh"><h2 id="filters-h">${tx('Filters')}</h2><button class="iconbtn" data-close aria-label="${tx('Close')}">${icon('x', 20, 2)}</button></div>
+    <h3>${tx('Type of stay')}</h3><div class="chips sel">${STAYS.map(([k, l]) => chip(f.stay === k, `data-stay="${k}"`, tx(l))).join('')}</div>
     <h3>${tx('Kind of place')}</h3><div class="chips sel">${KINDS.map(([k, l]) => chip(f.kind.includes(k), `data-kind="${k}"`, tx(l))).join('')}</div>
     <h3>${tx('Where')}</h3><div class="chips sel">${WHERE.map((w) => chip(f.where.includes(w), `data-where="${esc(w)}"`, isEs() ? WHERE_ES[w] : w)).join('')}</div>
     <h3>${tx('Must have')}</h3><div class="chips sel">${TAGS.map(([t, l]) => chip(f.tags.includes(t), `data-tag="${t}"`, tx(l))).join('')}</div>
@@ -974,6 +980,7 @@ document.addEventListener('click', async (e) => {
   if (ds.fav) return setFav(ds.fav);
   if (ds.filters !== undefined) return filtersSheet();
   if (ds.clear !== undefined) return setFilter((f) => Object.assign(f, { ...F0, sort: f.sort }));
+  if (ds.stay) return setFilter((f) => { f.stay = f.stay === ds.stay ? '' : ds.stay; });
   if (ds.kind) return setFilter((f) => { f.kind = toggle(f.kind, ds.kind); });
   if (ds.where) return setFilter((f) => { f.where = toggle(f.where, ds.where); });
   if (ds.tag) return setFilter((f) => { f.tags = toggle(f.tags, ds.tag); });

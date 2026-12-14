@@ -47,7 +47,7 @@ create table if not exists trip27.options (
 alter table trip27.options add column if not exists kind    text not null default 'beach'
   check (kind in ('beach', 'lake', 'countryside', 'mountains', 'coast'));
 alter table trip27.options add column if not exists country text;
-alter table trip27.options add column if not exists tags    text[] not null default '{}';  -- white_sand, calm_water, kids_club, nanny, villa, pool, all_inclusive
+alter table trip27.options add column if not exists tags    text[] not null default '{}';  -- white_sand, calm_water, kids_club, nanny, villa, pool, all_inclusive, rental (a house rented whole, Airbnb-style, not a hotel)
 alter table trip27.options add column if not exists photos  jsonb not null default '[]';  -- [{"src": url, "th": url, "by": credit}]
 -- Practical info shown to everyone: about, site, phone, email, address, airport, season, links [{label, url}].
 alter table trip27.options add column if not exists info    jsonb not null default '{}';
