@@ -209,17 +209,26 @@ async function rpc(fn, args) {
   }
   return res.json();
 }
-const loadBoard = () => rpc('trip27_board', { p_key: S.key });
+// the last board is kept on the device, so the app opens instantly and then refreshes
+const BOARD_STORE = 'trip27.board';
+const loadBoard = async () => {
+  const b = await rpc('trip27_board', { p_key: S.key });
+  try { localStorage.setItem(BOARD_STORE, JSON.stringify({ k: S.key, b })); } catch { /* full: skip */ }
+  return b;
+};
+const savedBoard = (k) => { try { const c = JSON.parse(localStorage.getItem(BOARD_STORE)); return c?.k === k ? c.b : null; } catch { return null; } };
 const sendVote = (oid, v) => rpc('trip27_vote', { p_key: S.key, p_option: oid, p_vote: v });
 
 // ── boot ─────────────────────────────────────────────
 // A key from the link is only kept once the person confirms the household is theirs,
 // so opening someone else's link by mistake doesn't quietly answer for them.
 function readKey() {
-  const m = location.hash.match(/[#&]k=([0-9a-f-]{36})/i);
+  // the key comes in the link as #k=… (shared links) or ?k=… (the home-screen app)
+  const m = location.hash.match(/[#&]k=([0-9a-f-]{36})/i) || location.search.match(/[?&]k=([0-9a-f-]{36})/i);
   const stored = localStorage.getItem(KEY_STORE);
   const link = m?.[1].toLowerCase() || null;
-  return { key: link || stored, stored, unconfirmed: !!link && link !== stored };
+  // an app someone saved to their own home screen is theirs: no need to ask again
+  return { key: link || stored, stored, unconfirmed: !!link && link !== stored && !standalone() };
 }
 // "Is this you?" before a new link is kept on this device
 function confirmWho(stored) {
@@ -284,6 +293,14 @@ async function boot() {
   S.key = got.key;
   const es0 = () => (LANG ? isEs() : /^es\b/i.test(navigator.language || ''));
   if (!S.key) return es0() ? screen('Verano 2027', 'Abre el enlace que te mandó Johnnie. Cada familia tiene el suyo.') : screen('Summer 2027', 'Open the link Johnnie sent you. Each household has its own.');
+  // a board saved on this device opens right away; the fresh one follows a moment later
+  const saved = !got.unconfirmed && savedBoard(S.key);
+  if (saved) {
+    S.raw = saved;
+    if (!LANG) LANG = S.raw.me?.host ? 'en' : 'es';
+    await start();
+    return refresh();
+  }
   try {
     S.raw = await loadBoard();
   } catch (e) {
@@ -298,7 +315,7 @@ async function boot() {
   if (got.unconfirmed) {
     if (await confirmWho(got.stored)) localStorage.setItem(KEY_STORE, S.key);
     else { S.key = got.stored; LANG = localStorage.getItem(LANG_STORE) || ''; return boot2(); }
-  }
+  } else if (S.key !== got.stored) localStorage.setItem(KEY_STORE, S.key);
   await start();
 }
 // back to the household already on this device
@@ -308,8 +325,10 @@ async function boot2() {
   await start();
 }
 async function start() {
-  // the household link stays in the address bar, so "Add to Home Screen" saves an app that opens as this household
-  if (!location.hash.includes(S.key)) history.replaceState(null, '', `${location.pathname}${location.search}#k=${S.key}`);
+  // the household link stays in the address bar, and the manifest carries it too, so "Add to Home Screen"
+  // saves an app that opens as this household (iOS gives saved apps their own, empty storage)
+  if (!location.search.includes(S.key)) history.replaceState(null, '', `${location.pathname}?k=${S.key}`);
+  applyIcon();
   watchForUpdates();
   document.documentElement.lang = LANG; document.title = tx('Summer 2027'); $('#detail').setAttribute('aria-label', tx('Place'));
   S.board = shown(S.raw);
@@ -410,11 +429,17 @@ function render({ keepScroll } = {}) {
 // ── gallery ──────────────────────────────────────────
 function gallery(o, cls = '', { sizes = '100vw', eager = true } = {}) {
   const ps = pics(o);
-  return `<div class="galw ${cls}" data-at="start"><div class="gal">${ps.map((p, i) => `<figure><img src="${esc(p.m || p.src)}"${p.set ? ` srcset="${esc(p.set)}" sizes="${sizes}"` : ''}${ph(p)} alt="${i ? '' : esc(o.caption || o.name)}" loading="${i || !eager ? 'lazy' : 'eager'}" decoding="async">${p.by ? `<figcaption>${esc(p.by)}</figcaption>` : ''}</figure>`).join('')}</div>
+  // only the first two photos are in the page; the rest are filled in when someone touches the gallery
+  const fig = (p, i) => `<img src="${esc(p.m || p.src)}"${p.set ? ` srcset="${esc(p.set)}" sizes="${sizes}"` : ''}${ph(p)} alt="${i ? '' : esc(o.caption || o.name)}" loading="${i || !eager ? 'lazy' : 'eager'}" decoding="async">${p.by ? `<figcaption>${esc(p.by)}</figcaption>` : ''}`;
+  return `<div class="galw ${cls}" data-at="start"><div class="gal">${ps.map((p, i) => i < 2 ? `<figure>${fig(p, i)}</figure>` : `<figure data-later="${esc(fig(p, i))}"></figure>`).join('')}</div>
     ${ps.length > 1 ? `<span class="gn" aria-hidden="true">1 / ${ps.length}</span><button class="ga prev" data-gal="-1" aria-label="${tx('Previous photo')}">${icon('back', 20, 2)}</button><button class="ga next" data-gal="1" aria-label="${tx('Next photo')}">${icon('chevron', 20, 2)}</button>` : ''}</div>`;
 }
+const fillGal = (g) => g?.querySelectorAll('figure[data-later]').forEach((f) => { f.innerHTML = f.dataset.later; f.removeAttribute('data-later'); });
+document.addEventListener('pointerdown', (e) => fillGal(e.target.closest?.('.galw')), true);
+document.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') fillGal(e.target.closest?.('.galw')); }, true);
 document.addEventListener('scroll', (e) => {
   const g = e.target; if (!(g instanceof Element) || !g.classList.contains('gal')) return;
+  fillGal(g);
   const i = Math.round(g.scrollLeft / g.clientWidth), n = g.children.length, w = g.parentElement;
   const t = w.querySelector('.gn'); if (t) t.textContent = `${i + 1} / ${n}`;
   w.dataset.at = i === 0 ? 'start' : i === n - 1 ? 'end' : '';
@@ -746,6 +771,7 @@ function openDetail(id, keep) {
   S.open = id;
   d.innerHTML = detail(o, true);
   if (!d.open) { d.showModal(); d.focus({ preventScroll: true }); }
+  fillGal(d);
   d.scrollTop = y; const g = d.querySelector('.gal'); if (g && gx) g.scrollLeft = gx;
   fitAct(d);
 }
@@ -933,6 +959,25 @@ function answersView(compact) {
 }
 
 // ── settings ─────────────────────────────────────────
+// home-screen icons (files in icons/); the pick goes into the page's touch icon and the manifest,
+// which is what a phone copies when someone adds the app
+const ICON_STORE = 'trip27.icon';
+const APP_ICONS = [['palm', 'Palm', 'Palmera'], ['sunset', 'Sunset', 'Atardecer'], ['island', 'Island', 'Isla'], ['plane', 'Plane', 'Avión'], ['sail', 'Sailboat', 'Velero'], ['globe', 'Globe', 'Mundo'], ['pin', 'Pin', 'Pin'], ['suitcase', 'Suitcase', 'Valija'], ['compass', 'Compass', 'Brújula'], ['num', '27', '27']];
+const appIcon = () => { const k = localStorage.getItem(ICON_STORE); return APP_ICONS.some(([x]) => x === k) ? k : 'palm'; };
+function applyIcon() {
+  const k = appIcon();
+  document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', `icons/${k}-180.png`);
+  document.querySelector('link[rel="icon"]')?.setAttribute('href', `icons/${k}-192.png`);
+  if (S.key) document.querySelector('link[rel="manifest"]')?.setAttribute('href', `app.webmanifest?k=${S.key}&i=${k}`);
+}
+function iconCard() {
+  const es = isEs(), cur = appIcon();
+  return `<div class="card"><h2>${icon('grid', 19)} ${es ? 'Ícono de la app' : 'App icon'}</h2>
+    <div class="aicons" role="group" aria-label="${es ? 'Ícono de la app' : 'App icon'}">${APP_ICONS.map(([k, en, sp]) => `<button class="aicon" data-appicon="${k}" aria-pressed="${cur === k}"><img src="icons/${k}-180.png" alt="" width="60" height="60" loading="lazy"><span>${es ? sp : en}</span></button>`).join('')}</div>
+    <p class="hint">${standalone()
+      ? (es ? 'Para cambiar el ícono que ya está en tu pantalla, bórralo y vuelve a agregarlo desde el navegador.' : 'To change the icon already on your home screen, remove it and add it again from the browser.')
+      : (es ? 'Elígelo antes de agregar la app a tu pantalla de inicio.' : 'Pick one before you add the app to your home screen.')}</p></div>`;
+}
 function homeCard() {
   const es = isEs(), ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const steps = ios
@@ -951,6 +996,7 @@ function settingsView() {
     <div class="card"><h2>${icon('star', 19)} ${tx('App color')}</h2>
       <div class="favs" role="group" aria-label="${tx('App color')}">${FAVS.map((c) => `<button class="fav" data-fav="${c}" aria-pressed="${FAV === c}"><i data-c="${c}">${icon('star', 18, 2)}</i><span>${FAV_NAMES[c][isEs() ? 1 : 0]}</span></button>`).join('')}</div>
       <p class="hint">${isEs() ? 'Colorea los botones y la estrella de “Me encanta”. Solo cambia en este dispositivo.' : 'Colors the buttons and the “Love it” star. This only changes this device.'}</p></div>
+    ${iconCard()}
     ${standalone() ? '' : homeCard()}
     <div class="card"><h2>${icon('users', 19)} ${pair(me())}</h2>
       <p class="hint">${isEs() ? 'Lo que respondas aquí cuenta para toda tu familia.' : 'What you answer here counts for your whole household.'}</p>
@@ -1020,6 +1066,7 @@ document.addEventListener('click', async (e) => {
   if (ds.invite !== undefined) return invite();
   if (ds.lang) return setLang(ds.lang);
   if (ds.fav) return setFav(ds.fav);
+  if (ds.appicon) { localStorage.setItem(ICON_STORE, ds.appicon); applyIcon(); return render({ keepScroll: true }); }
   if (ds.filters !== undefined) return filtersSheet();
   if (ds.clear !== undefined) return setFilter((f) => Object.assign(f, { ...F0, sort: f.sort }));
   if (ds.stay) return setFilter((f) => { f.stay = f.stay === ds.stay ? '' : ds.stay; });
