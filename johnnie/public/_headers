@@ -39,3 +39,7 @@
 
 /trips/yolo/manifest.json
   Cache-Control: no-cache
+
+# MapLibre, vendored for the trip picker's map; it's requested with its version in the URL
+/trips/yolo/vendor/*
+  Cache-Control: public, max-age=31536000, immutable
