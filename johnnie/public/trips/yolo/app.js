@@ -220,20 +220,23 @@ function readKey() {
 function confirmWho(stored) {
   const h = S.raw.households.find((x) => x.id === S.raw.me.id) || S.raw.me;
   const es = isEs(), kids = (h.kids || []).filter(Boolean);
+  // ask the way they'd say it at home: "¿Eres…?" in Spain, "¿Sos…?" for everyone else
+  const vos = !/barcelona|madrid|valencia|sevilla|spain|españa/i.test(h.home || '');
+  const who = `${esc(h.a)} ${es ? 'o' : 'or'} ${esc(h.b)}`;
   const kidsTxt = kids.length ? (es ? ` y ${kids.length === 1 ? 'su hijo' : 'sus hijos'} ` : ' and ') + kids.map(esc).join(es ? ' y ' : ' and ') : '';
   return new Promise((done) => {
     const ask = () => {
       app.innerHTML = `<div class="who-check"><span class="av xl">${ini(h)}</span>
-        <h1>${es ? `¿Eres de ${pair(h)}?` : `Are you ${pair(h)}?`}</h1>
+        <h1>${es ? `¿${vos ? 'Sos' : 'Eres'} ${who}?` : `Are you ${who}?`}</h1>
         <p>${es ? `Este enlace es de ${pair(h)}${kidsTxt}${h.home ? `, de ${esc(h.home)}` : ''}. Lo que respondas contará como suyo.` : `This link belongs to ${pair(h)}${kidsTxt}${h.home ? `, from ${esc(h.home)}` : ''}. What you answer will count as theirs.`}</p>
-        <div class="two"><button class="btn" data-who-no>${es ? 'No, no somos' : 'No, that’s not us'}</button><button class="btn go" data-who-yes>${es ? 'Sí, somos nosotros' : 'Yes, that’s us'}</button></div></div>`;
+        <div class="two"><button class="btn" data-who-no>${es ? 'No, ninguno de los dos' : 'No, neither'}</button><button class="btn go" data-who-yes>${es ? 'Sí, soy yo' : 'Yes, that’s me'}</button></div></div>`;
     };
     const wrong = () => {
       const other = stored && stored !== S.key;
       app.innerHTML = `<div class="who-check"><span class="av xl q">?</span>
         <h1>${es ? 'Entonces este enlace no es el tuyo' : 'Then this isn’t your link'}</h1>
-        <p>${es ? `Cada familia tiene su propio enlace. Pídele a Johnnie el tuyo y ábrelo en este teléfono.` : `Each household has its own link. Ask Johnnie for yours and open it on this phone.`}</p>
-        <div class="two"><button class="btn${other ? '' : ' go'}" data-who-again>${es ? 'Me equivoqué, sí somos' : 'My mistake, it is us'}</button>${other ? `<button class="btn go" data-who-back>${es ? 'Seguir con mi enlace' : 'Go back to my link'}</button>` : ''}</div></div>`;
+        <p>${es ? `Cada familia tiene su propio enlace. ${vos ? 'Pedile a Johnnie el tuyo y abrilo' : 'Pídele a Johnnie el tuyo y ábrelo'} en este teléfono.` : `Each household has its own link. Ask Johnnie for yours and open it on this phone.`}</p>
+        <div class="two"><button class="btn${other ? '' : ' go'}" data-who-again>${es ? 'Me equivoqué, soy yo' : 'My mistake, it’s me'}</button>${other ? `<button class="btn go" data-who-back>${es ? 'Seguir con mi enlace' : 'Go back to my link'}</button>` : ''}</div></div>`;
     };
     app.onclick = (e) => {
       const b = e.target.closest('button'); if (!b) return;
