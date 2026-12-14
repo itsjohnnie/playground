@@ -2,7 +2,6 @@
 // Every household opens its own link (…/trips/yolo/#k=<key>). The key is kept on
 // the device and sent to two Supabase functions; the host's key also returns prices.
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
-import { W, H, LAND, project } from './land.js';
 import { icon } from './icons.js?v=6';
 
 const app = document.getElementById('app');
@@ -58,7 +57,7 @@ const ES = {
   'Search the web': 'Buscar en internet', 'Not for us': 'No, gracias', Sort: 'Ordenar', 'You love this. Tap to undo': 'Te encanta. Toca para deshacer', 'You passed': 'Lo descartaste',
   Has: 'Tiene', Yes: 'Sí', Pass: 'Paso', 'Go again': 'Empezar de nuevo', 'Back to the last one': 'Volver al anterior', 'More about this place': 'Más sobre este lugar',
   'Most loved so far': 'El más votado por ahora', 'Who has answered': 'Quién ha respondido', 'Places with answers': 'Lugares con respuestas', 'No answers yet': 'Aún no hay respuestas', 'Go one by one': 'Verlos uno a uno',
-  'Type of stay': 'Tipo de alojamiento', 'Kind of place': 'Tipo de lugar', Where: 'Dónde', 'Must have': 'Tiene que tener', Show: 'Mostrar', 'Price with flights': 'Precio con vuelos', 'Highest price': 'Precio máximo', 'Any price': 'Cualquier precio', 'None match': 'Ninguno coincide',
+  'Type of stay': 'Tipo de alojamiento', 'The map didn’t load. Check your connection and try again.': 'El mapa no cargó. Revisa tu conexión y vuelve a intentarlo.', 'Try again': 'Reintentar', 'Nothing in this part of the map': 'No hay nada en esta parte del mapa', 'Zoom out or move the map.': 'Aleja el mapa o muévelo.', 'All places': 'Todos los lugares', 'Open photo': 'Abrir foto', 'What do you think?': '¿Qué te parece?', 'Kind of place': 'Tipo de lugar', Where: 'Dónde', 'Must have': 'Tiene que tener', Show: 'Mostrar', 'Price with flights': 'Precio con vuelos', 'Highest price': 'Precio máximo', 'Any price': 'Cualquier precio', 'None match': 'Ninguno coincide',
   Done: 'Listo', 'Copy this link': 'Copia este enlace', 'Saved. Everyone can see you love it.': 'Guardado. Todos pueden ver que te encanta.', 'That didn’t save. Check your connection.': 'No se ha guardado. Revisa tu conexión.',
   Language: 'Idioma', 'App color': 'Color de la app', 'Like it': 'Me gusta', 'You like it': 'Te gusta', 'Favorite': 'Favorito', 'Saved. Everyone can see you like it.': 'Guardado. Todos pueden ver que te gusta.', 'A favorite. Everyone can see you love it.': 'Favorito. Todos pueden ver que te encanta.', 'You like this. Tap to undo': 'Te gusta. Toca para deshacer', 'You': 'Tú', 'Summer 2027': 'Verano 2027', Place: 'Lugar',
 };
@@ -84,6 +83,7 @@ function setLang(l) {
   document.title = tx('Summer 2027');
   $('#detail').setAttribute('aria-label', tx('Place'));
   render({ keepScroll: true });
+  glMap?.setStyle(styled(baseStyle, DARK.matches));
 }
 
 // ── state ────────────────────────────────────────────
@@ -91,7 +91,7 @@ const F0 = { stay: '', kind: [], where: [], tags: [], show: 'all', max: 0, sort:
 const S = {
   key: null, raw: null, board: null, mode: localStorage.getItem(MODE_STORE) || 'map',
   sel: null, open: null, deckAt: 0, deckIds: [], busy: false, dragging: false,
-  view: null, enter: true, pi: {}, f: loadFilters(),
+  pane: null, refit: false, area: false, hot: null, listY: 0, pi: {}, f: loadFilters(),
 };
 function loadFilters() { try { return { ...F0, ...JSON.parse(localStorage.getItem(FILTER_STORE) || '{}') }; } catch { return { ...F0 }; } }
 const saveFilters = () => localStorage.setItem(FILTER_STORE, JSON.stringify(S.f));
@@ -103,7 +103,9 @@ const CMS = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/';
 const cms = (f, w) => `${CMS}${f}/${w}px-${f.slice(f.lastIndexOf('/') + 1)}`;
 // photos of the stays themselves live in the trip's own storage: a large copy and a small one per photo
 const STORE = `${SUPABASE_URL}/storage/v1/object/public/trip27-photos/`;
-const pic = (p) => (p.s ? { src: `${STORE}${p.s}.webp`, th: `${STORE}${p.s}-t.webp`, by: p.by, c: p.c } : p.f ? { src: cms(p.f, 1280), th: cms(p.f, 330), by: p.by, c: p.c } : p);
+// each comes in three sizes, so a small card never downloads the big copy
+const pic = (p) => (p.s ? { src: `${STORE}${p.s}.webp`, m: `${STORE}${p.s}-m.webp`, th: `${STORE}${p.s}-t.webp`, set: `${STORE}${p.s}-t.webp 480w, ${STORE}${p.s}-m.webp 800w, ${STORE}${p.s}.webp 1600w`, by: p.by, c: p.c }
+  : p.f ? { src: cms(p.f, 1280), m: cms(p.f, 960), th: cms(p.f, 330), set: `${cms(p.f, 330)} 330w, ${cms(p.f, 500)} 500w, ${cms(p.f, 960)} 960w, ${cms(p.f, 1280)} 1280w`, by: p.by, c: p.c } : p);
 const pics = (o) => (o.photos?.length ? o.photos.map(pic) : [{ src: `photos/${o.id}.jpg`, th: `thumbs/${o.id}.jpg` }]);
 const thumb = (o) => pics(o)[0].th || pics(o)[0].src;
 // while a photo loads, its spot shows a gradient of the photo's own top and bottom colours
@@ -178,9 +180,10 @@ const visible = () => sorted(opts().filter((o) => matches(o)));
 const activeCount = () => !!S.f.stay + S.f.kind.length + S.f.where.length + S.f.tags.length + (S.f.show !== 'all') + (isHost() && S.f.max ? 1 : 0);
 function setFilter(fn) {
   fn(S.f); saveFilters();
-  S.view = null; S.enter = true;
+  S.refit = true; S.area = false;
   const vis = visible();
   if (!vis.some((o) => o.id === S.sel)) S.sel = vis[0]?.id || null;
+  if (S.pane && !vis.some((o) => o.id === S.pane)) S.pane = null;
   resetDeck(); render({ keepScroll: true });
   if ($('#filters').open) filtersSheet(true);
 }
@@ -318,8 +321,6 @@ async function start() {
   addEventListener('focus', refresh);
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && refresh());
   DESK.addEventListener('change', () => render());
-  let w = innerWidth;
-  addEventListener('resize', () => { if (S.mode === 'map') layoutPins(); });
 }
 
 async function refresh() {
@@ -383,7 +384,7 @@ function empty() {
 
 function render({ keepScroll } = {}) {
   if (!S.board) return;
-  const y = scrollY, sc = $('.rail-row')?.scrollLeft, my = $('.main')?.scrollTop;
+  const y = scrollY, sc = $('.rail-row')?.scrollLeft, my = $('.main')?.scrollTop, ly = $('#lp')?.scrollTop;
   const vis = visible();
   let main = '', side = '';
   if (S.mode === 'settings') main = settingsView();
@@ -394,21 +395,22 @@ function render({ keepScroll } = {}) {
   else if (S.mode === 'swipe') { main = deckView(); side = DESK.matches ? answersView(true) : ''; }
   else main = answersView(false);
   app.innerHTML = `<div class="shell mode-${S.mode}${side ? ' has-side' : ''}">${topbar()}${fbar()}<main class="main">${main}</main>${side ? `<aside class="side">${side}</aside>` : ''}</div>`;
-  if (S.mode === 'map' && vis.length) { layoutPins({ enter: S.enter }); S.enter = false; bindMap(); bindPeek(); }
+  if (S.mode === 'map' && vis.length) { mountMap(); bindPeek(); }
   if (S.mode === 'swipe') bindDeck();
   if (keepScroll) {
     scrollTo(0, y);
     const r = $('.rail-row'); if (r && sc != null) r.scrollLeft = sc;
     const m = $('.main'); if (m && my != null) m.scrollTop = my;
+    const l = $('#lp'); if (l && ly != null) l.scrollTop = ly;
   }
   if ($('#detail').open && S.open) openDetail(S.open, true);
   fitAct();
 }
 
 // ── gallery ──────────────────────────────────────────
-function gallery(o, cls = '') {
+function gallery(o, cls = '', { sizes = '100vw', eager = true } = {}) {
   const ps = pics(o);
-  return `<div class="galw ${cls}" data-at="start"><div class="gal">${ps.map((p, i) => `<figure><img src="${esc(p.src)}"${ph(p)} alt=""${i ? '' : esc(o.caption || o.name)}" loading="${i ? 'lazy' : 'eager'}" decoding="async">${p.by ? `<figcaption>${esc(p.by)}</figcaption>` : ''}</figure>`).join('')}</div>
+  return `<div class="galw ${cls}" data-at="start"><div class="gal">${ps.map((p, i) => `<figure><img src="${esc(p.m || p.src)}"${p.set ? ` srcset="${esc(p.set)}" sizes="${sizes}"` : ''}${ph(p)} alt="${i ? '' : esc(o.caption || o.name)}" loading="${i || !eager ? 'lazy' : 'eager'}" decoding="async">${p.by ? `<figcaption>${esc(p.by)}</figcaption>` : ''}</figure>`).join('')}</div>
     ${ps.length > 1 ? `<span class="gn" aria-hidden="true">1 / ${ps.length}</span><button class="ga prev" data-gal="-1" aria-label="${tx('Previous photo')}">${icon('back', 20, 2)}</button><button class="ga next" data-gal="1" aria-label="${tx('Next photo')}">${icon('chevron', 20, 2)}</button>` : ''}</div>`;
 }
 document.addEventListener('scroll', (e) => {
@@ -419,59 +421,173 @@ document.addEventListener('scroll', (e) => {
 }, true);
 
 // ── map ──────────────────────────────────────────────
-// The map fills the screen. The view is a centre (cx, cy, in map units) and a zoom z,
-// where z = 1 is the smallest scale that still covers the screen.
-const MIN_W = 36; // tightest zoom, in map units across (about 13 degrees)
-const latY = (lat) => project(0, lat)[1];
-function mapView(vis) {
-  const o = byId(S.sel);
-  const float = DESK.matches
-    ? (o ? `<aside class="float" aria-label="${esc(o.name)}">${detail(o, 'float')}</aside>` : '')
-    : peek(vis);
-  return `<section class="mapstage${o ? ' has-sel' : ''}"><div class="mapwrap" id="map"></div>
-    <div class="mapctl">${DESK.matches ? `<button class="mapbtn sq" data-zin aria-label="${tx('Zoom in')}">${icon('plus', 18, 2)}</button><button class="mapbtn sq" data-zout aria-label="${tx('Zoom out')}">${icon('minus', 18, 2)}</button>` : ''}<button class="mapbtn" data-world>${icon('globe', 17)} ${tx('Show all')}</button></div>
-    ${float}</section>`;
+// A real map: MapLibre (vendored in vendor/) on OpenFreeMap's free vector tiles, recoloured to suit
+// the app in light and dark. The map element is made once and moved into each render, so its
+// position, zoom and loaded tiles survive every re-render. Pins are our own photo circles on top.
+const TILES = 'https://tiles.openfreemap.org/styles/positron';
+const DARK = matchMedia('(prefers-color-scheme: dark)');
+const MAP_COLORS = {
+  light: { bg: '#f2f2ef', water: '#a9d4ec', park: '#d7ead0', wood: '#d2e6c9', ice: '#fafafa', res: '#ebeae6', bldg: '#e3e2dd', road: '#ffffff', minor: '#fbfbfa', casing: '#dedcd6', rail: '#d6d4cf', border: '#b9b8b3', text: '#55595f', halo: '#ffffff', wtext: '#4f7f9e' },
+  dark: { bg: '#1b1f25', water: '#132a3c', park: '#1d2a23', wood: '#1c2822', ice: '#262b32', res: '#20242a', bldg: '#252a31', road: '#2f353e', minor: '#292e36', casing: '#1b1f25', rail: '#333943', border: '#4b525c', text: '#a3aab4', halo: '#1b1f25', wtext: '#6d93b1' },
+};
+function styled(style, dark) {
+  const c = MAP_COLORS[dark ? 'dark' : 'light'], s = structuredClone(style);
+  for (const l of s.layers) {
+    const p = (l.paint ||= {}), id = l.id, line = l.type === 'line', fill = l.type === 'fill';
+    if (l.type === 'background') p['background-color'] = c.bg;
+    else if (id === 'water') p['fill-color'] = c.water;
+    else if (id === 'waterway') p['line-color'] = c.water;
+    else if (id === 'park') p['fill-color'] = c.park;
+    else if (id === 'landcover_wood') { p['fill-color'] = c.wood; delete p['fill-pattern']; }
+    else if (fill && /^landcover_(ice|glacier)/.test(id)) p['fill-color'] = c.ice;
+    else if (id === 'landuse_residential') p['fill-color'] = c.res;
+    else if (id === 'building') { p['fill-color'] = c.bldg; p['fill-outline-color'] = c.bldg; }
+    else if (id.startsWith('boundary')) p['line-color'] = c.border;
+    else if (line && /casing/.test(id)) p['line-color'] = c.casing;
+    else if (line && /rail/.test(id)) p['line-color'] = c.rail;
+    else if (line && /highway|road|tunnel|bridge|aeroway/.test(id)) p['line-color'] = /minor|path|pier|subtle/.test(id) ? c.minor : c.road;
+    else if (fill && /aeroway|road/.test(id)) p['fill-color'] = c.minor;
+    if (l.type === 'symbol') {
+      // place names in the app's language, else the local name in Latin letters
+      if (l.layout?.['text-field']) l.layout['text-field'] = ['coalesce', ['get', `name:${LANG || 'en'}`], ['get', 'name:en'], ['get', 'name:latin'], ['get', 'name']];
+      if (/shield|highway-name|airport/.test(id)) (l.layout ||= {}).visibility = 'none'; // road numbers and airports are noise here
+      p['text-color'] = /water/.test(id) ? c.wtext : c.text; p['text-halo-color'] = c.halo; p['text-halo-width'] = 1.2;
+    }
+  }
+  return s;
 }
-
-// screen geometry for a view
-function geo(v, w, h) {
-  const s0 = Math.max(w / W, h / H), s = s0 * v.z;
-  const hw = w / (2 * s), hh = h / (2 * s);
-  const cx = Math.min(W - hw, Math.max(hw, v.cx)), cy = Math.min(H - hh, Math.max(hh, v.cy));
-  return { s, x0: cx - hw, y0: cy - hh, cx, cy, s0, zMax: w / (s0 * MIN_W) };
+let gl = null, glMap = null, mapBox = null, pinBox = null, baseStyle = null, groups = [];
+function loadGL() {
+  return (loadGL.p ||= new Promise((res, rej) => {
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'vendor/maplibre-gl.css?v=5.24.1'; document.head.append(l);
+    const s = document.createElement('script'); s.src = 'vendor/maplibre-gl.js?v=5.24.1'; s.onload = () => res(window.maplibregl); s.onerror = () => { loadGL.p = null; rej(); }; document.head.append(s);
+  }));
 }
-const clampView = (v, w, h) => { const z = Math.min(Math.max(1, v.z), w / (Math.max(w / W, h / H) * MIN_W)); const g = geo({ ...v, z }, w, h); return { cx: g.cx, cy: g.cy, z }; };
-// the part of the map not covered by the filter bar, the card or the tab bar
-function insets(el) {
-  const r = el.getBoundingClientRect(), i = { t: 0, r: 0, b: 0, l: 0 };
-  const fb = $('.fbar'); if (fb && getComputedStyle(fb).position !== 'static') i.t = Math.max(0, fb.getBoundingClientRect().bottom - r.top);
-  else if (fb && DESK.matches) i.t = Math.max(0, fb.getBoundingClientRect().bottom - r.top);
-  const fl = $('.float'); if (fl) i.r = r.right - fl.getBoundingClientRect().left;
-  const pk = $('.peek'); if (pk) i.b = r.bottom - pk.getBoundingClientRect().top;
+// the copy of a longitude nearest the middle of the map, so pins follow the world you're looking at
+const wrapLng = (lng) => { const c = glMap ? glMap.getCenter().lng : 0; return lng + 360 * Math.round((c - lng) / 360); };
+const lngLat = (o) => [wrapLng(o.lon), o.lat];
+// the tightest box around these places, wrapping across the Pacific when that is shorter
+function boundsOf(list) {
+  const xs = list.map((o) => o.lon).sort((a, b) => a - b), ys = list.map((o) => o.lat);
+  let gap = xs[0] + 360 - xs[xs.length - 1], w = xs[0], e = xs[xs.length - 1];
+  for (let i = 1; i < xs.length; i++) if (xs[i] - xs[i - 1] > gap) { gap = xs[i] - xs[i - 1]; w = xs[i]; e = xs[i - 1] + 360; }
+  return new gl.LngLatBounds([w, Math.min(...ys)], [e, Math.max(...ys)]);
+}
+// the part of the map not covered by the phone's filter bar or cards
+function insets() {
+  const i = { t: 0, r: 0, b: 0, l: 0 }; if (!mapBox) return i;
+  const r = mapBox.getBoundingClientRect();
+  const fb = $('.fbar'); if (fb && getComputedStyle(fb).position === 'fixed') i.t = Math.max(0, fb.getBoundingClientRect().bottom - r.top);
+  const pk = $('.peek'); if (pk) i.b = Math.max(0, r.bottom - pk.getBoundingClientRect().top);
   return i;
 }
-// a view that shows these map points inside the free area
-function fitView(pts, el) {
-  const w = el.clientWidth, h = el.clientHeight, i = insets(el);
-  const fw = Math.max(80, w - i.l - i.r - 40), fh = Math.max(80, h - i.t - i.b - 40);
-  if (!pts.length) return { cx: W / 2, cy: H / 2, z: 1 };
-  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
-  const bw = Math.max(MIN_W, Math.max(...xs) - Math.min(...xs)), bh = Math.max(MIN_W * H / W, Math.max(...ys) - Math.min(...ys));
-  const s0 = Math.max(w / W, h / H), s = Math.min(fw / bw, fh / bh);
-  const z = Math.max(1, s / s0), sz = s0 * Math.min(z, w / (s0 * MIN_W));
-  // centre the box in the free area, not the whole screen
-  const mx = (Math.min(...xs) + Math.max(...xs)) / 2, my = (Math.min(...ys) + Math.max(...ys)) / 2;
-  const dx = (i.l - i.r) / 2 / sz, dy = (i.t - i.b) / 2 / sz;
-  return clampView({ cx: mx - dx, cy: my - dy, z }, w, h);
+// a little tighter at the sides, where the whole world has to fit in a narrow map
+const padding = (m = 48) => { const i = insets(), x = Math.min(m, 28); return { top: i.t + m, bottom: i.b + m, left: i.l + x, right: i.r + x }; };
+function fitAll(list = visible(), animate = true) {
+  S.area = false;
+  if (!glMap || !list.length) return syncList();
+  glMap.fitBounds(boundsOf(list), { padding: padding(), maxZoom: 10, duration: animate && !REDUCED.matches ? 700 : 0 });
 }
-const placePts = (list) => list.map((o) => project(o.lon, o.lat));
+// put the map into this render; the first time, load the library and the style and make it
+function mountMap() {
+  const slot = $('.mapslot'); if (!slot) return;
+  if (!mapBox) { mapBox = document.createElement('div'); mapBox.className = 'glmap'; mapBox.id = 'map'; }
+  slot.append(mapBox);
+  if (glMap) { glMap.resize(); if (S.refit) { S.refit = false; fitAll(); } drawPins(); return; }
+  if (mountMap.busy) return;
+  mountMap.busy = true;
+  Promise.all([loadGL(), baseStyle || fetch(TILES).then((r) => { if (!r.ok) throw new Error(); return r.json(); })]).then(([lib, st]) => {
+    gl = lib; baseStyle = st; S.refit = false;
+    const list = visible();
+    glMap = new gl.Map({
+      container: mapBox, style: styled(st, DARK.matches), minZoom: 0, maxZoom: 16, renderWorldCopies: true,
+      dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: { compact: true },
+      ...(list.length ? { bounds: boundsOf(list), fitBoundsOptions: { padding: padding(), maxZoom: 10 } } : { center: [0, 20], zoom: 1 }),
+    });
+    glMap.touchZoomRotate.disableRotation(); glMap.keyboard.disableRotation();
+    pinBox = document.createElement('div'); pinBox.className = 'pins enter'; glMap.getCanvasContainer().append(pinBox);
+    glMap.on('move', placePins);
+    glMap.on('resize', () => { placePins(); clearTimeout(mountMap.rt); mountMap.rt = setTimeout(syncList, 200); });
+    glMap.on('movestart', (e) => { if (e.originalEvent) { S.dragging = true; S.area = true; mapBox.classList.add('moving'); } });
+    glMap.on('moveend', () => { setTimeout(() => (S.dragging = false)); mapBox.classList.remove('moving'); drawPins(); syncList(); });
+    DARK.addEventListener('change', () => glMap.setStyle(styled(baseStyle, DARK.matches)));
+    // on a phone the world doesn't fit, so start on the selected place
+    const o = byId(S.sel); if (!DESK.matches && o) { const i = insets(); glMap.jumpTo({ center: lngLat(o), offset: [0, (i.t - i.b) / 2] }); }
+    // the credits start folded into their (i) button
+    glMap.once('load', () => mapBox.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show'));
+    drawPins(); syncList();
+    setTimeout(() => pinBox.classList.remove('enter'), 600);
+  }).catch(() => {
+    mountMap.busy = false;
+    mapBox.innerHTML = `<div class="maperr"><p>${tx('The map didn’t load. Check your connection and try again.')}</p><button class="btn" data-mapretry>${tx('Try again')}</button></div>`;
+  });
+}
+// group pins that would overlap into one with a count; the selected place always keeps its own pin
+function drawPins() {
+  if (!glMap || !pinBox) return;
+  const R = DESK.matches ? 22 : 19, RS = Math.round(R * 1.4), D = R * 2.1, loose = glMap.getZoom() >= 10;
+  const pts = visible().map((o) => { const p = glMap.project(lngLat(o)); return { o, x: p.x, y: p.y }; });
+  groups = [];
+  for (const p of pts.sort((a, b) => (b.o.id === S.sel) - (a.o.id === S.sel))) {
+    const g = loose || p.o.id === S.sel ? null : groups.find((g) => !g.sel && Math.hypot(g.x - p.x, g.y - p.y) < D);
+    if (g) { g.m.push(p); g.x = g.m.reduce((a, q) => a + q.x, 0) / g.m.length; g.y = g.m.reduce((a, q) => a + q.y, 0) / g.m.length; }
+    else groups.push({ x: p.x, y: p.y, m: [p], sel: p.o.id === S.sel });
+  }
+  // pins still touching after grouping are nudged apart
+  const laid = spread(groups.map((g, i) => ({ i, x: g.x, y: g.y, r: g.sel ? RS : g.m.length > 1 ? R + 4 : R })), 6);
+  for (const p of laid) { const g = groups[p.i]; g.ll = glMap.unproject([g.x, g.y]); g.dx = p.bx - p.x; g.dy = p.by - p.y; }
+  pinBox.innerHTML = groups.map((g, i) => {
+    const o = g.m[0].o, many = g.m.length > 1, cur = !many && o.id === S.sel, r = cur ? RS : R, mv = myVote(o.id);
+    const size = `width:${r * 2}px;height:${r * 2}px`;
+    if (many) return `<button class="pin cl" data-g="${i}" data-zoom="${i}" data-ids="${esc(g.m.map((p) => p.o.id).join(' '))}" aria-label="${isEs() ? `${g.m.length} lugares, acercar` : `${g.m.length} places, zoom in`}" style="${size}"><img src="${esc(thumb(o))}"${ph0(o)} alt="" loading="lazy"><span class="n">${g.m.length}</span></button>`;
+    return `<button class="pin" data-g="${i}" data-sel="${esc(o.id)}" data-ids="${esc(o.id)}" aria-current="${cur}" aria-label="${esc(o.name)}, ${esc(o.island)}${mv ? (mv === 'love' ? (isEs() ? ', te encanta' : ', you love it') : mv === 'yes' ? (isEs() ? ', te gusta' : ', you like it') : (isEs() ? ', no es para ti' : ', you said no')) : ''}" style="${size}"><img src="${esc(thumb(o))}"${ph0(o)} alt="" loading="lazy">${mv === 'love' ? `<span class="mine love">${icon('star', 10, 3)}</span>` : mv === 'yes' ? `<span class="mine">${icon('heart', 10, 3)}</span>` : ''}${DESK.matches ? `<span class="tip">${esc(o.name)}</span>` : ''}</button>`;
+  }).join('');
+  placePins();
+  if (S.hot) hot(S.hot);
+}
+function placePins() {
+  if (!glMap || !pinBox) return;
+  for (const n of pinBox.children) { const g = groups[+n.dataset.g], p = glMap.project(g.ll); n.style.translate = `${(p.x + g.dx).toFixed(1)}px ${(p.y + g.dy).toFixed(1)}px`; }
+}
+// a card under the pointer lifts its pin (or the group it's in)
+function hot(id) {
+  S.hot = id;
+  pinBox?.querySelectorAll('.pin.hot').forEach((n) => n.classList.remove('hot'));
+  if (id) [...(pinBox?.children || [])].find((n) => n.dataset.ids.split(' ').includes(id))?.classList.add('hot');
+}
+function zoomToGroup(i) {
+  const g = groups[i]; if (!g) return;
+  glMap.fitBounds(boundsOf(g.m.map((p) => p.o)), { padding: padding(72), maxZoom: 12, duration: REDUCED.matches ? 0 : 700 });
+}
+// bring a place into view if it isn't already
+function reveal(o) {
+  if (!glMap || !o) return;
+  const p = glMap.project(lngLat(o)), i = insets(), w = mapBox.clientWidth, h = mapBox.clientHeight, m = 56;
+  if (p.x > i.l + m && p.x < w - i.r - m && p.y > i.t + m && p.y < h - i.b - m) return;
+  glMap.easeTo({ center: lngLat(o), offset: [(i.l - i.r) / 2, (i.t - i.b) / 2], duration: REDUCED.matches ? 0 : 600 });
+}
+// the places inside the map right now (the desktop list follows the map, as on Airbnb)
+// Until someone moves the map, the list has every place, even where the whole world can't fit.
+function inView(list = visible()) {
+  if (!glMap || !S.area) return list;
+  const b = glMap.getBounds();
+  return list.filter((o) => b.contains(lngLat(o)));
+}
+let listKey = '';
+function syncList() {
+  if (!DESK.matches || S.mode !== 'map' || S.pane) return;
+  const lp = $('#lp'); if (!lp) return;
+  const key = inView().map((o) => o.id).join();
+  if (key === listKey) return;
+  listKey = key; lp.innerHTML = listPane(); lp.scrollTop = 0; fitAct(lp);
+}
 
 function spread(items, minD, iters = 120) {
   const b = items.map((o) => ({ ...o, bx: o.x, by: o.y }));
   for (let n = 0; n < iters; n++) {
     let moved = false;
     for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) {
-      const dx = b[j].bx - b[i].bx, dy = b[j].by - b[i].by, d = Math.hypot(dx, dy) || 0.01, need = b[i].r != null ? b[i].r + b[j].r + minD : minD;
+      const dx = b[j].bx - b[i].bx, dy = b[j].by - b[i].by, d = Math.hypot(dx, dy) || 0.01, need = b[i].r + b[j].r + minD;
       if (d < need) { moved = true; const p = (need - d) / 2, ux = dx / d, uy = dy / d; b[i].bx -= ux * p; b[i].by -= uy * p; b[j].bx += ux * p; b[j].by += uy * p; }
     }
     if (!moved) break;
@@ -479,187 +595,23 @@ function spread(items, minD, iters = 120) {
   return b;
 }
 
-// lines of latitude and longitude, drawn once in map units
-const GRAT = (() => {
-  let d = '';
-  for (let lon = -180; lon <= 180; lon += 30) { d += 'M'; for (let lat = -84; lat <= 84; lat += 4) { const [x, y] = project(lon - 30, lat); d += `${x.toFixed(1)},${y.toFixed(1)} `; } }
-  for (let lat = -60; lat <= 60; lat += 30) { d += 'M'; for (let lon = -180; lon <= 180; lon += 4) { const [x, y] = project(lon - 30, lat); d += `${x.toFixed(1)},${y.toFixed(1)} `; } }
-  return d;
-})();
-// land colour by latitude: snow, forest, meadow, dry belt, tropics
-const BANDS = [[84, 'snow'], [74, 'snow'], [62, 'boreal'], [48, 'green'], [32, 'dry'], [24, 'dry'], [12, 'trop'], [-10, 'trop'], [-22, 'dry'], [-28, 'dry'], [-40, 'green'], [-54, 'boreal'], [-66, 'snow'], [-90, 'snow']];
-const STOPS = BANDS.map(([lat, c]) => `<stop offset="${(latY(lat) / H).toFixed(4)}" style="stop-color:var(--l-${c})"/>`).join('');
-
-let groups = [], base = null;
-function layoutPins({ enter = false } = {}) {
-  const el = $('#map');
-  if (!el) return;
-  const w = el.clientWidth, h = el.clientHeight;
-  if (!S.view) {
-    S.view = fitView(placePts(visible()), el);
-    // on a phone the world doesn't fit, so start on the selected place
-    const o = byId(S.sel); if (!DESK.matches && o) S.view = centreOn(o, S.view, el);
-  }
-  S.view = clampView(S.view, w, h);
-  const g0 = geo(S.view, w, h), { s, x0, y0 } = g0;
-  base = { s, x0, y0 };
-  const R = w > 700 ? 22 : 19, RS = Math.round(R * 1.4);
-  const pts = visible().map((o) => { const [x, y] = project(o.lon, o.lat); return { o, x: (x - x0) * s, y: (y - y0) * s, bx0: x, by0: y }; })
-  groups = [];
-  // zoomed right in, places on the same island fan out instead of grouping
-  const atMax = w / s <= MIN_W * 1.8, D = R * 2.1;
-  // the selected place always keeps its own pin
-  for (const p of pts.slice().sort((a, b) => (b.o.id === S.sel) - (a.o.id === S.sel))) {
-    const g = atMax || p.o.id === S.sel ? null : groups.find((g) => !g.sel && Math.hypot(g.x - p.x, g.y - p.y) < D);
-    if (g) g.m.push(p); else groups.push({ x: p.x, y: p.y, m: [p], sel: p.o.id === S.sel });
-  }
-  groups.forEach((g) => { g.x = g.m.reduce((a, p) => a + p.x, 0) / g.m.length; g.y = g.m.reduce((a, p) => a + p.y, 0) / g.m.length; });
-  const laid = spread(groups.map((g, i) => ({ i, x: g.x, y: g.y, r: g.sel ? RS : g.m.length > 1 ? R + 4 : R })), 8);
-  const lines = laid.map((p) => (groups[p.i].m.length === 1 && Math.hypot(p.bx - p.x, p.by - p.y) > 3 ? `<line x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${p.bx.toFixed(1)}" y2="${p.by.toFixed(1)}"/><circle class="dot" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.5"/>` : '')).join('');
-  const pins = laid.map(({ i, bx, by }) => {
-    const g = groups[i], o = g.m[0].o, many = g.m.length > 1, cur = g.m.some((p) => p.o.id === S.sel);
-    const r = !many && cur ? RS : R, mv = myVote(o.id);
-    const style = `left:${bx.toFixed(1)}px;top:${by.toFixed(1)}px;width:${r * 2}px;height:${r * 2}px`;
-    if (many) return `<button class="pin cl" data-zoom="${i}" aria-label="${isEs() ? `${g.m.length} lugares, acercar` : `${g.m.length} places, zoom in`}" style="${style}"><img src="${esc(thumb(o))}"${ph0(o)} alt="" loading="lazy"><span class="n">${g.m.length}</span></button>`;
-    return `<button class="pin" data-sel="${esc(o.id)}" aria-current="${cur}" aria-label="${esc(o.name)}, ${esc(o.island)}${mv ? (mv === 'love' ? (isEs() ? ', te encanta' : ', you love it') : mv === 'yes' ? (isEs() ? ', te gusta' : ', you like it') : (isEs() ? ', no es para ti' : ', you said no')) : ''}" style="${style}"><img src="${esc(thumb(o))}"${ph0(o)} alt="" loading="lazy">${mv === 'love' ? `<span class="mine love">${icon('star', 10, 3)}</span>` : mv === 'yes' ? `<span class="mine">${icon('heart', 10, 3)}</span>` : ''}</button>`;
-  }).join('');
-  drawLand(el, S.view); el.classList.remove('moving', 'zooming');
-  el.querySelector('.layer')?.remove();
-  el.insertAdjacentHTML('beforeend', `<div class="layer"><svg class="links" width="${w}" height="${h}" aria-hidden="true">${lines}</svg><div class="pins${enter ? ' enter' : ''}">${pins}</div></div>`);
-  pinAt = [...el.querySelectorAll('.pin')].map((n) => [n, parseFloat(n.style.left), parseFloat(n.style.top)]);
-}
-let pinAt = [];
-
-// the land is vector and covers the whole world, so it is redrawn for every frame of a pan or
-// pinch instead of stretching a picture of the last view: nothing goes blank or blurry mid-gesture
-function drawLand(el, v) {
-  const w = el.clientWidth, h = el.clientHeight, { s, x0, y0 } = geo(v, w, h);
-  let svg = el.querySelector('.landmap');
-  if (!svg) {
-    el.insertAdjacentHTML('afterbegin', `<svg class="landmap" aria-hidden="true">
-    <defs><linearGradient id="lg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${H}">${STOPS}</linearGradient></defs>
-    <g class="world"><path class="grat" d="${GRAT}"/><path class="sh2" d="${LAND}"/><path class="sh1" d="${LAND}"/><path class="sand" d="${LAND}"/><path class="land" d="${LAND}"/></g></svg>`);
-    svg = el.querySelector('.landmap');
-  }
-  if (svg.getAttribute('width') != w || svg.getAttribute('height') != h) { svg.setAttribute('width', w); svg.setAttribute('height', h); }
-  svg.firstElementChild.nextElementSibling.setAttribute('transform', `translate(${(-x0 * s).toFixed(2)},${(-y0 * s).toFixed(2)}) scale(${s.toFixed(5)})`);
-  // shallows widen a little as you zoom in
-  svg.style.setProperty('--sk', Math.min(1.7, Math.pow(v.z, 0.25)).toFixed(3));
+function mapView(vis) {
+  const ctl = (desk) => `<div class="mapctl">${desk ? `<button class="mapbtn sq" data-zin aria-label="${tx('Zoom in')}">${icon('plus', 18, 2)}</button><button class="mapbtn sq" data-zout aria-label="${tx('Zoom out')}">${icon('minus', 18, 2)}</button>` : ''}<button class="mapbtn" data-world>${icon('globe', 17)} ${tx('Show all')}</button></div>`;
+  if (!DESK.matches) return `<section class="mapstage"><div class="mapslot"></div>${ctl(false)}${peek(vis)}</section>`;
+  const o = byId(S.pane);
+  return `<section class="split${o ? ' has-sel' : ''}"><div class="lp" id="lp">${o ? paneDetail(o) : listPane()}</div>
+    <div class="mapcol"><div class="mapslot"></div>${ctl(true)}</div></section>`;
 }
 
-// move the drawn layer to show view v without redrawing (pans, pinches, animations)
-function preview(v) {
-  const el = $('#map'), layer = el?.querySelector('.layer'); if (!layer || !base) return;
-  drawLand(el, v); el.classList.add('moving');
-  const g = geo(v, el.clientWidth, el.clientHeight), k = g.s / base.s;
-  // the layer only slides; on a zoom each pin moves to its new spot at its own size, so photos stay sharp
-  layer.style.transform = `translate(${((base.x0 - g.x0) * g.s).toFixed(2)}px,${((base.y0 - g.y0) * g.s).toFixed(2)}px)`;
-  const z = Math.abs(k - 1) > 1e-4;
-  el.classList.toggle('zooming', z);
-  if (z || layer.dataset.z) for (const [n, x, y] of pinAt) n.style.translate = z ? `${((k - 1) * x).toFixed(1)}px ${((k - 1) * y).toFixed(1)}px` : '';
-  layer.dataset.z = z ? '1' : '';
-}
-let anim = 0;
-function animateTo(target, { fade = false } = {}) {
-  const el = $('#map'); if (!el) return;
-  cancelAnimationFrame(anim);
-  const w = el.clientWidth, h = el.clientHeight, from = clampView(S.view, w, h), to = clampView(target, w, h);
-  if (REDUCED.matches) { S.view = to; return layoutPins(); }
-  if (fade) el.querySelector('.pins')?.classList.add('out');
-  el.querySelectorAll('line, .dot').forEach((n) => n.remove());
-  const t0 = performance.now(), T = fade ? 480 : 360, ease = (t) => 1 - Math.pow(1 - t, 4);
-  const lz0 = Math.log(from.z), lz1 = Math.log(to.z);
-  S.dragging = true;
-  const step = (now) => {
-    const t = Math.min(1, (now - t0) / T), e = ease(t);
-    S.view = { cx: from.cx + (to.cx - from.cx) * e, cy: from.cy + (to.cy - from.cy) * e, z: Math.exp(lz0 + (lz1 - lz0) * e) };
-    preview(S.view);
-    if (t < 1) anim = requestAnimationFrame(step); else { S.view = to; S.dragging = false; layoutPins({ enter: fade }); }
-  };
-  anim = requestAnimationFrame(step);
-}
-function zoomBy(f, px, py) {
-  const el = $('#map'), w = el.clientWidth, h = el.clientHeight, g = geo(S.view, w, h);
-  px ??= w / 2; py ??= h / 2;
-  const mx = g.x0 + px / g.s, my = g.y0 + py / g.s, z = S.view.z * f, s2 = g.s0 * z;
-  return { cx: mx - px / s2 + w / (2 * s2), cy: my - py / s2 + h / (2 * s2), z };
-}
-function zoomToGroup(gr) {
-  animateTo(fitView(gr.m.map((p) => [p.bx0, p.by0]), $('#map')), { fade: true });
-}
-// a view with this place in the middle of the free area
-function centreOn(o, v, el) {
-  const w = el.clientWidth, h = el.clientHeight, i = insets(el), g = geo(v, w, h), [mx, my] = project(o.lon, o.lat);
-  return clampView({ cx: mx - ((i.l + w - i.r) / 2 - w / 2) / g.s, cy: my - ((i.t + h - i.b) / 2 - h / 2) / g.s, z: v.z }, w, h);
-}
-// bring a place into the free area if it isn't there already
-function reveal(o) {
-  const el = $('#map'); if (!el || !o) return;
-  const w = el.clientWidth, h = el.clientHeight, g = geo(S.view, w, h), i = insets(el), [mx, my] = project(o.lon, o.lat);
-  const x = (mx - g.x0) * g.s, y = (my - g.y0) * g.s, pad = 48;
-  if (x > i.l + pad && x < w - i.r - pad && y > i.t + pad && y < h - i.b - pad) return;
-  animateTo(centreOn(o, S.view, el));
-}
-
-// drag to pan, pinch or scroll to zoom
-function bindMap() {
-  const el = $('#map'); if (!el || el.dataset.bound) return;
-  el.dataset.bound = '1';
-  const ptrs = new Map(); let start = null, moved = false, last = [], settle = 0, raf = 0;
-  const finish = () => { cancelAnimationFrame(raf); raf = 0; S.dragging = false; layoutPins(); };
-  // draw at most once a frame, however many events arrive
-  const paint = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; preview(S.view); }); };
-  const snapshot = () => {
-    const [a, b] = [...ptrs.values()];
-    return { v: { ...S.view }, a: { ...a }, d: b ? Math.hypot(a.x - b.x, a.y - b.y) : 0, m: b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : { ...a } };
-  };
-  el.addEventListener('pointerdown', (e) => {
-    if (e.button) return;
-    cancelAnimationFrame(anim);
-    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    start = snapshot(); moved = false; last = [{ x: e.clientX, y: e.clientY, t: e.timeStamp }];
-  });
-  el.addEventListener('pointermove', (e) => {
-    if (!ptrs.has(e.pointerId)) return;
-    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    const now = snapshot();
-    if (!moved && Math.hypot(now.m.x - start.m.x, now.m.y - start.m.y) < 6 && !(now.d && start.d && Math.abs(now.d - start.d) > 6)) return;
-    if (!moved) { moved = true; S.dragging = true; try { el.setPointerCapture(e.pointerId); } catch { /* gone */ } }
-    const w = el.clientWidth, h = el.clientHeight, r = el.getBoundingClientRect(), g = geo(start.v, w, h);
-    const f = start.d && now.d ? now.d / start.d : 1, s2 = g.s0 * start.v.z * f;
-    // the map point under the start midpoint follows the current midpoint
-    const mx = g.x0 + (start.m.x - r.left) / g.s, my = g.y0 + (start.m.y - r.top) / g.s;
-    S.view = clampView({ cx: mx - (now.m.x - r.left) / s2 + w / (2 * s2), cy: my - (now.m.y - r.top) / s2 + h / (2 * s2), z: start.v.z * f }, w, h);
-    paint();
-    last.push({ x: now.m.x, y: now.m.y, t: e.timeStamp }); if (last.length > 5) last.shift();
-  });
-  const up = (e) => {
-    if (!ptrs.has(e.pointerId)) return;
-    const pinch = ptrs.size > 1;
-    ptrs.delete(e.pointerId);
-    if (ptrs.size) { start = snapshot(); return; }
-    if (!moved) return;
-    setTimeout(() => (moved = false));
-    // a flick keeps the map gliding for a moment
-    const a = last[0], b = last[last.length - 1], dt = b.t - a.t;
-    const vx = dt > 0 ? (b.x - a.x) / dt : 0, vy = dt > 0 ? (b.y - a.y) / dt : 0;
-    if (pinch || REDUCED.matches || Math.hypot(vx, vy) < 0.3 || e.timeStamp - b.t > 80) return finish();
-    const g = geo(S.view, el.clientWidth, el.clientHeight), T = 0.325; // seconds of glide
-    animateTo({ cx: S.view.cx - (vx * 1000 * T) / g.s, cy: S.view.cy - (vy * 1000 * T) / g.s, z: S.view.z });
-  };
-  el.addEventListener('pointerup', up);
-  el.addEventListener('pointercancel', up);
-  el.addEventListener('click', (e) => { if (moved) { e.stopPropagation(); e.preventDefault(); } }, true);
-  el.addEventListener('wheel', (e) => {
-    e.preventDefault();
-    cancelAnimationFrame(anim);
-    const r = el.getBoundingClientRect();
-    S.dragging = true;
-    S.view = clampView(zoomBy(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0022)), e.clientX - r.left, e.clientY - r.top), el.clientWidth, el.clientHeight);
-    paint();
-    clearTimeout(settle); settle = setTimeout(finish, 160);
-  }, { passive: false });
-  el.addEventListener('dblclick', (e) => { const r = el.getBoundingClientRect(); animateTo(zoomBy(2, e.clientX - r.left, e.clientY - r.top)); });
+// desktop: the list beside the map
+function listPane() {
+  const all = visible(), list = inView(all), host = isHost(), part = list.length < all.length;
+  listKey = list.map((o) => o.id).join();
+  const head = `<div class="lphead"><div><h2>${part ? (isEs() ? `${list.length} ${list.length === 1 ? 'lugar' : 'lugares'} en esta zona` : `${list.length} ${list.length === 1 ? 'place' : 'places'} in this area`) : places(all.length)}</h2>
+      ${part ? `<button class="link" data-world>${isEs() ? `Ver los ${all.length}` : `Show all ${all.length}`}</button>` : ''}</div>
+    <label class="sortsel">${icon('sort', 16)}<select data-sort aria-label="${tx('Sort')}">${SORTS.filter(([k]) => k !== 'price' || host).map(([k, l]) => `<option value="${k}" ${S.f.sort === k ? 'selected' : ''}>${tx(l)}</option>`).join('')}</select></label></div>`;
+  if (!list.length) return `${head}<div class="empty"><span class="big">${icon('map', 26)}</span><h2>${tx('Nothing in this part of the map')}</h2><p>${tx('Zoom out or move the map.')}</p><button class="btn" data-world>${icon('globe', 17)} ${tx('Show all')}</button></div>`;
+  return `${head}<div class="grid lgrid">${list.map((o, i) => xcard(o, i < 6, '(min-width: 1500px) 300px, (min-width: 960px) 27vw, 100vw')).join('')}</div>`;
 }
 
 // phone: the places as cards over the bottom of the map; the middle one is the selected place
@@ -688,11 +640,28 @@ function bindPeek() {
 function selectQuiet(id) {
   S.sel = id;
   $$('.peek .pk').forEach((c) => c.setAttribute('aria-current', String(c.dataset.pk === id)));
-  layoutPins();
+  drawPins();
 }
 function scrollToCard(id) {
   const row = $('.peek .rail-row'), c = row?.querySelector(`[data-pk="${CSS.escape(id)}"]`); if (!c) return;
   row.scrollTo({ left: c.offsetLeft - (row.clientWidth - c.clientWidth) / 2, behavior: REDUCED.matches ? 'auto' : 'smooth' });
+}
+// desktop: open a place in the left pane; the pane widens and the map narrows
+function openPane(id) {
+  const o = byId(id), sp = $('.split'); if (!o || !sp) return;
+  if (!S.pane) S.listY = $('#lp').scrollTop;
+  S.pane = id; S.sel = id;
+  sp.classList.add('has-sel');
+  const lp = $('#lp'); lp.innerHTML = paneDetail(o); lp.scrollTop = 0; fitAct(lp);
+  drawPins(); hot(null);
+  setTimeout(() => reveal(o), REDUCED.matches ? 0 : 360); // once the map has narrowed
+}
+function closePane() {
+  const sp = $('.split'); S.pane = null;
+  if (!sp) return render();
+  sp.classList.remove('has-sel');
+  const lp = $('#lp'); listKey = ''; lp.innerHTML = listPane(); lp.scrollTop = S.listY || 0; fitAct(lp);
+  drawPins();
 }
 
 // ── one place in full ────────────────────────────────
@@ -754,21 +723,71 @@ function openDetail(id, keep) {
   fitAct(d);
 }
 
+// desktop: one place in the left pane, laid out like a listing: photos on top, the story on the
+// left, and a card with who likes it and the answer buttons on the right
+function mosaic(o) {
+  const ps = pics(o), n = Math.min(ps.length >= 5 ? 5 : ps.length >= 3 ? 3 : 1, ps.length);
+  return `<div class="mosaic m${n}">${ps.slice(0, n).map((p, i) => `<button class="mo" data-photo="${i}" data-oid="${esc(o.id)}" aria-label="${tx('Open photo')} ${i + 1}"><img src="${esc(i ? p.m || p.src : p.src)}"${p.set ? ` srcset="${esc(p.set)}" sizes="${i ? '(min-width: 960px) 16vw, 50vw' : '(min-width: 960px) 34vw, 100vw'}"` : ''}${ph(p)} alt="${i ? '' : esc(o.caption || o.name)}" decoding="async"></button>`).join('')}
+    ${ps.length > 1 ? `<button class="btn sm allph" data-photo="0" data-oid="${esc(o.id)}">${icon('grid', 16)} ${isEs() ? `Ver las ${ps.length} fotos` : `Show all ${ps.length} photos`}</button>` : ''}</div>`;
+}
+function paneDetail(o) {
+  const mv = myVote(o.id), p = o.price, lk = likers(o), ys = yesFrom(o);
+  return `<article class="pane">
+    <div class="pbar"><button class="btn sm" data-unsel>${icon('back', 17, 2)} ${tx('All places')}</button></div>
+    <header class="phead"><h2>${esc(o.name)}</h2><p class="where">${icon('pin', 15, 2)} ${esc(where(o))}${o.kind ? ` <span class="kind">${esc(tx(KIND[o.kind] || ''))}</span>` : ''}${stayOf(o) === 'rental' ? ' <span class="kind">Airbnb</span>' : ''}</p></header>
+    ${mosaic(o)}
+    <div class="pcols">
+      <div class="pmain">
+        <p class="line">${esc(o.line)}</p>
+        ${o.info?.about ? `<p class="about">${esc(o.info.about)}</p>` : ''}
+        ${quick(o)}
+        <h3>${icon('baby', 17)} ${tx('What it has')}</h3>${tagChips(o)}
+        ${o.catch ? `<h3>${icon('alert', 17)} ${tx('The catch')}</h3><p class="catch">${esc(o.catch)}</p>` : ''}
+        ${hasUnits(o) ? `<h3>${icon('bed', 17)} ${tx('Where everyone sleeps')}</h3>
+        <ul class="units">${hh().map((h) => `<li class="${h.id === me().id ? 'me' : ''}"><span class="av sm">${ini(h)}</span><b>${pair(h)}</b><span>${esc(o.units?.[h.id] || '')}</span></li>`).join('')}</ul>` : ''}
+        ${practical(o)}
+        ${safe(o.info?.site) ? '' : `<a class="ext" href="${lookUp(o)}" target="_blank" rel="noopener noreferrer">${icon('search', 17)} ${tx('Search the web')}</a>`}
+      </div>
+      <aside class="pcard card">
+        <h3>${tx('What do you think?')}</h3>
+        <div class="act"><button class="no" data-vote="no" data-oid="${esc(o.id)}" aria-pressed="${mv === 'no'}">${icon('x', 20, 2)}<span class="long">${tx('Not for us')}</span><span class="short">No</span></button><button class="yes" data-vote="yes" data-oid="${esc(o.id)}" aria-pressed="${mv === 'yes'}">${icon('heart', 20, 2)}<span class="long">${tx('Like it')}</span><span class="short">${isEs() ? 'Sí' : 'Yes'}</span></button><button class="love" data-vote="love" data-oid="${esc(o.id)}" aria-pressed="${mv === 'love'}">${icon('star', 20, 2)}<span class="long">${tx('Love it')}</span><span class="short">${isEs() ? 'Recontra' : 'Super'}</span></button></div>
+        <div class="rows">
+          ${row('users', tx('Who likes it'), ys.length ? `<span class="faces">${ys.map((h) => `<span class="face ${vote(h.id, o.id)}" title="${pair(h)}">${ini(h)}</span>`).join('')}</span>` : tx('Nobody yet'))}
+          ${hasUnits(o) ? row('bed', tx('Your room'), esc(o.units?.[me().id] || '')) : ''}
+          ${p ? row('plane', `${tx('With flights')} ${icon('lock', 12, 2)}`, money(p.w, p.wEst)) + row('lock', tx('Without flights'), money(p.wo, p.woEst)) : ''}
+        </div>
+        ${lk.length ? `<p class="likers">${esc(lk.join(', '))}</p>` : ''}
+        ${p?.note ? `<p class="hostnote">${icon('lock', 13, 2)} ${esc(p.note)}</p>` : ''}
+      </aside>
+    </div>
+  </article>`;
+}
+// all of a place's photos, large, one at a time
+function openPhotos(id, at = 0) {
+  const d = $('#photos'), o = byId(id); if (!o) return;
+  d.innerHTML = `<button class="iconbtn close" data-close aria-label="${tx('Close')}">${icon('x', 20, 2)}</button>${gallery(o, 'lb', { sizes: '100vw', eager: true })}`;
+  d.showModal();
+  const g = d.querySelector('.gal'); g.scrollLeft = g.clientWidth * at;
+  g.dispatchEvent(new Event('scroll'));
+}
+// one place as a card in a grid (explore, and the desktop list beside the map)
+function xcard(o, eager, sizes) {
+  const mv = myVote(o.id), ys = yesFrom(o), host = isHost();
+  return `<article class="xc" data-card="${esc(o.id)}">
+    ${gallery(o, '', { sizes, eager })}
+    <button class="like${likes(mv) ? ' on' : ''}${mv === 'love' ? ' love' : ''}" data-like="${esc(o.id)}" aria-pressed="${likes(mv)}" aria-label="${tx(mv === 'love' ? 'You love this. Tap to undo' : mv === 'yes' ? 'You like this. Tap to undo' : 'Like it')}">${icon(mv === 'love' ? 'star' : 'heart', 20, 2.2)}</button>
+    <button class="xi" data-open="${esc(o.id)}"><span class="where">${esc(where(o))}</span><b>${esc(o.name)}</b>
+      <span class="tags">${[KIND[o.kind], stayOf(o) === 'rental' ? 'Airbnb' : '', ...(o.tags || []).filter((t) => QUICK.includes(t)).map((t) => TAG[t])].filter(Boolean).map(tx).join(' · ')}</span>
+      <span class="meta">${ys.length ? `<span class="faces">${ys.map((h) => `<span class="face ${vote(h.id, o.id)}" title="${pair(h)}">${ini(h)}</span>`).join('')}</span>` : ''}${mv === 'no' ? `<span class="pass">${tx('You passed')}</span>` : ''}${host && o.price ? `<span class="pr">${icon('lock', 12, 2)} ${money(o.price.w, o.price.wEst)}</span>` : ''}</span></button>
+  </article>`;
+}
+
 // ── explore ──────────────────────────────────────────
 function explore(vis) {
   const host = isHost();
   return `<section class="explore"><div class="xhead"><h2>${places(vis.length)}</h2>
       <label class="sortsel">${icon('sort', 16)}<select data-sort aria-label="${tx('Sort')}">${SORTS.filter(([k]) => k !== 'price' || host).map(([k, l]) => `<option value="${k}" ${S.f.sort === k ? 'selected' : ''}>${tx(l)}</option>`).join('')}</select></label></div>
-    <div class="grid">${vis.map((o) => {
-      const mv = myVote(o.id), ys = yesFrom(o);
-      return `<article class="xc">
-        ${gallery(o)}
-        <button class="like${likes(mv) ? ' on' : ''}${mv === 'love' ? ' love' : ''}" data-like="${esc(o.id)}" aria-pressed="${likes(mv)}" aria-label="${tx(mv === 'love' ? 'You love this. Tap to undo' : mv === 'yes' ? 'You like this. Tap to undo' : 'Like it')}">${icon(mv === 'love' ? 'star' : 'heart', 20, 2.2)}</button>
-        <button class="xi" data-open="${esc(o.id)}"><span class="where">${esc(where(o))}</span><b>${esc(o.name)}</b>
-          <span class="tags">${[KIND[o.kind], stayOf(o) === 'rental' ? 'Airbnb' : '', ...(o.tags || []).filter((t) => QUICK.includes(t)).map((t) => TAG[t])].filter(Boolean).map(tx).join(' · ')}</span>
-          <span class="meta">${ys.length ? `<span class="faces">${ys.map((h) => `<span class="face ${vote(h.id, o.id)}" title="${pair(h)}">${ini(h)}</span>`).join('')}</span>` : ''}${mv === 'no' ? `<span class="pass">${tx('You passed')}</span>` : ''}${host && o.price ? `<span class="pr">${icon('lock', 12, 2)} ${money(o.price.w, o.price.wEst)}</span>` : ''}</span></button>
-      </article>`;
-    }).join('')}</div></section>`;
+    <div class="grid">${vis.map((o, i) => xcard(o, i < 6, '(min-width: 960px) 30vw, 100vw')).join('')}</div></section>`;
 }
 
 // ── one by one ───────────────────────────────────────
@@ -965,7 +984,7 @@ function invite() {
 
 // ── events ───────────────────────────────────────────
 const saved = (v) => { if (v === 'yes') toast(tx('Saved. Everyone can see you like it.')); if (v === 'love') toast(tx('A favorite. Everyone can see you love it.')); };
-const go = (mode) => { document.getElementById('toast').hidden = true; S.mode = mode; S.enter = true; localStorage.setItem(MODE_STORE, mode); if (mode === 'swipe') resetDeck(); render(); scrollTo(0, 0); };
+const go = (mode) => { document.getElementById('toast').hidden = true; S.mode = mode; localStorage.setItem(MODE_STORE, mode); if (mode === 'swipe') resetDeck(); render(); scrollTo(0, 0); };
 document.addEventListener('click', async (e) => {
   if (e.target.closest('#invite')) return;
   const dlg = e.target.closest('dialog');
@@ -986,18 +1005,20 @@ document.addEventListener('click', async (e) => {
   if (ds.tag) return setFilter((f) => { f.tags = toggle(f.tags, ds.tag); });
   if (ds.show) return setFilter((f) => { f.show = f.show === ds.show ? 'all' : ds.show; });
   if (ds.gal) { const g = t.parentElement.querySelector('.gal'); g.scrollBy({ left: g.clientWidth * +ds.gal, behavior: REDUCED.matches ? 'auto' : 'smooth' }); return; }
-  if (ds.world !== undefined) return animateTo(fitView(placePts(visible()), $('#map')), { fade: true });
-  if (ds.zin !== undefined) return animateTo(zoomBy(2));
-  if (ds.zout !== undefined) return animateTo(zoomBy(0.5));
-  if (ds.unsel !== undefined) { S.sel = null; render({ keepScroll: true }); return; }
+  if (ds.world !== undefined) { if (S.pane) closePane(); return fitAll(); }
+  if (ds.zin !== undefined) { S.area = true; return glMap?.zoomIn(); }
+  if (ds.zout !== undefined) { S.area = true; return glMap?.zoomOut(); }
+  if (ds.mapretry !== undefined) { mapBox?.replaceChildren(); return mountMap(); }
+  if (ds.unsel !== undefined) return closePane();
+  if (ds.photo) return openPhotos(ds.oid, +ds.photo);
   if (ds.pick) { if (ds.pick === S.sel) return openDetail(ds.pick); scrollToCard(ds.pick); return; }
-  if (ds.zoom) { const g = groups[+ds.zoom]; if (g) zoomToGroup(g); return; }
+  if (ds.zoom) { S.area = true; return zoomToGroup(+ds.zoom); }
   if (ds.sel) {
-    if (DESK.matches) { const had = !!$('.float'); S.sel = ds.sel; const st = $('.mapstage'); if (st && had) { $('.float').innerHTML = detail(byId(S.sel), 'float'); fitAct(); $('.float').scrollTop = 0; layoutPins(); } else render({ keepScroll: true }); reveal(byId(S.sel)); }
+    if (DESK.matches) openPane(ds.sel);
     else { selectQuiet(ds.sel); scrollToCard(ds.sel); }
     return;
   }
-  if (ds.open) return openDetail(ds.open);
+  if (ds.open) return S.mode === 'map' && DESK.matches ? openPane(ds.open) : openDetail(ds.open);
   if (ds.info !== undefined) { const id = S.deckIds[S.deckAt]; if (id) openDetail(id); return; }
   if (ds.like) { const v = await setVote(ds.like, myVote(ds.like) === 'love' ? 'love' : 'yes'); render({ keepScroll: true }); saved(v); return; }
   if (ds.vote) { const v = await setVote(ds.oid, ds.vote); render({ keepScroll: true }); saved(v); return; }
@@ -1010,6 +1031,12 @@ document.addEventListener('change', (e) => {
   setFilter((f) => { f.sort = s.value; });
 });
 $('#detail').addEventListener('close', () => { S.open = null; });
+// desktop list: the card under the pointer lifts its pin on the map
+document.addEventListener('pointerover', (e) => {
+  if (e.pointerType !== 'mouse' || S.mode !== 'map') return;
+  const c = e.target.closest?.('#lp [data-card]'), id = c?.dataset.card || null;
+  if (id !== S.hot) hot(id);
+});
 addEventListener('keydown', (e) => {
   if (S.mode !== 'swipe' || document.querySelector('dialog[open]') || e.target.closest?.('input, textarea, select')) return;
   if (e.key === 'ArrowRight') decide('yes');
