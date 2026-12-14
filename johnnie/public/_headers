@@ -27,3 +27,15 @@
 # /art while pieces are still being tuned
 /art/og/*
   Cache-Control: max-age=60, must-revalidate
+
+# The trip picker can live on home screens for weeks: the page itself always
+# revalidates so a new version is picked up on the next open. app.js, app.css
+# and icons.js are named with ?v=N in the page, so they can be cached.
+/trips/yolo/
+  Cache-Control: no-cache
+
+/trips/yolo/index.html
+  Cache-Control: no-cache
+
+/trips/yolo/manifest.json
+  Cache-Control: no-cache
