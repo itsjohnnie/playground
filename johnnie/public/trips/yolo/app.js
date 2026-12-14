@@ -689,7 +689,7 @@ function detail(o, inDialog = false) {
   const fl = inDialog === 'float'; if (fl) inDialog = false;
   const mv = myVote(o.id), p = o.price, lk = likers(o);
   return `<article class="sheet${inDialog ? ' in-dialog' : ''}">
-    ${inDialog ? `<button class="iconbtn close" data-close-detail aria-label="${tx('Close')}">${icon('x', 20, 2)}</button>` : fl ? `<button class="iconbtn close" data-unsel aria-label="${tx('Close')}">${icon('x', 20, 2)}</button>` : '<div class="grab" aria-hidden="true"></div>'}
+    ${inDialog ? `<button class="iconbtn close" data-close-detail aria-label="${tx('Close')}">${icon('x', 20, 2)}</button><span class="grab ongal" aria-hidden="true"></span>` : fl ? `<button class="iconbtn close" data-unsel aria-label="${tx('Close')}">${icon('x', 20, 2)}</button>` : '<div class="grab" aria-hidden="true"></div>'}
     ${gallery(o, 'hero')}
     <div class="in">
       <p class="where">${icon('pin', 15, 2)} ${esc(where(o))}${o.kind ? ` <span class="kind">${esc(tx(KIND[o.kind] || ''))}</span>` : ''}</p>
@@ -1037,6 +1037,42 @@ document.addEventListener('change', (e) => {
   setFilter((f) => { f.sort = s.value; });
 });
 $('#detail').addEventListener('close', () => { S.open = null; });
+// phone sheets close with a downward drag from the top, like a native sheet: past a quarter of
+// the way, or a quick flick. Sideways swipes stay with the photos; scrolled sheets scroll first.
+function dragToClose(d) {
+  let x0, y0, dy = 0, on = false, known = false, trail = [];
+  const reset = () => { d.style.transition = ''; d.style.transform = ''; d.classList.remove('dragging'); };
+  d.addEventListener('touchstart', (e) => {
+    if (DESK.matches || e.touches.length > 1 || on) return;
+    ({ clientX: x0, clientY: y0 } = e.touches[0]); known = false; dy = 0;
+  }, { passive: true });
+  d.addEventListener('touchmove', (e) => {
+    if (y0 == null) return;
+    if (e.touches.length > 1) { y0 = null; if (on) { on = false; reset(); } return; }
+    const t = e.touches[0];
+    if (!known) {
+      const mx = t.clientX - x0, my = t.clientY - y0;
+      if (Math.hypot(mx, my) < 8) return;
+      known = true; on = my > 0 && my > Math.abs(mx) * 1.2 && d.scrollTop <= 0;
+      if (!on) { y0 = null; return; }
+      y0 = t.clientY; trail = []; d.style.transition = 'none'; d.classList.add('dragging');
+    }
+    e.preventDefault();
+    const raw = t.clientY - y0;
+    dy = raw >= 0 ? raw : -Math.sqrt(-raw) * 2; // a little give upward, then friction
+    d.style.transform = `translateY(${dy}px)`;
+    const now = performance.now(); trail.push([now, dy]); while (trail.length > 2 && now - trail[0][0] > 100) trail.shift();
+  }, { passive: false });
+  const end = () => {
+    y0 = null; if (!on) return; on = false;
+    // speed over the last moment of the drag, so a flick counts even after a slow start
+    const [a, z] = [trail[0], trail[trail.length - 1]], v = a && z && z[0] > a[0] ? (z[1] - a[1]) / (z[0] - a[0]) : 0;
+    const go = dy > Math.min(160, d.offsetHeight * 0.25) || (v > 0.35 && dy > 24);
+    reset(); if (go) d.close();
+  };
+  d.addEventListener('touchend', end); d.addEventListener('touchcancel', end);
+}
+document.querySelectorAll('dialog:not(#photos)').forEach(dragToClose);
 // desktop list: the card under the pointer lifts its pin on the map
 document.addEventListener('pointerover', (e) => {
   if (e.pointerType !== 'mouse' || S.mode !== 'map') return;
