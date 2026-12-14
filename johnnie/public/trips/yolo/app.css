@@ -409,6 +409,8 @@ dialog:not([open]) { transform: translateY(100%); }
 dialog::backdrop { background: oklch(0.1 0.02 255 / .42); transition: opacity .3s ease, overlay .3s allow-discrete, display .3s allow-discrete; opacity: 1; }
 @starting-style { dialog[open]::backdrop { opacity: 0; } }
 dialog .grab { top: 0; margin-bottom: 16px; }
+dialog.dragging { user-select: none; }
+dialog.dragging .gal { pointer-events: none; }
 dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 #invite p { font-size: 14.5px; color: var(--soft); line-height: 1.45; margin: 6px 0 12px; }
 #invite ul { list-style: none; margin-bottom: 16px; }
@@ -426,6 +428,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 #detail { padding: 0; max-height: 94dvh; }
 #detail .sheet { margin: 0; border-radius: 0; box-shadow: none; }
 #detail .close { position: absolute; top: 12px; right: 12px; z-index: 3; background: oklch(1 0 0 / .92); color: oklch(0.2 0.01 255); box-shadow: 0 2px 8px oklch(0 0 0 / .18); }
+#detail .grab.ongal { position: absolute; top: 8px; left: 50%; translate: -50% 0; margin: 0; z-index: 3; background: oklch(1 0 0 / .75); box-shadow: 0 1px 4px oklch(0 0 0 / .25); }
 #detail .hero { margin: 0; border-radius: 0; clip-path: none; aspect-ratio: 4 / 3; }
 #detail .act { bottom: 0; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
 
@@ -525,6 +528,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   dialog .grab { display: none; }
   #detail { width: min(680px, calc(100vw - 48px)); padding: 0; }
   #detail .hero { aspect-ratio: 16 / 10; }
+  #detail .grab.ongal { display: none; }
   #detail .sheet .in { padding: 22px 32px 4px; }
   #detail .act { padding: 14px 32px 20px; }
   .fa { bottom: -24px; margin: 24px -24px -24px; padding: 14px 24px 20px; }
