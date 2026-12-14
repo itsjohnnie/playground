@@ -488,21 +488,36 @@ function fitAll(list = visible(), animate = true) {
   if (!glMap || !list.length) return syncList();
   glMap.fitBounds(boundsOf(list), { padding: padding(), maxZoom: 10, duration: animate && !REDUCED.matches ? 700 : 0 });
 }
+// where the map starts: the region of the place you're on, or else the one with the most places,
+// instead of the whole world squeezed into a narrow map
+function homeList(list = visible()) {
+  if (!list.length) return list;
+  const cur = list.find((o) => o.id === (S.pane || S.sel));
+  const n = {}; for (const o of list) n[o.region] = (n[o.region] || 0) + 1;
+  const reg = cur?.region ?? Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+  return list.filter((o) => o.region === reg);
+}
+function fitHome(animate = true) {
+  const all = visible(), home = homeList(all);
+  if (!glMap || home.length === all.length) return fitAll(all, animate);
+  S.area = true;
+  glMap.fitBounds(boundsOf(home), { padding: padding(), maxZoom: 7, duration: animate && !REDUCED.matches ? 700 : 0 });
+}
 // put the map into this render; the first time, load the library and the style and make it
 function mountMap() {
   const slot = $('.mapslot'); if (!slot) return;
   if (!mapBox) { mapBox = document.createElement('div'); mapBox.className = 'glmap'; mapBox.id = 'map'; }
   slot.append(mapBox);
-  if (glMap) { glMap.resize(); if (S.refit) { S.refit = false; fitAll(); } drawPins(); return; }
+  if (glMap) { glMap.resize(); if (S.refit) { S.refit = false; fitHome(); } drawPins(); return; }
   if (mountMap.busy) return;
   mountMap.busy = true;
   Promise.all([loadGL(), baseStyle || fetch(TILES).then((r) => { if (!r.ok) throw new Error(); return r.json(); })]).then(([lib, st]) => {
     gl = lib; baseStyle = st; S.refit = false;
-    const list = visible();
+    const list = homeList(), part = list.length < visible().length;
     glMap = new gl.Map({
       container: mapBox, style: styled(st, DARK.matches), minZoom: 0, maxZoom: 16, renderWorldCopies: true,
       dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: { compact: true },
-      ...(list.length ? { bounds: boundsOf(list), fitBoundsOptions: { padding: padding(), maxZoom: 10 } } : { center: [0, 20], zoom: 1 }),
+      ...(list.length ? { bounds: boundsOf(list), fitBoundsOptions: { padding: padding(), maxZoom: part ? 7 : 10 } } : { center: [0, 20], zoom: 1 }),
     });
     glMap.touchZoomRotate.disableRotation(); glMap.keyboard.disableRotation();
     pinBox = document.createElement('div'); pinBox.className = 'pins'; glMap.getCanvasContainer().append(pinBox);
@@ -512,7 +527,8 @@ function mountMap() {
     glMap.on('moveend', () => { setTimeout(() => (S.dragging = false)); mapBox.classList.remove('moving'); drawPins(); syncList(); });
     DARK.addEventListener('change', () => glMap.setStyle(styled(baseStyle, DARK.matches)));
     // on a phone the world doesn't fit, so start on the selected place
-    const o = byId(S.sel); if (!DESK.matches && o) { const i = insets(); glMap.jumpTo({ center: lngLat(o), offset: [0, (i.t - i.b) / 2] }); }
+    if (part) S.area = true;
+    const o = byId(S.sel); if (!DESK.matches && o && !part) { const i = insets(); glMap.jumpTo({ center: lngLat(o), offset: [0, (i.t - i.b) / 2] }); }
     // the credits start folded into their (i) button
     glMap.once('load', () => mapBox.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show'));
     drawPins(); syncList();
@@ -664,7 +680,8 @@ function openPane(id) {
   sp.classList.add('has-sel');
   const lp = $('#lp'); lp.innerHTML = paneDetail(o); lp.scrollTop = 0; fitAct(lp);
   drawPins(); hot(null);
-  setTimeout(() => reveal(o), REDUCED.matches ? 0 : 360); // once the map has narrowed
+  // once the map has narrowed: from far out, go to the place's region; otherwise just bring it into view
+  setTimeout(() => (glMap && glMap.getZoom() < 2.5 ? fitHome() : reveal(o)), REDUCED.matches ? 0 : 360);
 }
 function closePane() {
   const sp = $('.split'); S.pane = null;
