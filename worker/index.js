@@ -216,6 +216,26 @@ export default {
       });
     }
 
+    // The YOLO trip's home-screen app: each household's link key goes into the
+    // manifest's start_url, so the installed app opens as that household. iOS
+    // keeps home-screen apps' storage apart from Safari's, so without this the
+    // saved app forgot whose it was. The key is a UUID; anything else is refused.
+    if (url.pathname === "/trips/yolo/app.webmanifest") {
+      const base = JSON.parse(await (await env.ASSETS.fetch(new Request(new URL("/trips/yolo/manifest.json", url.origin)))).text());
+      const k = (url.searchParams.get("k") || "").toLowerCase();
+      const start = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(k) ? `/trips/yolo/?k=${k}` : "/trips/yolo/";
+      // the icon the household picked in Settings (one of the files in /trips/yolo/icons)
+      const pick = url.searchParams.get("i") || "";
+      const known = /^[a-z]{2,12}$/.test(pick) && (await env.ASSETS.fetch(new Request(new URL(`/trips/yolo/icons/${pick}-192.png`, url.origin)))).ok;
+      const icons = known
+        ? [192, 512].map((n) => ({ src: `/trips/yolo/icons/${pick}-${n}.png`, sizes: `${n}x${n}`, type: "image/png" }))
+        : (base.icons || []).map((i) => ({ ...i, src: new URL(i.src, `${url.origin}/trips/yolo/`).pathname }));
+      const body = { ...base, id: start, start_url: start, scope: "/trips/yolo/", icons };
+      return new Response(JSON.stringify(body), { headers: {
+        "Content-Type": "application/manifest+json; charset=utf-8", "Cache-Control": "no-cache",
+        "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer" } });
+    }
+
     // Trips share one engine. /trips/barcelona holds the real files;
     // any other slug (created in the CMS as manifests/<slug>.json) has
     // no folder of its own, so its page and assets resolve to the
