@@ -428,7 +428,7 @@ const TILES = 'https://tiles.openfreemap.org/styles/positron';
 const DARK = matchMedia('(prefers-color-scheme: dark)');
 const MAP_COLORS = {
   light: { bg: '#f2f2ef', water: '#a9d4ec', park: '#d7ead0', wood: '#d2e6c9', ice: '#fafafa', res: '#ebeae6', bldg: '#e3e2dd', road: '#ffffff', minor: '#fbfbfa', casing: '#dedcd6', rail: '#d6d4cf', border: '#b9b8b3', text: '#55595f', halo: '#ffffff', wtext: '#4f7f9e' },
-  dark: { bg: '#1b1f25', water: '#132a3c', park: '#1d2a23', wood: '#1c2822', ice: '#262b32', res: '#20242a', bldg: '#252a31', road: '#2f353e', minor: '#292e36', casing: '#1b1f25', rail: '#333943', border: '#4b525c', text: '#a3aab4', halo: '#1b1f25', wtext: '#6d93b1' },
+  dark: { bg: '#3a414b', water: '#11283b', park: '#364a3e', wood: '#35483c', ice: '#48505b', res: '#3e454f', bldg: '#454c57', road: '#505864', minor: '#474f5a', casing: '#3a414b', rail: '#58606b', border: '#7a838f', text: '#e0e5ea', halo: '#2c323a', wtext: '#8fb6d6' },
 };
 function styled(style, dark) {
   const c = MAP_COLORS[dark ? 'dark' : 'light'], s = structuredClone(style);
@@ -927,7 +927,7 @@ function settingsView() {
       <p class="hint">${isEs() ? 'Solo cambia en este dispositivo. Cada familia elige el suyo.' : 'This only changes this device. Each household picks its own.'}</p></div>
     <div class="card"><h2>${icon('star', 19)} ${tx('App color')}</h2>
       <div class="favs" role="group" aria-label="${tx('App color')}">${FAVS.map((c) => `<button class="fav" data-fav="${c}" aria-pressed="${FAV === c}"><i data-c="${c}">${icon('star', 18, 2)}</i><span>${FAV_NAMES[c][isEs() ? 1 : 0]}</span></button>`).join('')}</div>
-      <p class="hint">${isEs() ? 'Es el color de la estrella de “Me encanta”. Solo cambia en este dispositivo.' : 'The color of the “Love it” star. This only changes this device.'}</p></div>
+      <p class="hint">${isEs() ? 'Colorea los botones y la estrella de “Me encanta”. Solo cambia en este dispositivo.' : 'Colors the buttons and the “Love it” star. This only changes this device.'}</p></div>
     ${standalone() ? '' : homeCard()}
     <div class="card"><h2>${icon('users', 19)} ${pair(me())}</h2>
       <p class="hint">${isEs() ? 'Lo que respondas aquí cuenta para toda tu familia.' : 'What you answer here counts for your whole household.'}</p>
