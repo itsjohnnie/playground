@@ -497,9 +497,12 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .pmain h3 { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; margin: 32px 0 12px; padding-top: 28px; border-top: 1px solid var(--line); }
   .pmain h3 svg { color: var(--soft); }
   /* the answer bar stays at the bottom of the pane while you read */
-  .pact { position: sticky; bottom: 0; z-index: var(--z-sticky); display: flex; align-items: center; justify-content: space-between; gap: 20px; margin: 32px -28px -48px; padding: 14px 28px 18px; background: var(--card); border-top: 1px solid var(--line); }
-  .pq { font-size: 16px; font-weight: 700; white-space: nowrap; }
-  .pact .act { position: static; flex: 0 1 420px; padding: 0; border: 0; background: none; }
+  /* the answer buttons float as one small pill at the bottom of the pane, not a full-width bar */
+  .pact { max-width: 760px; position: sticky; bottom: 20px; z-index: var(--z-sticky); display: flex; justify-content: center; margin: 36px 0 -28px; pointer-events: none; }
+  .pq { display: none; }
+  .pact .act { position: static; pointer-events: auto; flex: none; gap: 4px; margin: 0; padding: 5px; border: 0; border-radius: 999px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 8px 24px -6px var(--shade); }
+  .pact .act button { flex: none; flex-direction: row; gap: 7px; padding: 9px 16px; border-radius: 999px; font-size: 14px; }
+  .pact .act .no { background: none; }
   #photos { width: min(1200px, calc(100vw - 48px)); max-height: 92dvh; padding: 0; overflow: hidden; background: #0b0d10; }
   #photos .lb { height: min(80dvh, 800px); }
   #photos .lb img { object-fit: contain; }
