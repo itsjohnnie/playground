@@ -60,7 +60,7 @@ const ES = {
   'Most loved so far': 'El más votado por ahora', 'Who has answered': 'Quién ha respondido', 'Places with answers': 'Lugares con respuestas', 'No answers yet': 'Aún no hay respuestas', 'Go one by one': 'Verlos uno a uno',
   'Type of stay': 'Tipo de alojamiento', 'Kind of place': 'Tipo de lugar', Where: 'Dónde', 'Must have': 'Tiene que tener', Show: 'Mostrar', 'Price with flights': 'Precio con vuelos', 'Highest price': 'Precio máximo', 'Any price': 'Cualquier precio', 'None match': 'Ninguno coincide',
   Done: 'Listo', 'Copy this link': 'Copia este enlace', 'Saved. Everyone can see you love it.': 'Guardado. Todos pueden ver que te encanta.', 'That didn’t save. Check your connection.': 'No se ha guardado. Revisa tu conexión.',
-  Language: 'Idioma', 'Favorite color': 'Color de favoritos', 'Like it': 'Me gusta', 'You like it': 'Te gusta', 'Favorite': 'Favorito', 'Saved. Everyone can see you like it.': 'Guardado. Todos pueden ver que te gusta.', 'A favorite. Everyone can see you love it.': 'Favorito. Todos pueden ver que te encanta.', 'You like this. Tap to undo': 'Te gusta. Toca para deshacer', 'You': 'Tú', 'Summer 2027': 'Verano 2027', Place: 'Lugar',
+  Language: 'Idioma', 'App color': 'Color de la app', 'Like it': 'Me gusta', 'You like it': 'Te gusta', 'Favorite': 'Favorito', 'Saved. Everyone can see you like it.': 'Guardado. Todos pueden ver que te gusta.', 'A favorite. Everyone can see you love it.': 'Favorito. Todos pueden ver que te encanta.', 'You like this. Tap to undo': 'Te gusta. Toca para deshacer', 'You': 'Tú', 'Summer 2027': 'Verano 2027', Place: 'Lugar',
 };
 const tx = (s) => (isEs() && ES[s]) || s;
 // a place in the chosen language: the Spanish text sits next to the English and falls back to it
@@ -906,8 +906,8 @@ function settingsView() {
     <div class="card"><h2>${icon('lang', 19)} ${tx('Language')}</h2>
       <div class="langs" role="group" aria-label="${tx('Language')}">${opt('en', 'English', 'Places and buttons in English')}${opt('es', 'Español', 'Lugares y botones en español')}</div>
       <p class="hint">${isEs() ? 'Solo cambia en este dispositivo. Cada familia elige el suyo.' : 'This only changes this device. Each household picks its own.'}</p></div>
-    <div class="card"><h2>${icon('star', 19)} ${tx('Favorite color')}</h2>
-      <div class="favs" role="group" aria-label="${tx('Favorite color')}">${FAVS.map((c) => `<button class="fav" data-fav="${c}" aria-pressed="${FAV === c}"><i data-c="${c}">${icon('star', 18, 2)}</i><span>${FAV_NAMES[c][isEs() ? 1 : 0]}</span></button>`).join('')}</div>
+    <div class="card"><h2>${icon('star', 19)} ${tx('App color')}</h2>
+      <div class="favs" role="group" aria-label="${tx('App color')}">${FAVS.map((c) => `<button class="fav" data-fav="${c}" aria-pressed="${FAV === c}"><i data-c="${c}">${icon('star', 18, 2)}</i><span>${FAV_NAMES[c][isEs() ? 1 : 0]}</span></button>`).join('')}</div>
       <p class="hint">${isEs() ? 'Es el color de la estrella de “Me encanta”. Solo cambia en este dispositivo.' : 'The color of the “Love it” star. This only changes this device.'}</p></div>
     ${standalone() ? '' : homeCard()}
     <div class="card"><h2>${icon('users', 19)} ${pair(me())}</h2>
