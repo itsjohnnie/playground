@@ -154,8 +154,9 @@ svg.i { flex: none; display: block; }
 .mapstage .maplibregl-ctrl-bottom-right { right: auto; left: 0; margin-bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 128px); }
 .pins { position: absolute; inset: 0; pointer-events: none; }
 .pin { position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer; border-radius: 50%; padding: 0; transform: translate(-50%, -50%); background: var(--ring); box-shadow: 0 0 0 2.5px var(--ring), 0 3px 10px oklch(0.25 0.06 240 / .3); transition: transform .16s var(--ease), box-shadow .2s ease; }
-.pins.enter .pin { animation: pin-in .32s var(--ease) both; }
-@keyframes pin-in { from { opacity: 0; transform: translate(-50%, -50%) scale(.85); } }
+.pin.in { animation: pin-in .24s var(--ease) both; }
+@keyframes pin-in { from { opacity: 0; transform: translate(-50%, -50%) scale(.9); } }
+.pin.out { opacity: 0; transform: translate(-50%, -50%) scale(.9); pointer-events: none; transition: opacity .14s ease, transform .14s ease; }
 .pin img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; color: transparent; background: var(--sh1); }
 .pin:active { transform: translate(-50%, -50%) scale(.94); }
 .pin.hot { transform: translate(-50%, -50%) scale(1.14); z-index: 3; }
@@ -281,6 +282,10 @@ svg.i { flex: none; display: block; }
 .sortsel select { appearance: none; color: var(--ink); padding: 6px 2px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 22px 16px; }
 .xc { position: relative; }
+.xc .galw::after { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; box-shadow: inset 0 0 0 3px var(--acc); opacity: 0; pointer-events: none; transition: opacity .15s ease; }
+.xc.hot .galw::after { opacity: 1; }
+img.ld { opacity: 0; }
+img { transition: opacity .3s ease; }
 .xc .galw { aspect-ratio: 4 / 3; border-radius: 20px; clip-path: inset(0 round 20px); }
 .like { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: oklch(0.15 0.01 255 / .38); transition: transform .16s var(--ease), background-color .2s ease; }
 .like:active { transform: scale(.9); }
@@ -424,6 +429,9 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 #detail .hero { margin: 0; border-radius: 0; clip-path: none; aspect-ratio: 4 / 3; }
 #detail .act { bottom: 0; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
 
+#toast { transition: opacity .2s ease, translate .28s var(--ease), display .2s allow-discrete, overlay .2s allow-discrete; }
+#toast[hidden] { opacity: 0; translate: 0 -10px; }
+@starting-style { #toast { opacity: 0; translate: 0 -10px; } }
 #toast { position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: var(--z-toast); background: var(--ink); color: var(--bg); font-size: 14.5px; font-weight: 600; padding: 11px 18px; border-radius: 999px; box-shadow: 0 10px 30px var(--shade); max-width: calc(100vw - 32px); }
 
 /* ── desktop: full-width top bar and filter bar ────── */
@@ -475,7 +483,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .mosaic.m3 { grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; }
   .mosaic.m5 .mo:first-child, .mosaic.m3 .mo:first-child { grid-row: span 2; }
   .mo { position: relative; padding: 0; overflow: hidden; background: var(--land); }
-  .mo img { width: 100%; height: 100%; object-fit: cover; display: block; color: transparent; transition: filter .2s ease; }
+  .mo img { width: 100%; height: 100%; object-fit: cover; display: block; color: transparent; transition: filter .2s ease, opacity .3s ease; }
   .mo:hover img { filter: brightness(.92); }
   .allph { position: absolute; right: 14px; bottom: 14px; background: var(--card); box-shadow: var(--lift-hi); }
   .pmain { max-width: 760px; }
@@ -521,6 +529,8 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   #detail .act { padding: 14px 32px 20px; }
   .fa { bottom: -24px; margin: 24px -24px -24px; padding: 14px 24px 20px; }
   #toast { top: auto; bottom: 28px; }
+  #toast[hidden] { translate: 0 10px; }
+  @starting-style { #toast { translate: 0 10px; } }
 }
 @media (min-width: 960px) and (hover: hover) { .tab:hover { color: var(--ink); } }
 @media (prefers-reduced-motion: reduce) {

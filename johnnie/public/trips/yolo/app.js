@@ -193,7 +193,7 @@ let toastT;
 function toast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg; t.hidden = false;
-  clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 3200);
+  clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 3200 + msg.length * 20);
 }
 
 // ── api ──────────────────────────────────────────────
@@ -505,7 +505,7 @@ function mountMap() {
       ...(list.length ? { bounds: boundsOf(list), fitBoundsOptions: { padding: padding(), maxZoom: 10 } } : { center: [0, 20], zoom: 1 }),
     });
     glMap.touchZoomRotate.disableRotation(); glMap.keyboard.disableRotation();
-    pinBox = document.createElement('div'); pinBox.className = 'pins enter'; glMap.getCanvasContainer().append(pinBox);
+    pinBox = document.createElement('div'); pinBox.className = 'pins'; glMap.getCanvasContainer().append(pinBox);
     glMap.on('move', placePins);
     glMap.on('resize', () => { placePins(); clearTimeout(mountMap.rt); mountMap.rt = setTimeout(syncList, 200); });
     glMap.on('movestart', (e) => { if (e.originalEvent) { S.dragging = true; S.area = true; mapBox.classList.add('moving'); } });
@@ -516,7 +516,6 @@ function mountMap() {
     // the credits start folded into their (i) button
     glMap.once('load', () => mapBox.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show'));
     drawPins(); syncList();
-    setTimeout(() => pinBox.classList.remove('enter'), 600);
   }).catch(() => {
     mountMap.busy = false;
     mapBox.innerHTML = `<div class="maperr"><p>${tx('The map didn’t load. Check your connection and try again.')}</p><button class="btn" data-mapretry>${tx('Try again')}</button></div>`;
@@ -536,24 +535,35 @@ function drawPins() {
   // pins still touching after grouping are nudged apart
   const laid = spread(groups.map((g, i) => ({ i, x: g.x, y: g.y, r: g.sel ? RS : g.m.length > 1 ? R + 4 : R })), 6);
   for (const p of laid) { const g = groups[p.i]; g.ll = glMap.unproject([g.x, g.y]); g.dx = p.bx - p.x; g.dy = p.by - p.y; }
-  pinBox.innerHTML = groups.map((g, i) => {
+  const html = groups.map((g, i) => {
     const o = g.m[0].o, many = g.m.length > 1, cur = !many && o.id === S.sel, r = cur ? RS : R, mv = myVote(o.id);
     const size = `width:${r * 2}px;height:${r * 2}px`;
-    if (many) return `<button class="pin cl" data-g="${i}" data-zoom="${i}" data-ids="${esc(g.m.map((p) => p.o.id).join(' '))}" aria-label="${isEs() ? `${g.m.length} lugares, acercar` : `${g.m.length} places, zoom in`}" style="${size}"><img src="${esc(thumb(o))}"${ph0(o)} alt="" loading="lazy"><span class="n">${g.m.length}</span></button>`;
-    return `<button class="pin" data-g="${i}" data-sel="${esc(o.id)}" data-ids="${esc(o.id)}" aria-current="${cur}" aria-label="${esc(o.name)}, ${esc(o.island)}${mv ? (mv === 'love' ? (isEs() ? ', te encanta' : ', you love it') : mv === 'yes' ? (isEs() ? ', te gusta' : ', you like it') : (isEs() ? ', no es para ti' : ', you said no')) : ''}" style="${size}"><img src="${esc(thumb(o))}"${ph0(o)} alt="" loading="lazy">${mv === 'love' ? `<span class="mine love">${icon('star', 10, 3)}</span>` : mv === 'yes' ? `<span class="mine">${icon('heart', 10, 3)}</span>` : ''}${DESK.matches ? `<span class="tip">${esc(o.name)}</span>` : ''}</button>`;
-  }).join('');
+    if (many) return `<button class="pin cl" data-zoom data-ids="${esc(g.m.map((p) => p.o.id).join(' '))}" aria-label="${isEs() ? `${g.m.length} lugares, acercar` : `${g.m.length} places, zoom in`}" style="${size}"><img src="${esc(thumb(o))}"${ph0(o)} alt="" loading="lazy"><span class="n">${g.m.length}</span></button>`;
+    return `<button class="pin" data-sel="${esc(o.id)}" data-ids="${esc(o.id)}" aria-current="${cur}" aria-label="${esc(o.name)}, ${esc(o.island)}${mv ? (mv === 'love' ? (isEs() ? ', te encanta' : ', you love it') : mv === 'yes' ? (isEs() ? ', te gusta' : ', you like it') : (isEs() ? ', no es para ti' : ', you said no')) : ''}" style="${size}"><img src="${esc(thumb(o))}"${ph0(o)} alt="" loading="lazy">${mv === 'love' ? `<span class="mine love">${icon('star', 10, 3)}</span>` : mv === 'yes' ? `<span class="mine">${icon('heart', 10, 3)}</span>` : ''}${DESK.matches ? `<span class="tip">${esc(o.name)}</span>` : ''}</button>`;
+  });
+  // keep the pins that didn't change, so only new ones fade in and gone ones fade out
+  const old = new Map([...pinBox.children].filter((n) => !n.classList.contains('out')).map((n) => [n.dataset.ids, n]));
+  const tpl = document.createElement('template');
+  html.forEach((h, i) => {
+    const prev = old.get(groups[i].m.map((p) => p.o.id).join(' '));
+    if (prev && prev.dataset.h === h) { old.delete(prev.dataset.ids); prev.dataset.g = i; return; }
+    tpl.innerHTML = h; const n = tpl.content.firstElementChild;
+    n.dataset.h = h; n.dataset.g = i;
+    if (prev) { old.delete(prev.dataset.ids); prev.replaceWith(n); } else { n.classList.add('in'); pinBox.append(n); }
+  });
+  for (const n of old.values()) { n.classList.remove('hot'); n.classList.add('out'); setTimeout(() => n.remove(), 180); }
   placePins();
   if (S.hot) hot(S.hot);
 }
 function placePins() {
   if (!glMap || !pinBox) return;
-  for (const n of pinBox.children) { const g = groups[+n.dataset.g], p = glMap.project(g.ll); n.style.translate = `${(p.x + g.dx).toFixed(1)}px ${(p.y + g.dy).toFixed(1)}px`; }
+  for (const n of pinBox.children) { if (n.classList.contains('out')) continue; const g = groups[+n.dataset.g], p = glMap.project(g.ll); n.style.translate = `${(p.x + g.dx).toFixed(1)}px ${(p.y + g.dy).toFixed(1)}px`; }
 }
 // a card under the pointer lifts its pin (or the group it's in)
 function hot(id) {
   S.hot = id;
   pinBox?.querySelectorAll('.pin.hot').forEach((n) => n.classList.remove('hot'));
-  if (id) [...(pinBox?.children || [])].find((n) => n.dataset.ids.split(' ').includes(id))?.classList.add('hot');
+  if (id) [...(pinBox?.children || [])].find((n) => !n.classList.contains('out') && n.dataset.ids.split(' ').includes(id))?.classList.add('hot');
 }
 function zoomToGroup(i) {
   const g = groups[i]; if (!g) return;
@@ -1008,7 +1018,7 @@ document.addEventListener('click', async (e) => {
   if (ds.unsel !== undefined) return closePane();
   if (ds.photo) return openPhotos(ds.oid, +ds.photo);
   if (ds.pick) { if (ds.pick === S.sel) return openDetail(ds.pick); scrollToCard(ds.pick); return; }
-  if (ds.zoom) { S.area = true; return zoomToGroup(+ds.zoom); }
+  if (ds.zoom !== undefined) { S.area = true; return zoomToGroup(+ds.g); }
   if (ds.sel) {
     if (DESK.matches) openPane(ds.sel);
     else { selectQuiet(ds.sel); scrollToCard(ds.sel); }
@@ -1032,7 +1042,16 @@ document.addEventListener('pointerover', (e) => {
   if (e.pointerType !== 'mouse' || S.mode !== 'map') return;
   const c = e.target.closest?.('#lp [data-card]'), id = c?.dataset.card || null;
   if (id !== S.hot) hot(id);
+  // and a pin under the pointer marks its card(s) in the list
+  const pin = e.target.closest?.('.pin:not(.out)'), ids = pin?.dataset.ids.split(' ') || [];
+  document.querySelectorAll('#lp .xc.hot').forEach((n) => ids.includes(n.dataset.card) || n.classList.remove('hot'));
+  for (const i of ids) document.querySelector(`#lp [data-card="${CSS.escape(i)}"]`)?.classList.add('hot');
 });
+// photos that aren't ready yet fade in when they arrive instead of popping in
+const fadeIns = (root) => root.querySelectorAll?.('img:not(.ld)').forEach((im) => { if (!im.complete) im.classList.add('ld'); });
+const loaded = (e) => e.target.classList?.remove('ld');
+document.addEventListener('load', loaded, true); document.addEventListener('error', loaded, true);
+new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) n.tagName === 'IMG' ? fadeIns(n.parentNode) : fadeIns(n); }).observe(document.body, { childList: true, subtree: true });
 addEventListener('keydown', (e) => {
   if (S.mode !== 'swipe' || document.querySelector('dialog[open]') || e.target.closest?.('input, textarea, select')) return;
   if (e.key === 'ArrowRight') decide('yes');
