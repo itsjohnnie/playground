@@ -212,7 +212,6 @@ const sendVote = (oid, v) => rpc('trip27_vote', { p_key: S.key, p_option: oid, p
 function readKey() {
   const m = location.hash.match(/[#&]k=([0-9a-f-]{36})/i);
   const stored = localStorage.getItem(KEY_STORE);
-  if (m) history.replaceState(null, '', location.pathname + location.search); // keep the key out of the address bar
   const link = m?.[1].toLowerCase() || null;
   return { key: link || stored, stored, unconfirmed: !!link && link !== stored };
 }
@@ -250,6 +249,27 @@ function confirmWho(stored) {
 
 function screen(title, body) { app.innerHTML = `<div class="note"><h1>${title}</h1><p>${body}</p></div>`; }
 
+// ── updates ──────────────────────────────────────────
+// A home-screen app stays open for days. Whenever it comes back to the front, check whether a
+// newer version is live (index.html names it in app.js?v=N) and reload into it at a calm moment.
+const APP_V = new URL(import.meta.url).searchParams.get('v');
+let lastCheck = 0;
+function watchForUpdates() {
+  const check = async () => {
+    if (!APP_V || document.visibilityState !== 'visible' || Date.now() - lastCheck < 60000) return;
+    lastCheck = Date.now();
+    try {
+      const html = await (await fetch(location.pathname, { cache: 'no-store' })).text();
+      const live = html.match(/app\.js\?v=([\w.-]+)/)?.[1];
+      if (live && live !== APP_V && !S.dragging && !S.busy && !document.querySelector('dialog[open]')) location.reload();
+    } catch { /* offline: try next time */ }
+  };
+  document.addEventListener('visibilitychange', check);
+  addEventListener('focus', check);
+  addEventListener('pageshow', check);
+}
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
 // opening another household's link in an open tab starts over, so the new link is checked too
 addEventListener('hashchange', () => { if (/[#&]k=[0-9a-f-]{36}/i.test(location.hash)) location.reload(); });
 async function boot() {
@@ -282,6 +302,9 @@ async function boot2() {
   await start();
 }
 async function start() {
+  // the household link stays in the address bar, so "Add to Home Screen" saves an app that opens as this household
+  if (!location.hash.includes(S.key)) history.replaceState(null, '', `${location.pathname}${location.search}#k=${S.key}`);
+  watchForUpdates();
   document.documentElement.lang = LANG; document.title = tx('Summer 2027'); $('#detail').setAttribute('aria-label', tx('Place'));
   S.board = shown(S.raw);
   if (!MODES.includes(S.mode)) S.mode = 'map';
@@ -863,6 +886,15 @@ function answersView(compact) {
 }
 
 // ── settings ─────────────────────────────────────────
+function homeCard() {
+  const es = isEs(), ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const steps = ios
+    ? (es ? ['Toca Compartir abajo en Safari', 'Elige “Agregar a inicio” (o “Añadir a pantalla de inicio”)', 'Toca Agregar'] : ['Tap Share at the bottom of Safari', 'Choose “Add to Home Screen”', 'Tap Add'])
+    : (es ? ['Abre el menú ⋮ del navegador', 'Elige “Agregar a la pantalla principal” o “Instalar”', 'Confirma'] : ['Open the browser menu ⋮', 'Choose “Add to Home screen” or “Install”', 'Confirm']);
+  return `<div class="card"><h2>${icon('share', 19)} ${es ? 'Tenlo en tu pantalla de inicio' : 'Put it on your home screen'}</h2>
+    <ol class="steps">${steps.map((t) => `<li>${t}</li>`).join('')}</ol>
+    <p class="hint">${es ? 'Se abre directo con tu familia y se actualiza solo. No hace falta volver a agregarlo.' : 'It opens straight to your household and updates itself. You never need to add it again.'}</p></div>`;
+}
 function settingsView() {
   const opt = (l, label, sub) => `<button class="lang" data-lang="${l}" aria-pressed="${LANG === l}"><span><b>${label}</b><small>${sub}</small></span>${LANG === l ? icon('check', 20, 2.4) : ''}</button>`;
   return `<section class="settings">
@@ -872,6 +904,7 @@ function settingsView() {
     <div class="card"><h2>${icon('star', 19)} ${tx('Favorite color')}</h2>
       <div class="favs" role="group" aria-label="${tx('Favorite color')}">${FAVS.map((c) => `<button class="fav" data-fav="${c}" aria-pressed="${FAV === c}"><i data-c="${c}">${icon('star', 18, 2)}</i><span>${FAV_NAMES[c][isEs() ? 1 : 0]}</span></button>`).join('')}</div>
       <p class="hint">${isEs() ? 'Es el color de la estrella de “Me encanta”. Solo cambia en este dispositivo.' : 'The color of the “Love it” star. This only changes this device.'}</p></div>
+    ${standalone() ? '' : homeCard()}
     <div class="card"><h2>${icon('users', 19)} ${pair(me())}</h2>
       <p class="hint">${isEs() ? 'Lo que respondas aquí cuenta para toda tu familia.' : 'What you answer here counts for your whole household.'}</p>
       ${isHost() ? `<button class="btn" data-invite>${icon('share', 17)} ${tx('Links for everyone')}</button>` : ''}</div>
