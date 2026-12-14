@@ -728,7 +728,7 @@ function openDetail(id, keep) {
   const y = keep ? d.scrollTop : 0, gx = keep ? d.querySelector('.gal')?.scrollLeft : 0;
   S.open = id;
   d.innerHTML = detail(o, true);
-  if (!d.open) d.showModal();
+  if (!d.open) { d.showModal(); d.focus({ preventScroll: true }); }
   d.scrollTop = y; const g = d.querySelector('.gal'); if (g && gx) g.scrollLeft = gx;
   fitAct(d);
 }
@@ -772,7 +772,7 @@ function paneDetail(o) {
 function openPhotos(id, at = 0) {
   const d = $('#photos'), o = byId(id); if (!o) return;
   d.innerHTML = `<button class="iconbtn close" data-close aria-label="${tx('Close')}">${icon('x', 20, 2)}</button>${gallery(o, 'lb', { sizes: '100vw', eager: true })}`;
-  d.showModal();
+  { d.showModal(); d.focus({ preventScroll: true }); }
   const g = d.querySelector('.gal'); g.scrollLeft = g.clientWidth * at;
   g.dispatchEvent(new Event('scroll'));
 }
@@ -959,7 +959,7 @@ function filtersSheet(keep) {
     ${host && hi ? `<h3 class="hosth">${tx('Price with flights')} ${onlyYou()}</h3>
       <div class="range"><input type="range" min="${lo}" max="${hi}" step="5" value="${f.max || hi}" data-max aria-label="${tx('Highest price')}"><output>${f.max && f.max < hi ? upTo(f.max) : tx('Any price')}</output></div>` : ''}
     <div class="fa"><button class="btn" data-clear ${activeCount() ? '' : 'disabled'}>${tx('Clear')}</button><button class="btn go" data-close>${n ? `${isEs() ? 'Ver' : 'Show'} ${n}` : tx('None match')}</button></div>`;
-  if (!d.open) d.showModal();
+  if (!d.open) { d.showModal(); d.focus({ preventScroll: true }); }
   d.scrollTop = y;
 }
 $('#filters').addEventListener('input', (e) => {
@@ -985,7 +985,7 @@ function invite() {
     try { await navigator.clipboard.writeText(url); b.innerHTML = icon('check', 19, 2.4); b.classList.add('copied'); setTimeout(() => { b.innerHTML = icon('copy', 19); b.classList.remove('copied'); }, 1600); }
     catch { prompt(tx('Copy this link'), url); }
   };
-  d.showModal();
+  { d.showModal(); d.focus({ preventScroll: true }); }
 }
 
 // ── events ───────────────────────────────────────────

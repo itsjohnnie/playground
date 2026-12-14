@@ -59,6 +59,7 @@ body {
 img { display: block; max-width: 100%; }
 button, select { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; -webkit-user-select: none; user-select: none; }
 button:focus-visible, a:focus-visible, select:focus-visible { outline: 2.5px solid var(--acc-ink); outline-offset: 2px; }
+dialog:focus { outline: none; }
 a { color: inherit; }
 h1, h2, h3 { text-wrap: balance; }
 p { text-wrap: pretty; }
