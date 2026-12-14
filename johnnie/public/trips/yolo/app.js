@@ -723,42 +723,38 @@ function openDetail(id, keep) {
   fitAct(d);
 }
 
-// desktop: one place in the left pane, laid out like a listing: photos on top, the story on the
-// left, and a card with who likes it and the answer buttons on the right
+// desktop: one place in the left pane, laid out like a listing: photos on top, then the story in
+// one readable column, with the answer buttons in a bar along the bottom of the pane
 function mosaic(o) {
   const ps = pics(o), n = Math.min(ps.length >= 5 ? 5 : ps.length >= 3 ? 3 : 1, ps.length);
   return `<div class="mosaic m${n}">${ps.slice(0, n).map((p, i) => `<button class="mo" data-photo="${i}" data-oid="${esc(o.id)}" aria-label="${tx('Open photo')} ${i + 1}"><img src="${esc(i ? p.m || p.src : p.src)}"${p.set ? ` srcset="${esc(p.set)}" sizes="${i ? '(min-width: 960px) 16vw, 50vw' : '(min-width: 960px) 34vw, 100vw'}"` : ''}${ph(p)} alt="${i ? '' : esc(o.caption || o.name)}" decoding="async"></button>`).join('')}
     ${ps.length > 1 ? `<button class="btn sm allph" data-photo="0" data-oid="${esc(o.id)}">${icon('grid', 16)} ${isEs() ? `Ver las ${ps.length} fotos` : `Show all ${ps.length} photos`}</button>` : ''}</div>`;
 }
 function paneDetail(o) {
-  const mv = myVote(o.id), p = o.price, lk = likers(o), ys = yesFrom(o);
+  const mv = myVote(o.id), p = o.price, ys = yesFrom(o);
   return `<article class="pane">
     <div class="pbar"><button class="btn sm" data-unsel>${icon('back', 17, 2)} ${tx('All places')}</button></div>
     <header class="phead"><h2>${esc(o.name)}</h2><p class="where">${icon('pin', 15, 2)} ${esc(where(o))}${o.kind ? ` <span class="kind">${esc(tx(KIND[o.kind] || ''))}</span>` : ''}${stayOf(o) === 'rental' ? ' <span class="kind">Airbnb</span>' : ''}</p></header>
     ${mosaic(o)}
-    <div class="pcols">
-      <div class="pmain">
-        <p class="line">${esc(o.line)}</p>
-        ${o.info?.about ? `<p class="about">${esc(o.info.about)}</p>` : ''}
-        ${quick(o)}
-        <h3>${icon('baby', 17)} ${tx('What it has')}</h3>${tagChips(o)}
-        ${o.catch ? `<h3>${icon('alert', 17)} ${tx('The catch')}</h3><p class="catch">${esc(o.catch)}</p>` : ''}
-        ${hasUnits(o) ? `<h3>${icon('bed', 17)} ${tx('Where everyone sleeps')}</h3>
-        <ul class="units">${hh().map((h) => `<li class="${h.id === me().id ? 'me' : ''}"><span class="av sm">${ini(h)}</span><b>${pair(h)}</b><span>${esc(o.units?.[h.id] || '')}</span></li>`).join('')}</ul>` : ''}
-        ${practical(o)}
-        ${safe(o.info?.site) ? '' : `<a class="ext" href="${lookUp(o)}" target="_blank" rel="noopener noreferrer">${icon('search', 17)} ${tx('Search the web')}</a>`}
+    <div class="pmain">
+      <p class="line">${esc(o.line)}</p>
+      ${o.info?.about ? `<p class="about">${esc(o.info.about)}</p>` : ''}
+      <div class="rows">
+        ${row('users', tx('Who likes it'), ys.length ? `<span class="faces">${ys.map((h) => `<span class="face ${vote(h.id, o.id)}" title="${pair(h)}">${ini(h)}</span>`).join('')}</span>` : tx('Nobody yet'))}
+        ${hasUnits(o) ? row('bed', tx('Your room'), esc(o.units?.[me().id] || '')) : ''}
+        ${p ? row('plane', `${tx('With flights')} ${icon('lock', 12, 2)}`, money(p.w, p.wEst)) + row('lock', tx('Without flights'), money(p.wo, p.woEst)) : ''}
       </div>
-      <aside class="pcard card">
-        <h3>${tx('What do you think?')}</h3>
-        <div class="act"><button class="no" data-vote="no" data-oid="${esc(o.id)}" aria-pressed="${mv === 'no'}">${icon('x', 20, 2)}<span class="long">${tx('Not for us')}</span><span class="short">No</span></button><button class="yes" data-vote="yes" data-oid="${esc(o.id)}" aria-pressed="${mv === 'yes'}">${icon('heart', 20, 2)}<span class="long">${tx('Like it')}</span><span class="short">${isEs() ? 'Sí' : 'Yes'}</span></button><button class="love" data-vote="love" data-oid="${esc(o.id)}" aria-pressed="${mv === 'love'}">${icon('star', 20, 2)}<span class="long">${tx('Love it')}</span><span class="short">${isEs() ? 'Recontra' : 'Super'}</span></button></div>
-        <div class="rows">
-          ${row('users', tx('Who likes it'), ys.length ? `<span class="faces">${ys.map((h) => `<span class="face ${vote(h.id, o.id)}" title="${pair(h)}">${ini(h)}</span>`).join('')}</span>` : tx('Nobody yet'))}
-          ${hasUnits(o) ? row('bed', tx('Your room'), esc(o.units?.[me().id] || '')) : ''}
-          ${p ? row('plane', `${tx('With flights')} ${icon('lock', 12, 2)}`, money(p.w, p.wEst)) + row('lock', tx('Without flights'), money(p.wo, p.woEst)) : ''}
-        </div>
-        ${lk.length ? `<p class="likers">${esc(lk.join(', '))}</p>` : ''}
-        ${p?.note ? `<p class="hostnote">${icon('lock', 13, 2)} ${esc(p.note)}</p>` : ''}
-      </aside>
+      ${p?.note ? `<p class="hostnote">${icon('lock', 13, 2)} ${esc(p.note)}</p>` : ''}
+      ${quick(o)}
+      <h3>${icon('baby', 17)} ${tx('What it has')}</h3>${tagChips(o)}
+      ${o.catch ? `<h3>${icon('alert', 17)} ${tx('The catch')}</h3><p class="catch">${esc(o.catch)}</p>` : ''}
+      ${hasUnits(o) ? `<h3>${icon('bed', 17)} ${tx('Where everyone sleeps')}</h3>
+      <ul class="units">${hh().map((h) => `<li class="${h.id === me().id ? 'me' : ''}"><span class="av sm">${ini(h)}</span><b>${pair(h)}</b><span>${esc(o.units?.[h.id] || '')}</span></li>`).join('')}</ul>` : ''}
+      ${practical(o)}
+      ${safe(o.info?.site) ? '' : `<a class="ext" href="${lookUp(o)}" target="_blank" rel="noopener noreferrer">${icon('search', 17)} ${tx('Search the web')}</a>`}
+    </div>
+    <div class="pact"><span class="pq">${tx('What do you think?')}</span>
+      <div class="act"><button class="no" data-vote="no" data-oid="${esc(o.id)}" aria-pressed="${mv === 'no'}">${icon('x', 20, 2)}<span class="long">${tx('Not for us')}</span><span class="short">No</span></button><button class="yes" data-vote="yes" data-oid="${esc(o.id)}" aria-pressed="${mv === 'yes'}">${icon('heart', 20, 2)}<span class="long">${tx('Like it')}</span><span class="short">${isEs() ? 'Sí' : 'Yes'}</span></button><button class="love" data-vote="love" data-oid="${esc(o.id)}" aria-pressed="${mv === 'love'}">${icon('star', 20, 2)}<span class="long">${tx('Love it')}</span><span class="short">${isEs() ? 'Recontra' : 'Super'}</span></button></div>
     </div>
   </article>`;
 }
