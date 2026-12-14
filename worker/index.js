@@ -228,7 +228,7 @@ export default {
       const pick = url.searchParams.get("i") || "";
       const known = /^[a-z]{2,12}$/.test(pick) && (await env.ASSETS.fetch(new Request(new URL(`/trips/yolo/icons/${pick}-192.png`, url.origin)))).ok;
       const icons = known
-        ? [192, 512].map((n) => ({ src: `/trips/yolo/icons/${pick}-${n}.png?v=2`, sizes: `${n}x${n}`, type: "image/png" }))
+        ? [192, 512].map((n) => ({ src: `/trips/yolo/icons/${pick}-${n}.png?v=3`, sizes: `${n}x${n}`, type: "image/png" }))
         : (base.icons || []).map((i) => ({ ...i, src: new URL(i.src, `${url.origin}/trips/yolo/`).pathname }));
       const body = { ...base, id: start, start_url: start, scope: "/trips/yolo/", icons };
       return new Response(JSON.stringify(body), { headers: {
