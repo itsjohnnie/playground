@@ -508,7 +508,9 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .tabs { gap: 4px; }
   .tab { flex: none; flex-direction: row; gap: 8px; padding: 9px 14px; border-radius: 999px; font-size: 15px; }
   .tab svg { padding: 0; width: 20px; height: 20px; background: none !important; }
-  .tab[aria-current="page"] { background: var(--fill); }
+  /* the pill behind the current view is its own layer, so it slides from one tab to the next */
+  .tab { isolation: isolate; }
+  .tabpill { position: absolute; inset: 0; z-index: -1; border-radius: 999px; background: var(--fill); view-transition-name: tabpill; }
   .badge { position: static; box-shadow: none; }
   .fbar { grid-area: fbar; position: static; padding: 14px 24px 12px 12px; }
   .mode-explore .fend .count, .mode-map .fend .count { display: none; }
@@ -522,7 +524,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .mode-map .main { position: relative; inset: auto; overflow: hidden; padding: 0; z-index: auto; }
   .mode-map .fbar { position: static; background: var(--bg); border-bottom: 1px solid var(--line); padding-bottom: 12px; }
   .mode-map .chip:not([aria-pressed="true"]) { box-shadow: inset 0 0 0 1px var(--line); }
-  .split { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 42%; }
+  .split { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .lp { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; container-type: inline-size; scrollbar-gutter: stable; }
   .mapcol { position: relative; overflow: hidden; border-left: 1px solid var(--line); }
   .mapctl { left: auto; right: 16px; bottom: 28px; top: auto; align-items: flex-end; }
@@ -540,10 +542,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .phead .kind { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--fill); color: var(--ink); }
   .mosaic { position: relative; display: grid; gap: 8px; margin: 18px 0 24px; height: clamp(260px, 31cqw, 420px); border-radius: 18px; overflow: hidden; clip-path: inset(0 round 18px); }
   .mosaic.m5 { grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 1fr 1fr; }
-  .mosaic.m3 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
-  .mosaic.m4 { grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 1fr 1fr; }
-  .mosaic.m4 .mo:first-child { grid-row: span 2; }
-  .mosaic.m4 .mo:nth-child(2) { grid-column: span 2; }
+  .mosaic.m3 { grid-template-columns: 1.9fr 1fr; grid-template-rows: 1fr 1fr; }
   .mosaic.m5 .mo:first-child, .mosaic.m3 .mo:first-child { grid-row: span 2; }
   .mo { position: relative; padding: 0; overflow: hidden; background: var(--skel); }
   .mo img { width: 100%; height: 100%; object-fit: cover; display: block; color: transparent; transition: filter .2s ease, opacity .3s ease; }
@@ -640,7 +639,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .act > .no { view-transition-name: act-no; } .act > .yes { view-transition-name: act-yes; } .act > .love { view-transition-name: act-love; }
 .act > .more { view-transition-name: act-more; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
-::view-transition-group(act), ::view-transition-group(act-no), ::view-transition-group(act-yes), ::view-transition-group(act-love), ::view-transition-group(act-more) {
+::view-transition-group(tabpill), ::view-transition-group(act), ::view-transition-group(act-no), ::view-transition-group(act-yes), ::view-transition-group(act-love), ::view-transition-group(act-more) {
   animation-duration: .52s; animation-timing-function: linear(0, .22 6%, .62 15%, .93 25%, 1.07 34%, 1.085 40%, 1.04 52%, 1.005 66%, .995 78%, 1); }
 ::view-transition-old(act), ::view-transition-new(act) { height: 100%; }
 ::view-transition-new(act-no):only-child, ::view-transition-new(act-yes):only-child, ::view-transition-new(act-love):only-child, ::view-transition-new(act-more):only-child { animation: bud-in .42s var(--ease) both; }
@@ -718,3 +717,6 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .list .two { display: inline-flex; gap: 18px; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .list .two span { display: grid; text-align: right; min-width: 92px; }
 .list .two small { font-size: 11.5px; font-weight: 500; color: var(--soft); }
+
+/* the page stays usable while something is morphing */
+::view-transition { pointer-events: none; }
