@@ -503,7 +503,7 @@ function render({ keepScroll } = {}) {
 function gallery(o, cls = '', { sizes = '100vw', eager = true } = {}) {
   const ps = pics(o);
   // only the first two photos are in the page; the rest are filled in when someone touches the gallery
-  const fig = (p, i) => `<img src="${esc(p.m || p.src)}"${p.set ? ` srcset="${esc(p.set)}" sizes="${sizes}"` : ''} alt="${i ? '' : esc(o.caption || o.name)}" loading="${i || !eager ? 'lazy' : 'eager'}" decoding="async">`;
+  const fig = (p, i) => `<img src="${esc(p.m || p.src)}"${p.set ? ` srcset="${esc(p.set)}" sizes="${sizes}"` : ''} alt="${i ? '' : esc(o.caption || o.name)}" loading="${cls === 'lb' ? 'eager' : i || !eager ? 'lazy' : 'eager'}" decoding="async">`;
   return `<div class="galw ${cls}" data-at="start" data-gid="${esc(o.id)}"><div class="gal">${ps.map((p, i) => i < 2 ? `<figure>${fig(p, i)}</figure>` : `<figure data-later="${esc(fig(p, i))}"></figure>`).join('')}</div>
     ${ps.length > 1 ? `<span class="gn" aria-hidden="true">1 / ${ps.length}</span><button class="ga prev" data-gal="-1" aria-label="${tx('Previous photo')}">${icon('back', 20, 2)}</button><button class="ga next" data-gal="1" aria-label="${tx('Next photo')}">${icon('chevron', 20, 2)}</button>` : ''}</div>`;
 }
@@ -1203,7 +1203,7 @@ function answersView(compact) {
     ${!compact && leadN ? `<button class="lead card" data-open="${esc(lead.id)}"><img src="${esc(thumb(lead))}" alt=""><span><span class="k">${tx('Most loved so far')}</span><b>${esc(lead.name)}</b><span class="n">${isEs() ? `A ${leadN} de ${hh().length} familias les gusta` : `${leadN} of ${hh().length} households like it`}${lovesFrom(lead).length ? ` · ${lovesFrom(lead).length} ${isEs() ? (lovesFrom(lead).length === 1 ? 'favorito' : 'favoritos') : (lovesFrom(lead).length === 1 ? 'favorite' : 'favorites')}` : ''}</span></span></button>` : ''}
     ${!compact ? `<div class="card people"><h2>${tx('Who has answered')}</h2><ul>${people}</ul></div>` : ''}
     <div class="card list"><div class="sh"><h2>${tx(rows.length ? 'Places with answers' : 'No answers yet')}</h2>${host ? onlyYou() : ''}</div>
-      ${rows.length ? `<ul>${rows.map((o) => `<li><button data-open="${esc(o.id)}" class="${compact && S.deckIds[S.deckAt] === o.id ? 'sel' : ''}"><img src="${esc(thumb(o))}" alt="" loading="lazy"><span class="nm"><b>${esc(o.name)}</b><span>${esc(o.island)}${host && o.price && compact ? ` · ${priceTag(o.price)}` : ''}</span></span>${!compact && host ? `<span class="two">${both(o)}</span>` : ''}<span class="faces">${hh().map((h) => face(h, o)).join('')}</span>${icon('chevron', 18)}</button></li>`).join('')}</ul>` : ''}
+      ${rows.length ? `<ul>${rows.map((o) => `<li><button data-open="${esc(o.id)}" class="${compact && S.deckIds[S.deckAt] === o.id ? 'sel' : ''}"><img src="${esc(thumb(o))}" alt="" loading="lazy"><span class="nm"><b>${esc(o.name)}</b><span>${esc(o.island)}${host && o.price ? `<span class="p1"> · ${priceTag(o.price)}</span>` : ''}</span></span>${!compact && host ? `<span class="two">${both(o)}</span>` : ''}<span class="faces">${hh().map((h) => face(h, o)).join('')}</span>${icon('chevron', 18)}</button></li>`).join('')}</ul>` : ''}
       ${rest ? `<p class="rest">${isEs() ? `${rest === 1 ? 'Queda 1 lugar' : `Quedan ${rest} lugares`} sin respuestas.` : `${rest} other place${rest === 1 ? '' : 's'} with no answers yet.`} <button class="link" data-mode="swipe">${tx('Go one by one')}</button></p>` : ''}
     </div>
     ${insights}
