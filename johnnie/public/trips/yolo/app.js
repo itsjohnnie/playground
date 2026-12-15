@@ -440,6 +440,13 @@ function gallery(o, cls = '', { sizes = '100vw', eager = true } = {}) {
   return `<div class="galw ${cls}" data-at="start" data-gid="${esc(o.id)}"><div class="gal">${ps.map((p, i) => i < 2 ? `<figure>${fig(p, i)}</figure>` : `<figure data-later="${esc(fig(p, i))}"></figure>`).join('')}</div>
     ${ps.length > 1 ? `<span class="gn" aria-hidden="true">1 / ${ps.length}</span><button class="ga prev" data-gal="-1" aria-label="${tx('Previous photo')}">${icon('back', 20, 2)}</button><button class="ga next" data-gal="1" aria-label="${tx('Next photo')}">${icon('chevron', 20, 2)}</button>` : ''}</div>`;
 }
+// quick presses add up: each one steps from the photo the slider is heading to, not from where the glide is now
+function galGo(g, d) {
+  const n = g.children.length, w = g.clientWidth; if (!w) return;
+  const from = g._to != null ? g._to : Math.round(g.scrollLeft / w), to = Math.max(0, Math.min(n - 1, from + d));
+  g._to = to; clearTimeout(g._tt); g._tt = setTimeout(() => { g._to = null; }, 700);
+  g.scrollTo({ left: w * to, behavior: REDUCED.matches ? 'auto' : 'smooth' });
+}
 const fillGal = (g) => g?.querySelectorAll('figure[data-later]').forEach((f) => { f.innerHTML = f.dataset.later; f.removeAttribute('data-later'); });
 document.addEventListener('pointerdown', (e) => fillGal(e.target.closest?.('.galw')), true);
 document.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') fillGal(e.target.closest?.('.galw')); }, true);
@@ -1102,7 +1109,7 @@ document.addEventListener('click', async (e) => {
   if (ds.where) return setFilter((f) => { f.where = toggle(f.where, ds.where); });
   if (ds.tag) return setFilter((f) => { f.tags = toggle(f.tags, ds.tag); });
   if (ds.show) return setFilter((f) => { f.show = f.show === ds.show ? 'all' : ds.show; });
-  if (ds.gal) { const g = t.parentElement.querySelector('.gal'); g.scrollBy({ left: g.clientWidth * +ds.gal, behavior: REDUCED.matches ? 'auto' : 'smooth' }); return; }
+  if (ds.gal) { galGo(t.parentElement.querySelector('.gal'), +ds.gal); return; }
   if (ds.world !== undefined) { if (S.pane) closePane(); return fitAll(); }
   if (ds.zin !== undefined) { S.area = true; return glMap?.zoomIn(); }
   if (ds.zout !== undefined) { S.area = true; return glMap?.zoomOut(); }
@@ -1185,7 +1192,7 @@ function galStep(d) {
   const dlg = [...document.querySelectorAll('dialog[open]')].pop();
   const w = dlg ? dlg.querySelector('.galw') : [...document.querySelectorAll('.galw:hover')].pop() || (S.mode !== 'swipe' && document.querySelector('.galw.hero'));
   const g = w?.querySelector('.gal'); if (!g || g.children.length < 2) return !!dlg;
-  fillGal(w); g.scrollBy({ left: g.clientWidth * d, behavior: REDUCED.matches ? 'auto' : 'smooth' });
+  fillGal(w); galGo(g, d);
   return true;
 }
 addEventListener('keydown', (e) => {
