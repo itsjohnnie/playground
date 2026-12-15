@@ -751,10 +751,13 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 
 .list .p1 { white-space: nowrap; }
 /* how to get there: one boarding pass per household */
-.wseg { display: flex; margin-bottom: 12px; }
-.wseg button { flex: 1 1 auto; justify-content: center; min-width: 0; padding: 7px 8px; }
-@media (max-width: 420px) { .wseg button { font-size: 12.5px; padding: 7px 6px; } }
+.wseg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; padding: 4px; border-radius: 18px; margin-bottom: 12px; }
+.wseg button { display: grid; justify-items: center; gap: 1px; padding: 8px 4px 7px; border-radius: 14px; min-width: 0; }
+.wseg button b { font-size: 15px; font-weight: 700; letter-spacing: 0; }
+.wseg button span { font-size: 12px; font-weight: 500; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .wseg button[aria-pressed="true"] { color: var(--ink); }
+@media (max-width: 480px) { .wseg button { padding: 8px 2px 7px; } .wseg button span { font-size: 11px; letter-spacing: -0.01em; } }
+.wseg button[aria-pressed="true"] span { color: var(--soft); }
 .bp { --cut: 104px; border-radius: 20px; background: var(--fill); -webkit-mask: radial-gradient(circle 9px at 0 var(--cut), #0000 97%, #000) intersect, radial-gradient(circle 9px at 100% var(--cut), #0000 97%, #000); mask: radial-gradient(circle 9px at 0 var(--cut), #0000 97%, #000) intersect, radial-gradient(circle 9px at 100% var(--cut), #0000 97%, #000); }
 .bp.flat { -webkit-mask: none; mask: none; }
 .bptop { height: var(--cut); display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; padding: 0 22px; border-bottom: 1.5px dashed color-mix(in oklch, var(--ink) 18%, transparent); }
