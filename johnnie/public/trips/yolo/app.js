@@ -1279,7 +1279,14 @@ function applyIcon() {
   document.querySelector('link[rel="icon"]')?.setAttribute('href', `icons/${k}-192.png?v=15`);
   if (S.key) document.querySelector('link[rel="manifest"]')?.setAttribute('href', `app.webmanifest?k=${S.key}&i=${k}`);
 }
+// every colour of every icon is fetched once Settings is first shown, so changing the app colour swaps them without a blink
+let iconsWarm = false;
+function warmIcons() {
+  if (iconsWarm) return; iconsWarm = true;
+  for (const [k] of APP_ICONS) for (const c of ['t', 'r', 'g', 'p']) { const im = new Image(); im.decoding = 'async'; im.src = `icons/${k}${c}-180.png?v=15`; im.decode?.().catch(() => {}); (warmIcons.keep ||= []).push(im); }
+}
 function iconCard() {
+  warmIcons();
   const es = isEs(), cur = appIcon();
   return `<div class="card"><h2>${icon('grid', 19)} ${es ? 'Ícono de la app' : 'App icon'}</h2>
     <div class="aicons" role="group" aria-label="${es ? 'Ícono de la app' : 'App icon'}">${APP_ICONS.map(([k, en, sp]) => `<button class="aicon" data-appicon="${k}" aria-pressed="${cur === k}"><img src="icons/${iconFile(k)}-180.png?v=15" alt="" width="60" height="60" loading="lazy"><span>${es ? sp : en}</span></button>`).join('')}</div>
