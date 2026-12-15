@@ -958,7 +958,7 @@ function xcard(o, eager, sizes) {
   return `<article class="xc${shut ? ' shut' : ''}" data-card="${esc(o.id)}">
     ${shut ? `<div class="galw"><img src="${esc(p0.m || p0.src)}" alt="${esc(o.caption || o.name)}" loading="lazy" decoding="async"></div>` : gallery(o, '', { sizes, eager })}
     <button class="like${likes(mv) ? ' on' : ''}${mv === 'love' ? ' love' : ''}" data-like="${esc(o.id)}" aria-pressed="${likes(mv)}" aria-label="${tx(mv === 'love' ? 'You love this. Tap to undo' : mv === 'yes' ? 'You like this. Tap to undo' : 'Like it')}">${icon(mv === 'love' ? 'star' : 'heart', 20, 2.2)}</button>
-    <button class="xi" data-open="${esc(o.id)}"><span class="where">${esc(where(o))}</span><b>${esc(o.name)}</b>
+    <button class="xi" ${shut ? 'disabled' : `data-open="${esc(o.id)}"`}><span class="where">${esc(where(o))}</span><b>${esc(o.name)}</b>
       <span class="tags">${[KIND[o.kind], stayOf(o) === 'rental' ? 'Airbnb' : '', ...(o.tags || []).filter((t) => QUICK.includes(t)).map((t) => TAG[t])].filter(Boolean).map(tx).join(' · ')}</span>
       <span class="meta">${ys.length ? `<span class="faces">${ys.map((h) => `<span class="face ${vote(h.id, o.id)}" title="${pair(h)}">${ini(h)}</span>`).join('')}</span>` : ''}${mv === 'no' ? `<span class="pass">${tx('You passed')}</span>` : ''}${host && o.price ? `<span class="pr${o.price.closed ? ' off' : ''}">${icon('lock', 12, 2)} ${priceTag(o.price)}</span>` : ''}</span></button>
   </article>`;
@@ -1215,7 +1215,7 @@ document.addEventListener('click', async (e) => {
   if (dlg && e.target === dlg) return dlg.close(); // tap on the backdrop
   const t = e.target.closest('button, [data-sel], [data-open]');
   // a card's photo opens the place, like its title does
-  const pic = !t && !S.dragging && e.target.closest('.xc .galw')?.closest('[data-card]');
+  const pic = !t && !S.dragging && e.target.closest('.xc:not(.shut) .galw')?.closest('[data-card]');
   if (pic) return S.mode === 'map' && DESK.matches ? openPane(pic.dataset.card) : openDetail(pic.dataset.card);
   if (!t || S.dragging || t.disabled) return;
   const ds = t.dataset;
