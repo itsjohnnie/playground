@@ -169,10 +169,32 @@ function quick(o) {
   if (i.email) out.push(a(`mailto:${i.email}`, 'mail', tx('Email'), false));
   return `<div class="qas">${out.join('')}</div>`;
 }
+// how each household flies there, as a boarding pass: the way in comes with the place (info.way)
+const wayMins = (m) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`);
+const WAY_ICON = { car: 'car', boat: 'ship', ferry: 'ship', train: 'route' };
+function wayThere(o, who = me().id) {
+  const w = o.info?.way, es = isEs();
+  if (!w?.routes) return '';
+  const h = hh().find((x) => x.id === who) || me(), r = w.routes[h.id] || {}, legs = r.legs || [];
+  const tr = w.transfer && (es ? w.transfer.es || w.transfer.en : w.transfer.en), note = es ? r.note_es || r.note_en : r.note_en;
+  const stops = legs.slice(0, -1).map((l) => l.to);
+  const from = legs[0]?.from, to = legs.length ? legs[legs.length - 1].to : w.arrive?.code;
+  const top = legs.length ? `<div class="bptop">
+      <div class="bpe"><b>${esc(from)}</b><span>${esc(h.home || '')}</span></div>
+      <div class="bpmid"><span class="bpt">${r.total_mins ? wayMins(r.total_mins) : ''}</span><i>${icon('plane', 16, 2)}</i><span class="bps">${stops.length ? `${stops.length} ${es ? (stops.length === 1 ? 'escala' : 'escalas') : (stops.length === 1 ? 'stop' : 'stops')} · ${stops.map(esc).join(', ')}` : (es ? 'Directo' : 'Nonstop')}</span></div>
+      <div class="bpe r"><b>${esc(to)}</b><span>${esc((to === w.arrive?.code && w.arrive?.city) || '')}</span></div>
+    </div>` : '';
+  const rows = legs.map((l) => `<li><span class="al">${esc(l.al || '')}<img src="${STORE}airlines/${encodeURIComponent(l.al || '')}.png" alt="" loading="lazy"></span><span class="lg"><b>${esc(l.airline || l.al || '')}</b><small>${esc(l.from)} ${es ? 'a' : 'to'} ${esc(l.to)}</small></span><span class="d">${l.mins ? wayMins(l.mins) : ''}</span></li>`).join('')
+    + (tr ? `<li class="tr"><span class="al">${icon(WAY_ICON[w.transfer.mode] || 'plane', 19)}</span><span class="lg"><b>${esc(tr[0].toUpperCase() + tr.slice(1))}</b><small>${esc(o.name)}</small></span></li>` : '');
+  return `<section class="way" data-wayof="${esc(o.id)}"><h3>${icon('plane', 17)} ${es ? 'Cómo llego' : 'How to get there'}</h3>
+    <div class="wseg seg" role="group" aria-label="${es ? 'Desde dónde' : 'From where'}">${[...hh()].sort((x, y) => (y.id === me().id) - (x.id === me().id)).map((x) => `<button data-way="${esc(x.id)}" aria-pressed="${x.id === h.id}">${esc(x.home || x.a)}</button>`).join('')}</div>
+    <div class="bp${legs.length ? '' : ' flat'}">${top}<ol class="bplegs">${rows}</ol>${note ? `<p class="bpnote">${esc(note)}</p>` : ''}</div>
+    <p class="fine">${es ? `La ruta habitual hoy para ${pair(h)}. Los horarios de 2027 todavía no se publican.` : `The usual route today for ${pair(h)}. Schedules for 2027 aren’t out yet.`}</p></section>`;
+}
 function practical(o) {
   const i = o.info || {}, links = (i.links || []).filter((l) => safe(l.url) && l.label).slice(0, 5);
   const facts = [
-    i.airport && `<li>${icon('plane', 17)}<span><b>${tx('Getting there')}</b>${esc(i.airport)}</span></li>`,
+    i.airport && !i.way?.routes && `<li>${icon('plane', 17)}<span><b>${tx('Getting there')}</b>${esc(i.airport)}</span></li>`,
     i.season && `<li>${icon('sun', 17)}<span><b>${tx('Late June')}</b>${esc(i.season)}</span></li>`,
     i.phone && `<li>${icon('phone', 17)}<span><b>${tx('Phone')}</b><a href="tel:${esc(i.phone.replace(/[^+\d]/g, ''))}">${esc(i.phone)}</a></span></li>`,
     i.address && `<li>${icon('pin', 17)}<span><b>${tx('Address')}</b><a href="${esc(mapsUrl(o))}" target="_blank" rel="noopener noreferrer">${esc(i.address)}</a></span></li>`,
@@ -970,6 +992,7 @@ function detail(o, inDialog = false) {
       ${prosCons(o)}
       ${hasUnits(o) ? `<h3>${icon('bed', 17)} ${tx('Where everyone sleeps')}</h3>
       <ul class="units">${hh().map((h) => `<li class="${h.id === me().id ? 'me' : ''}"><span class="av sm">${ini(h)}</span><b>${pair(h)}</b><span>${esc(o.units?.[h.id] || '')}</span></li>`).join('')}</ul>` : ''}
+      ${wayThere(o)}
       ${practical(o)}
       ${safe(o.info?.site) ? '' : `<a class="ext" href="${lookUp(o)}" target="_blank" rel="noopener noreferrer">${icon('search', 17)} ${tx('Search the web')}</a>`}
     </div>
@@ -1026,6 +1049,7 @@ function paneDetail(o) {
       ${prosCons(o)}
       ${hasUnits(o) ? `<h3>${icon('bed', 17)} ${tx('Where everyone sleeps')}</h3>
       <ul class="units">${hh().map((h) => `<li class="${h.id === me().id ? 'me' : ''}"><span class="av sm">${ini(h)}</span><b>${pair(h)}</b><span>${esc(o.units?.[h.id] || '')}</span></li>`).join('')}</ul>` : ''}
+      ${wayThere(o)}
       ${practical(o)}
       ${safe(o.info?.site) ? '' : `<a class="ext" href="${lookUp(o)}" target="_blank" rel="noopener noreferrer">${icon('search', 17)} ${tx('Search the web')}</a>`}
     </div>
@@ -1354,6 +1378,7 @@ document.addEventListener('click', async (e) => {
   if (pic) return S.mode === 'map' && DESK.matches ? openPane(pic.dataset.card) : openDetail(pic.dataset.card);
   if (!t || S.dragging || t.disabled) return;
   const ds = t.dataset;
+  if (ds.way) { const w = t.closest('.way'), o = byId(w.dataset.wayof); if (o) w.outerHTML = wayThere(localize(o), ds.way); return; }
   if (ds.close !== undefined || ds.closeDetail !== undefined) return t.closest('dialog')?.close();
   if (ds.mode) { $('#filters').close(); $('#detail').close(); return go(ds.mode); }
   if (ds.invite !== undefined) return invite();
