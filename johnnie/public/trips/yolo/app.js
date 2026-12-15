@@ -786,7 +786,9 @@ function prosCons(o) {
 }
 const tagChips = (o) => {
   const tags = (o.tags || []).filter((t) => TAG[t]).map((t) => `<span>${tx(TAG[t])}</span>`);
-  const on = Object.entries(o.onsite || {}).filter(([k]) => !(k === 'nanny' && o.tags?.includes('nanny'))).map(([k, v]) => `<span class="${v === 'no' ? 'no' : ''}">${esc(tx(ON[k] || k))}${v === 'ask' ? (isEs() ? ' bajo petición' : ' on request') : ''}</span>`);
+  // what a place doesn't have goes last, dimmed and unfilled
+  const ons = Object.entries(o.onsite || {}).filter(([k]) => !(k === 'nanny' && o.tags?.includes('nanny'))).sort((a, b) => (a[1] === 'no') - (b[1] === 'no'));
+  const on = ons.map(([k, v]) => `<span${v === 'no' ? ` class="no" title="${isEs() ? 'No tiene' : 'Not available'}"` : ''}>${esc(tx(ON[k] || k))}${v === 'ask' ? (isEs() ? ' bajo petición' : ' on request') : ''}${v === 'no' ? `<i class="vh">, ${isEs() ? 'no tiene' : 'not available'}</i>` : ''}</span>`);
   return `<div class="chips">${[...tags, ...on].join('')}</div>`;
 };
 const likers = (o) => yesFrom(o).filter((h) => h.id !== me().id).map((h) => esc(h.a) + (vote(h.id, o.id) === 'love' ? ` (${tx('Favorite').toLowerCase()})` : ''));
