@@ -1202,6 +1202,7 @@ function galStep(d) {
 addEventListener('keydown', (e) => {
   if (e.target.closest?.('input, textarea, select') || e.metaKey || e.ctrlKey || e.altKey) return;
   if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && galStep(e.key === 'ArrowLeft' ? -1 : 1)) { e.preventDefault(); return; }
+  if (e.key === 'Escape' && !document.querySelector('dialog[open]') && (S.pane || S.sel)) { e.preventDefault(); closePane(); return; }
   if (S.mode !== 'swipe' || document.querySelector('dialog[open]')) return;
   if (e.key === 'ArrowRight') decide('yes');
   if (e.key === 'ArrowLeft') decide('no');
