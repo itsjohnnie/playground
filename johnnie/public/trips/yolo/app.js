@@ -422,7 +422,7 @@ async function start() {
   if (!MODES.includes(S.mode)) S.mode = 'map';
   S.sel = visible()[0]?.id || opts()[0]?.id;
   resetDeck();
-  render();
+  render(); arrive();
   if (linked && byId(linked)) openPlace(linked);
   setInterval(refresh, 30000);
   addEventListener('focus', refresh);
@@ -1359,6 +1359,19 @@ function spark(b, v) {
   s.innerHTML = Array.from({ length: 8 }, (_, i) => `<i style="--a:${i * 45 + 22}deg"></i>`).join('');
   b.append(s); setTimeout(() => s.remove(), 700);
 }
+// Arriving on a view: its cards and rows fade up one after another. Barely there, and only for what is on screen;
+// everything is already in place underneath, so nothing waits on it and a hidden tab just skips it.
+function arrive() {
+  if (REDUCED.matches || document.hidden) return;
+  const vh = innerHeight, seen = [];
+  for (const el of document.querySelectorAll('.xc, .answers .card, .answers .list li, .settings .card')) {
+    const r = el.getBoundingClientRect();
+    if (r.bottom > 0 && r.top < vh && r.width) seen.push([el, r]);
+    if (seen.length >= 24) break;
+  }
+  seen.sort((x, y) => (x[1].top - y[1].top) || (x[1].left - y[1].left));
+  seen.forEach(([el], i) => el.animate([{ opacity: 0, transform: 'translateY(7px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: Math.min(i, 14) * 26, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' }));
+}
 const go = (mode) => { document.getElementById('toast').hidden = true; S.mode = mode; localStorage.setItem(MODE_STORE, mode); if (mode === 'swipe') resetDeck();
   // The pill behind the current tab slides over from the old tab. It is animated by hand (not as a page
   // transition) so nothing on the page is ever held up while it moves, and a second click mid-slide just redirects it.
@@ -1366,6 +1379,7 @@ const go = (mode) => { document.getElementById('toast').hidden = true; S.mode = 
   render(); scrollTo(0, 0);
   const pill = document.querySelector('.tabpill'), to = pill?.getBoundingClientRect();
   if (from?.width && to?.width && !REDUCED.matches) pill.animate([{ transform: `translateX(${from.left - to.left}px) scaleX(${from.width / to.width})` }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(0.3, 1.25, 0.5, 1)' });
+  arrive();
 };
 document.addEventListener('click', async (e) => {
   if (e.target.closest('#invite')) return;
