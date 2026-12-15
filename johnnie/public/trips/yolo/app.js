@@ -54,7 +54,7 @@ const ES = {
   'Previous photo': 'Foto anterior', 'Next photo': 'Foto siguiente', 'Zoom in': 'Acercar', 'Zoom out': 'Alejar', 'Show all': 'Ver todo',
   'You love it': 'Te encanta', 'Love it': 'Me encanta', Close: 'Cerrar', 'Your room': 'Tu habitación', 'Who likes it': 'A quién le gusta', 'Nobody yet': 'A nadie todavía',
   'With flights': 'Con vuelos', 'Without flights': 'Sin vuelos', 'What it has': 'Qué tiene', 'The catch': 'Inconvenientes', 'Pros and cons': 'Pros y contras', 'Why it works': 'A favor', 'Watch out': 'En contra', 'Where everyone sleeps': 'Dónde duerme cada uno',
-  'Search the web': 'Buscar en internet', 'Not for us': 'No, gracias', 'Change your answer': 'Cambiar tu respuesta', Sort: 'Ordenar', 'You love this. Tap to undo': 'Te encanta. Toca para deshacer', 'You passed': 'Lo descartaste',
+  'Search the web': 'Buscar en internet', 'Not for us': 'No, gracias', 'Closed then': 'Cerrado en esas fechas', 'Ask for a quote': 'Pedir cotización', 'with flights': 'con vuelos', 'without flights': 'sin vuelos', 'Price and availability': 'Precio y disponibilidad', Source: 'Fuente', solid: 'firme', fair: 'razonable', rough: 'aproximado', Dates: 'Fechas', 'For all eleven, ten nights. Flights are an estimate.': 'Para los once, diez noches. Los vuelos son una estimación.', 'Change your answer': 'Cambiar tu respuesta', Sort: 'Ordenar', 'You love this. Tap to undo': 'Te encanta. Toca para deshacer', 'You passed': 'Lo descartaste',
   Has: 'Tiene', Yes: 'Sí', Pass: 'Paso', 'Go again': 'Empezar de nuevo', 'Back to the last one': 'Volver al anterior', 'More about this place': 'Más sobre este lugar',
   'Most loved so far': 'El más votado por ahora', 'Who has answered': 'Quién ha respondido', 'Places with answers': 'Lugares con respuestas', 'No answers yet': 'Aún no hay respuestas', 'Go one by one': 'Verlos uno a uno',
   'Type of stay': 'Tipo de alojamiento', 'The map didn’t load. Check your connection and try again.': 'El mapa no cargó. Revisa tu conexión y vuelve a intentarlo.', 'Try again': 'Reintentar', 'Nothing in this part of the map': 'No hay nada en esta parte del mapa', 'Zoom out or move the map.': 'Aleja el mapa o muévelo.', 'All places': 'Todos los lugares', 'Open photo': 'Abrir foto', 'What do you think?': '¿Qué te parece?', 'Kind of place': 'Tipo de lugar', Where: 'Dónde', 'Must have': 'Tiene que tener', Show: 'Mostrar', 'Price with flights': 'Precio con vuelos', 'Highest price': 'Precio máximo', 'Any price': 'Cualquier precio', 'None match': 'Ninguno coincide',
@@ -72,7 +72,7 @@ function localize(o) {
     ...o, bay: pick('bay'), island: pick('island'), country: pick('country'), line: pick('line'), catch: pick('catch'), caption: pick('caption'),
     info: { ...i, pros: ei.pros || i.pros, cons: ei.cons || i.cons, about: ei.about || i.about, season: ei.season || i.season, airport: ei.airport || i.airport, links: (i.links || []).map((l, n) => ({ ...l, label: ei.links?.[n] || l.label })) },
     units: o.unitsEs && Object.keys(o.unitsEs).length ? o.unitsEs : o.units,
-    price: o.price && { ...o.price, note: o.price.noteEs || o.price.note },
+    price: o.price && seasonal({ ...o.price, note: o.price.noteEs || o.price.note }),
   };
 }
 const shown = (raw) => ({ ...raw, options: raw.options.map(localize) });
@@ -108,6 +108,32 @@ const pic = (p) => (p.s ? { src: `${STORE}${p.s}.webp`, m: `${STORE}${p.s}-m.web
   : p.f ? { src: cms(p.f, 1280), m: cms(p.f, 960), th: cms(p.f, 330), set: `${cms(p.f, 330)} 330w, ${cms(p.f, 500)} 500w, ${cms(p.f, 960)} 960w, ${cms(p.f, 1280)} 1280w`, by: p.by, c: p.c } : p);
 const pics = (o) => (o.photos?.length ? o.photos.map(pic) : [{ src: `photos/${o.id}.jpg`, th: `thumbs/${o.id}.jpg` }]);
 const thumb = (o) => pics(o)[0].th || pics(o)[0].src;
+// Host only: the trip may be in June/July 2027 or over New Year 2027/28. The season picked in the
+// filter bar decides which checked price stands in for a place's price everywhere (cards, sort, max).
+const SEASON_STORE = 'trip27.season', SEASONS = [['summer', 'Jun–Jul 2027', 'Jun–Jul 2027'], ['winter', 'Dec–Jan 2027/28', 'Dic–Ene 2027/28']];
+const season = () => (localStorage.getItem(SEASON_STORE) === 'winter' ? 'winter' : 'summer');
+const seasonName = (k) => SEASONS.find((x) => x[0] === k)[isEs() ? 2 : 1];
+function seasonal(p) {
+  const d = p.seasons?.[season()]; if (!d) return p;
+  if (d.open === false) return { ...p, closed: true, w: null, wo: null };
+  return d.wo ? { ...p, w: d.w, wo: d.wo, wEst: true, woEst: d.conf !== 'high' } : { ...p, unknown: true, w: null, wo: null };
+}
+const priceTag = (p) => (p.closed ? tx('Closed then') : p.unknown ? tx('Ask for a quote') : money(p.w, p.wEst));
+// both seasons side by side, with what each number rests on
+function seasonsBlock(p) {
+  if (!p?.seasons) return '';
+  const cell = (k) => {
+    const d = p.seasons[k]; if (!d) return '';
+    const src = (d.src || []).map(safe).filter(Boolean).slice(0, 3);
+    return `<div class="sea${k === season() ? ' on' : ''}"><h4>${seasonName(k)}</h4>
+      ${d.open === false ? `<p class="big">${tx('Closed then')}</p>` : d.wo ? `<p class="big">${money(d.w, true)}<small>${tx('with flights')}</small></p><p class="sub">${money(d.wo, d.conf !== 'high')} ${tx('without flights')}</p>` : `<p class="big">${tx('Ask for a quote')}</p>`}
+      ${(isEs() ? d.availEs || d.avail : d.avail) ? `<p class="av2">${esc(isEs() ? d.availEs || d.avail : d.avail)}</p>` : ''}
+      ${d.nightly ? `<p class="fine">${esc(d.nightly)}</p>` : ''}
+      ${d.basis ? `<p class="fine">${esc(d.basis)}${d.conf ? ` (${tx({ high: 'solid', medium: 'fair', low: 'rough' }[d.conf] || 'rough')})` : ''}</p>` : ''}
+      ${src.length ? `<p class="fine">${src.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${tx('Source')} ${i + 1}</a>`).join(' · ')}</p>` : ''}</div>`;
+  };
+  return `<h3>${icon('lock', 17)} ${tx('Price and availability')}</h3>${p.seasons.units ? `<p class="fine">${esc(p.seasons.units)}${p.seasons.board ? ` · ${esc(p.seasons.board)}` : ''}</p>` : ''}<div class="seas">${cell('summer')}${cell('winter')}</div><p class="fine">${tx('For all eleven, ten nights. Flights are an estimate.')}</p>`;
+}
 const money = (r, est) => (r ? `${est ? '~' : ''}$${r[0]}${r[1] ? '–' + r[1] : ''}k` : '');
 const top = (r) => (r ? r[r.length - 1] : 0);
 const onlyYou = () => `<span class="only">${icon('lock', 13, 2)} ${tx('Only you see this')}</span>`;
@@ -163,7 +189,7 @@ function matches(o, f = S.f) {
   if (f.show === 'todo' && myVote(o.id)) return false;
   if (f.show === 'ours' && !likes(myVote(o.id))) return false;
   if (f.show === 'loved' && !yesFrom(o).length) return false;
-  if (isHost() && f.max && o.price && top(o.price.w) > f.max) return false;
+  if (isHost() && f.max && o.price && (!o.price.w || top(o.price.w) > f.max)) return false;
   return true;
 }
 function sorted(list) {
@@ -384,6 +410,7 @@ function fbar() {
   const n = activeCount(), vis = visible().length;
   const chip = (on, attr, label) => `<button class="chip" ${attr} aria-pressed="${on}">${label}</button>`;
   return `<div class="fbar"><div class="fscroll">
+      ${isHost() && opts().some((o) => o.price?.seasons) ? `<span class="seg" role="group" aria-label="${tx('Dates')}">${SEASONS.map(([k]) => `<button data-season="${k}" aria-pressed="${season() === k}">${icon('lock', 12, 2)} ${seasonName(k)}</button>`).join('')}</span>` : ''}
       <button class="chip fbtn" data-filters aria-label="${isEs() ? `Todos los filtros${n ? `, ${n} activos` : ''}` : `All filters${n ? `, ${n} on` : ''}`}">${icon('filters', 17)}<span>${tx('Filters')}</span>${n ? `<i>${n}</i>` : ''}</button>
       ${STAYS.map(([k, l]) => chip(S.f.stay === k, `data-stay="${k}"`, tx(l))).join('')}
       <span class="sep" aria-hidden="true"></span>
@@ -798,6 +825,8 @@ function closePane() {
 
 // ── one place in full ────────────────────────────────
 // what's good and what to watch, side by side; places without a list keep their one-line catch
+// the answer bar morphs between its two shapes instead of swapping (where the browser can)
+const fluid = (fn) => { if (!document.startViewTransition || REDUCED.matches) return fn(); const t = document.startViewTransition(fn); t.ready.catch(() => {}); t.finished.catch(() => {}); return t.updateCallbackDone.catch(() => {}); };
 // once you've answered, the bar shrinks to your answer and a ⋯ that opens all three again
 const ACT = { no: ['x', 'Not for us', 'No'], yes: ['heart', 'Like it', null], love: ['star', 'Love it', null] };
 function acts(o, mv) {
@@ -838,9 +867,10 @@ function detail(o, inDialog = false) {
       <div class="rows">
         ${hasUnits(o) ? row('bed', tx('Your room'), esc(o.units?.[me().id] || '')) : ''}
         ${row('users', tx('Who likes it'), lk.length ? lk.join(', ') : tx('Nobody yet'))}
-        ${p ? row('plane', `${tx('With flights')} ${icon('lock', 12, 2)}`, money(p.w, p.wEst)) + row('lock', tx('Without flights'), money(p.wo, p.woEst)) : ''}
+        ${p && !p.seasons ? row('plane', `${tx('With flights')} ${icon('lock', 12, 2)}`, money(p.w, p.wEst)) + row('lock', tx('Without flights'), money(p.wo, p.woEst)) : ''}
       </div>
-      ${p?.note ? `<p class="hostnote">${icon('lock', 13, 2)} ${esc(p.note)}</p>` : ''}
+      ${seasonsBlock(p)}
+      ${p?.note && !p.seasons ? `<p class="hostnote">${icon('lock', 13, 2)} ${esc(p.note)}</p>` : ''}
       <h3>${icon('baby', 17)} ${tx('What it has')}</h3>${tagChips(o)}
       ${prosCons(o)}
       ${hasUnits(o) ? `<h3>${icon('bed', 17)} ${tx('Where everyone sleeps')}</h3>
@@ -891,9 +921,10 @@ function paneDetail(o) {
       <div class="rows">
         ${row('users', tx('Who likes it'), ys.length ? `<span class="faces">${ys.map((h) => `<span class="face ${vote(h.id, o.id)}" title="${pair(h)}">${ini(h)}</span>`).join('')}</span>` : tx('Nobody yet'))}
         ${hasUnits(o) ? row('bed', tx('Your room'), esc(o.units?.[me().id] || '')) : ''}
-        ${p ? row('plane', `${tx('With flights')} ${icon('lock', 12, 2)}`, money(p.w, p.wEst)) + row('lock', tx('Without flights'), money(p.wo, p.woEst)) : ''}
+        ${p && !p.seasons ? row('plane', `${tx('With flights')} ${icon('lock', 12, 2)}`, money(p.w, p.wEst)) + row('lock', tx('Without flights'), money(p.wo, p.woEst)) : ''}
       </div>
-      ${p?.note ? `<p class="hostnote">${icon('lock', 13, 2)} ${esc(p.note)}</p>` : ''}
+      ${seasonsBlock(p)}
+      ${p?.note && !p.seasons ? `<p class="hostnote">${icon('lock', 13, 2)} ${esc(p.note)}</p>` : ''}
       ${quick(o)}
       <h3>${icon('baby', 17)} ${tx('What it has')}</h3>${tagChips(o)}
       ${prosCons(o)}
@@ -923,7 +954,7 @@ function xcard(o, eager, sizes) {
     <button class="like${likes(mv) ? ' on' : ''}${mv === 'love' ? ' love' : ''}" data-like="${esc(o.id)}" aria-pressed="${likes(mv)}" aria-label="${tx(mv === 'love' ? 'You love this. Tap to undo' : mv === 'yes' ? 'You like this. Tap to undo' : 'Like it')}">${icon(mv === 'love' ? 'star' : 'heart', 20, 2.2)}</button>
     <button class="xi" data-open="${esc(o.id)}"><span class="where">${esc(where(o))}</span><b>${esc(o.name)}</b>
       <span class="tags">${[KIND[o.kind], stayOf(o) === 'rental' ? 'Airbnb' : '', ...(o.tags || []).filter((t) => QUICK.includes(t)).map((t) => TAG[t])].filter(Boolean).map(tx).join(' · ')}</span>
-      <span class="meta">${ys.length ? `<span class="faces">${ys.map((h) => `<span class="face ${vote(h.id, o.id)}" title="${pair(h)}">${ini(h)}</span>`).join('')}</span>` : ''}${mv === 'no' ? `<span class="pass">${tx('You passed')}</span>` : ''}${host && o.price ? `<span class="pr">${icon('lock', 12, 2)} ${money(o.price.w, o.price.wEst)}</span>` : ''}</span></button>
+      <span class="meta">${ys.length ? `<span class="faces">${ys.map((h) => `<span class="face ${vote(h.id, o.id)}" title="${pair(h)}">${ini(h)}</span>`).join('')}</span>` : ''}${mv === 'no' ? `<span class="pass">${tx('You passed')}</span>` : ''}${host && o.price ? `<span class="pr${o.price.closed ? ' off' : ''}">${icon('lock', 12, 2)} ${priceTag(o.price)}</span>` : ''}</span></button>
   </article>`;
 }
 
@@ -953,7 +984,7 @@ function cardHTML(o, cls) {
       <div class="rows">
         ${hasUnits(o) ? row('bed', tx('Your room'), esc(o.units?.[me().id] || '')) : ''}
         ${row('baby', tx('Has'), esc((o.tags || []).filter((t) => TAG[t]).slice(0, 3).map((t) => tx(TAG[t])).join(', ')))}
-        ${o.price ? row('plane', `${tx('With flights')} ${icon('lock', 12, 2)}`, money(o.price.w, o.price.wEst)) : ''}
+        ${o.price ? row('plane', `${tx('With flights')} ${icon('lock', 12, 2)}`, priceTag(o.price)) : ''}
         ${lk.length ? row('users', tx('Who likes it'), lk.join(', ')) : ''}
       </div>
     </div>
@@ -1050,7 +1081,7 @@ function answersView(compact) {
     ${!compact && leadN ? `<button class="lead card" data-open="${esc(lead.id)}"><img src="${esc(thumb(lead))}" alt=""><span><span class="k">${tx('Most loved so far')}</span><b>${esc(lead.name)}</b><span class="n">${isEs() ? `A ${leadN} de ${hh().length} familias les gusta` : `${leadN} of ${hh().length} households like it`}${lovesFrom(lead).length ? ` · ${lovesFrom(lead).length} ${isEs() ? (lovesFrom(lead).length === 1 ? 'favorito' : 'favoritos') : (lovesFrom(lead).length === 1 ? 'favorite' : 'favorites')}` : ''}</span></span></button>` : ''}
     ${!compact ? `<div class="card people"><h2>${tx('Who has answered')}</h2><ul>${people}</ul></div>` : ''}
     <div class="card list"><div class="sh"><h2>${tx(rows.length ? 'Places with answers' : 'No answers yet')}</h2>${host ? onlyYou() : ''}</div>
-      ${rows.length ? `<ul>${rows.map((o) => `<li><button data-open="${esc(o.id)}" class="${compact && S.deckIds[S.deckAt] === o.id ? 'sel' : ''}"><img src="${esc(thumb(o))}" alt="" loading="lazy"><span class="nm"><b>${esc(o.name)}</b><span>${esc(o.island)}${host && o.price ? ` · ${money(o.price.w, o.price.wEst)}` : ''}</span></span><span class="faces">${hh().map((h) => face(h, o)).join('')}</span>${icon('chevron', 18)}</button></li>`).join('')}</ul>` : ''}
+      ${rows.length ? `<ul>${rows.map((o) => `<li><button data-open="${esc(o.id)}" class="${compact && S.deckIds[S.deckAt] === o.id ? 'sel' : ''}"><img src="${esc(thumb(o))}" alt="" loading="lazy"><span class="nm"><b>${esc(o.name)}</b><span>${esc(o.island)}${host && o.price ? ` · ${priceTag(o.price)}` : ''}</span></span><span class="faces">${hh().map((h) => face(h, o)).join('')}</span>${icon('chevron', 18)}</button></li>`).join('')}</ul>` : ''}
       ${rest ? `<p class="rest">${isEs() ? `${rest === 1 ? 'Queda 1 lugar' : `Quedan ${rest} lugares`} sin respuestas.` : `${rest} other place${rest === 1 ? '' : 's'} with no answers yet.`} <button class="link" data-mode="swipe">${tx('Go one by one')}</button></p>` : ''}
     </div>
   </section>`;
@@ -1185,6 +1216,7 @@ document.addEventListener('click', async (e) => {
   if (ds.close !== undefined || ds.closeDetail !== undefined) return t.closest('dialog')?.close();
   if (ds.mode) { $('#filters').close(); $('#detail').close(); return go(ds.mode); }
   if (ds.invite !== undefined) return invite();
+  if (ds.season) { localStorage.setItem(SEASON_STORE, ds.season); S.board = shown(S.raw); listKey = ''; render({ keepScroll: true }); if (S.pane) openPane(S.pane); return; }
   if (ds.lang) return setLang(ds.lang);
   if (ds.fav) return setFav(ds.fav);
   if (ds.appicon) { localStorage.setItem(ICON_STORE, ds.appicon); applyIcon(); return render({ keepScroll: true }); }
@@ -1212,8 +1244,8 @@ document.addEventListener('click', async (e) => {
   if (ds.open) return S.mode === 'map' && DESK.matches ? openPane(ds.open) : openDetail(ds.open);
   if (ds.info !== undefined) { const id = S.deckIds[S.deckAt]; if (id) openDetail(id); return; }
   if (ds.like) { const v = await setVote(ds.like, myVote(ds.like) === 'love' ? 'love' : 'yes'); render({ keepScroll: true }); cheer(ds.like, v); return; }
-  if (ds.actmore) { S.actOpen = ds.actmore; render({ keepScroll: true }); document.querySelector(`.act [data-vote][data-oid="${CSS.escape(ds.actmore)}"][aria-pressed="true"]`)?.focus({ preventScroll: true }); return; }
-  if (ds.vote) { S.actOpen = null; const v = await setVote(ds.oid, ds.vote); render({ keepScroll: true }); cheer(ds.oid, v); return; }
+  if (ds.actmore) { S.actOpen = ds.actmore; await fluid(() => render({ keepScroll: true })); document.querySelector(`.act [data-vote][data-oid="${CSS.escape(ds.actmore)}"][aria-pressed="true"]`)?.focus({ preventScroll: true }); return; }
+  if (ds.vote) { S.actOpen = null; const v = await setVote(ds.oid, ds.vote); await fluid(() => render({ keepScroll: true })); cheer(ds.oid, v); return; }
   if (ds.swipe) return decide(ds.swipe);
   if (ds.back !== undefined) { S.deckAt = Math.max(0, S.deckAt - 1); render(); return; }
   if (ds.again !== undefined) { S.deckIds = visible().map((o) => o.id); S.deckAt = 0; render(); return; }
