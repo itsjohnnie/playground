@@ -393,6 +393,9 @@ img.fi { animation: img-in .35s var(--ease); }
 /* ── answers ───────────────────────────────────────── */
 .answers { display: flex; flex-direction: column; gap: 16px; padding: 8px 16px 0; }
 .answers .card { padding: 20px; }
+/* the two side groups dissolve on a phone and the cards take this order; on a wide screen they are the outer columns */
+.answers .lft, .answers .ins { display: contents; }
+.answers .lead { order: 1; } .answers .people { order: 2; } .answers .list { order: 3; } .answers .card.stats { order: 4; } .answers .c-short { order: 5; } .answers .c-split { order: 6; } .answers .c-regs { order: 7; } .answers .c-budget { order: 8; }
 .lead { display: flex; align-items: center; gap: 14px; text-align: left; width: 100%; transition: transform .16s var(--ease); }
 .lead:active { transform: scale(.98); }
 .lead img { width: 64px; height: 64px; border-radius: 16px; object-fit: cover; }
@@ -620,10 +623,12 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .side .answers .card { padding: 0; background: none; box-shadow: none; }
   /* three columns on a wide screen: who answered, every place with an answer, and what it adds up to */
   .main > .answers { display: grid; grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.7fr) minmax(300px, 0.9fr); align-items: start; max-width: none; }
-  .main > .answers .list { grid-column: 2; grid-row: 1 / span 6; }
-  .main > .answers .ins { grid-column: 3; grid-row: 1 / span 6; }
+  .main > .answers .lft, .main > .answers .ins { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+  .main > .answers .lft { grid-column: 1; grid-row: 1; }
+  .main > .answers .list { grid-column: 2; grid-row: 1; }
+  .main > .answers .ins { grid-column: 3; grid-row: 1; }
   .main > .answers .list li button { grid-template-columns: 52px minmax(0, 1fr) auto auto 18px; }
-  @media (max-width: 1280px) { .main > .answers { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); } .main > .answers .ins { grid-column: 1; grid-row: auto; } }
+  @media (max-width: 1280px) { .main > .answers { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); } .main > .answers .list { grid-row: 1 / span 2; } .main > .answers .ins { grid-column: 1; grid-row: 2; } }
   dialog { width: min(520px, calc(100vw - 32px)); margin: auto; border-radius: 24px; padding: 24px; max-height: 88dvh; }
   dialog:not([open]) { transform: scale(.97); opacity: 0; }
   @starting-style { dialog[open] { transform: scale(.97); opacity: 0; } }
@@ -696,8 +701,8 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .sea details { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; }
 .sea summary { cursor: pointer; font-weight: 600; color: var(--soft); list-style: none; }
 .sea summary::-webkit-details-marker { display: none; }
-.sea summary::after { content: '+'; float: right; font-weight: 500; }
-.sea details[open] summary::after { content: '–'; }
+.sea summary::after { content: '+'; float: right; font-weight: 500; transition: rotate .28s var(--ease); }
+.sea details[open] summary::after { rotate: 45deg; }
 .sea details p { margin-top: 8px; line-height: 1.45; color: var(--soft); }
 .sea details a { color: var(--acc-ink); font-weight: 600; }
 .fine { font-size: 12.5px; line-height: 1.4; color: var(--soft); margin-top: 6px; }
@@ -711,8 +716,8 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 /* photo credits, tucked at the bottom of Settings */
 .credits summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--soft); list-style: none; }
 .credits summary::-webkit-details-marker { display: none; }
-.credits summary::after { content: '+'; float: right; font-weight: 500; }
-.credits[open] summary::after { content: '–'; }
+.credits summary::after { content: '+'; float: right; font-weight: 500; transition: rotate .28s var(--ease); }
+.credits[open] summary::after { rotate: 45deg; }
 .credits ul { margin-top: 10px; display: grid; gap: 6px; font-size: 13px; }
 .credits li { display: flex; justify-content: space-between; gap: 16px; }
 .credits li b { font-weight: 600; }
@@ -803,4 +808,11 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   #sb.on { opacity: 1; }
   #sb i { display: block; height: 100%; border-radius: 3px; background: color-mix(in oklch, var(--ink) 22%, transparent); transition: background-color .2s ease; }
   #sb:hover i, #sb.drag i { background: color-mix(in oklch, var(--ink) 40%, transparent); }
+}
+/* expanders open and close with an eased height, where the browser can animate to auto */
+@supports (interpolate-size: allow-keywords) {
+  .sea details, .credits { interpolate-size: allow-keywords; }
+  .sea details::details-content, .credits::details-content { height: 0; opacity: 0; overflow: clip; transition: height .32s cubic-bezier(0.23, 1, 0.32, 1), opacity .24s ease, content-visibility .32s allow-discrete; }
+  .sea details[open]::details-content, .credits[open]::details-content { height: auto; opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .sea details::details-content, .credits::details-content { transition: none; } }
 }
