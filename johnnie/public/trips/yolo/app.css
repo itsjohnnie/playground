@@ -473,6 +473,9 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .fa .btn.go { flex-grow: 1.6; }
 #detail { padding: 0; max-height: 94dvh; }
 #detail .sheet { margin: 0; border-radius: 0; box-shadow: none; }
+/* in the phone's listing, share sits on the photo beside close, not next to the name */
+#detail .close.shr2 { right: 60px; }
+#detail .hrow .shr { display: none; }
 #detail .close { position: absolute; top: 12px; right: 12px; z-index: 3; background: oklch(1 0 0 / .92); color: oklch(0.2 0.01 255); box-shadow: 0 2px 8px oklch(0 0 0 / .18); }
 #detail .grab.ongal { position: absolute; top: 8px; left: 50%; translate: -50% 0; margin: 0; z-index: 3; background: oklch(1 0 0 / .75); box-shadow: 0 1px 4px oklch(0 0 0 / .25); }
 #detail .hero { margin: 0; border-radius: 0; clip-path: none; aspect-ratio: 4 / 3; }
