@@ -208,9 +208,9 @@ svg.i { flex: none; display: block; }
 .gal figure::after { content: ''; position: absolute; inset: auto 0 0 0; height: 34%; background: linear-gradient(to top, oklch(0.1 0.01 255 / .55), oklch(0.1 0.01 255 / 0)); pointer-events: none; }
 .gal figcaption { position: absolute; z-index: 1; left: 10px; bottom: 8px; max-width: 60%; font-size: 10.5px; color: oklch(1 0 0 / .85); text-shadow: 0 1px 3px oklch(0 0 0 / .6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gn { position: absolute; right: 10px; bottom: 10px; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: oklch(0.15 0.01 255 / .62); color: #fff; font-variant-numeric: tabular-nums; pointer-events: none; }
-.ga { position: absolute; top: 50%; width: 36px; height: 36px; margin-top: -18px; border-radius: 50%; display: none; place-items: center; background: oklch(1 0 0 / .92); color: oklch(0.2 0.01 255); box-shadow: 0 2px 8px oklch(0 0 0 / .18); opacity: 0; transition: opacity .2s ease, transform .16s var(--ease); }
+.ga { position: absolute; top: 50%; width: 40px; height: 40px; margin-top: -20px; border-radius: 50%; display: none; place-items: center; background: oklch(1 0 0 / .92); color: oklch(0.2 0.01 255); box-shadow: 0 2px 8px oklch(0 0 0 / .18); opacity: 0; transition: opacity .2s ease, transform .16s var(--ease); }
 .ga:active { transform: scale(.92); }
-.ga.prev { left: 10px; } .ga.next { right: 10px; }
+.ga.prev { left: 12px; } .ga.next { right: 12px; }
 @media (hover: hover) and (pointer: fine) {
   .ga { display: grid; }
   .galw:hover .ga { opacity: 1; }
@@ -531,7 +531,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   #photos .lb { height: min(80dvh, 800px); }
   #photos .lb img { object-fit: contain; }
   #photos .lb figure::after { display: none; }
-  #photos .close { position: absolute; top: 12px; right: 12px; z-index: 3; background: oklch(1 0 0 / .92); color: oklch(0.2 0.01 255); }
+  #photos .close { position: absolute; top: 12px; right: 12px; z-index: 3; background: oklch(1 0 0 / .92); color: oklch(0.2 0.01 255); box-shadow: 0 2px 8px oklch(0 0 0 / .18); }
   .side .sheet { margin: 0; border-radius: 0; box-shadow: none; min-height: 100%; display: flex; flex-direction: column; }
   .side .sheet .grab { display: none; }
   .side .sheet .hero { margin: 0; border-radius: 0; clip-path: none; aspect-ratio: auto; height: 320px; flex: none; }
