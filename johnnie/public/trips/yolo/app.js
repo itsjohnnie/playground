@@ -509,8 +509,11 @@ function galGo(g, d) {
   const n = g.children.length, w = g.clientWidth; if (!w) return;
   const from = g._to != null ? g._to : Math.round(g.scrollLeft / w), to = ((from + d) % n + n) % n, wrap = Math.abs(to - from) !== Math.abs(d);
   g._to = to; clearTimeout(g._tt); g._tt = setTimeout(() => { g._to = null; }, 700);
-  // past either end it loops; that jump is instant rather than a slide back through every photo
-  g.scrollTo({ left: w * to, behavior: REDUCED.matches || wrap ? 'auto' : 'smooth' });
+  if (!wrap || REDUCED.matches) return g.scrollTo({ left: w * to, behavior: REDUCED.matches ? 'auto' : 'smooth' });
+  // Past either end it loops. Sliding back through every photo would be silly, so the last photo
+  // slips out the way you were going and the first one slips in from the other side.
+  const ease = 'cubic-bezier(0.23, 1, 0.32, 1)', out = g.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-d * 36}px)` }], { duration: 120, easing: 'ease-in', fill: 'forwards' });
+  out.finished.then(() => { g.scrollTo({ left: w * to, behavior: 'auto' }); out.cancel(); g.animate([{ opacity: 0, transform: `translateX(${d * 36}px)` }, { opacity: 1, transform: 'none' }], { duration: 260, easing: ease }); }).catch(() => g.scrollTo({ left: w * to, behavior: 'auto' }));
 }
 const fillGal = (g) => g?.querySelectorAll('figure[data-later]').forEach((f) => { f.innerHTML = f.dataset.later; f.removeAttribute('data-later'); });
 document.addEventListener('pointerdown', (e) => fillGal(e.target.closest?.('.galw')), true);
