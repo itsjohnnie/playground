@@ -239,7 +239,7 @@ function setFilter(fn) {
   const vis = visible();
   if (!vis.some((o) => o.id === S.sel)) S.sel = vis[0]?.id || null;
   if (S.pane && !vis.some((o) => o.id === S.pane)) S.pane = null;
-  resetDeck(); render({ keepScroll: true });
+  resetDeck(); render({ keepScroll: true }); arrive(true);
   if ($('#filters').open) filtersSheet(true);
 }
 const toggle = (arr, v) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
@@ -977,6 +977,22 @@ const tagChips = (o) => {
   return `<div class="chips">${[...tags, ...on].join('')}</div>`;
 };
 const likers = (o) => yesFrom(o).filter((h) => h.id !== me().id).map((h) => esc(h.a) + (vote(h.id, o.id) === 'love' ? ` (${tx('Favorite').toLowerCase()})` : ''));
+// what a place has, as a strip of icons that name themselves on hover (a pointer screen only; a phone keeps the words)
+const KIND_ICON = { beach: 'umbrella', lake: 'ship', countryside: 'trees', coast: 'sun', mountains: 'mountain' };
+const TAG_ICON = { white_sand: 'umbrella', calm_water: 'waves', kids_club: 'baby', nanny: 'users', pool: 'pool', all_inclusive: 'infinity' };
+function hasIcons(o) {
+  const es = isEs(), out = [], tags = o.tags || [], on = o.onsite || {};
+  const put = (ic, tip) => out.push(`<i data-tip="${esc(tip)}">${icon(ic, 19)}</i>`);
+  if (KIND[o.kind] && o.kind !== 'beach') put(KIND_ICON[o.kind], tx(KIND[o.kind]));
+  put(stayOf(o) === 'rental' || tags.includes('villa') ? 'home' : 'building', stayOf(o) === 'rental' ? (es ? 'Casa entera, por Airbnb' : 'Whole house, on Airbnb') : tags.includes('villa') ? (es ? 'Hotel con una casa entera' : 'Hotel with a whole house') : 'Hotel');
+  for (const [k] of TAGS) if (tags.includes(k) && TAG_ICON[k]) put(TAG_ICON[k], tx(TAG[k]));
+  if (on.restaurant === 'yes') put('utensils', es ? 'Restaurante en el lugar' : 'Restaurant on site');
+  if (on.chef === 'yes') put('chef', es ? 'Chef privado' : 'Private chef');
+  if (on.spa === 'yes') put('sparkles', 'Spa');
+  const r = o.info?.way?.routes?.[me().id];
+  if (r?.total_mins) { const n = Math.max(0, (r.legs?.length || 1) - 1); put('clock', `${wayMins(r.total_mins)} ${es ? 'de viaje' : 'of travel'} · ${n ? `${n} ${es ? (n === 1 ? 'escala' : 'escalas') : (n === 1 ? 'stop' : 'stops')}` : (es ? 'directo' : 'nonstop')}`); }
+  return out.join('');
+}
 const row = (ic, label, value) => `<div class="row">${icon(ic, 20)}<span class="k">${label}</span><span class="v">${value}</span></div>`;
 const hasUnits = (o) => Object.keys(o.units || {}).length > 0;
 
@@ -1117,7 +1133,7 @@ function cardHTML(o, cls) {
       <p class="line">${esc(o.line)}</p>
       <div class="rows">
         ${hasUnits(o) ? row('bed', tx('Your room'), esc(o.units?.[me().id] || '')) : ''}
-        ${row('sparkles', tx('Has'), esc((o.tags || []).filter((t) => TAG[t]).slice(0, 3).map((t) => tx(TAG[t])).join(', ')))}
+        ${row('sparkles', tx('Has'), `<span class="hastx">${esc((o.tags || []).filter((t) => TAG[t]).slice(0, 3).map((t) => tx(TAG[t])).join(', '))}</span><span class="hasic">${hasIcons(o)}</span>`)}
         ${o.price ? row('plane', `${tx('With flights')} ${icon('lock', 12, 2)}`, priceTag(o.price)) : ''}
         ${lk.length ? row('users', tx('Who likes it'), lk.join(', ')) : ''}
       </div>
@@ -1373,18 +1389,18 @@ function spark(b, v) {
 // The first time a view is shown, its cards and rows fade up one after another. Barely there, and only for what is on screen;
 // everything is already in place underneath, so nothing waits on it and a hidden tab just skips it.
 const ARRIVED = new Set();
-function arrive() {
-  if (ARRIVED.has(S.mode)) return; // once a view has come in, it is in: coming back to it does not replay
+function arrive(again) { // `again`: the content just changed under a filter, so what is now on screen eases in
+  if (!again && ARRIVED.has(S.mode)) return; // once a view has come in, it is in: coming back to it does not replay
   ARRIVED.add(S.mode);
   if (REDUCED.matches || document.hidden) return;
   const vh = innerHeight, seen = [];
-  for (const el of document.querySelectorAll('.xc, .answers .card, .answers .list li, .settings .card')) {
+  for (const el of document.querySelectorAll(again ? '.xc, .answers .list li, .mini li, .deck .card.top' : '.xc, .answers .card, .answers .list li, .settings .card')) {
     const r = el.getBoundingClientRect();
     if (r.bottom > 0 && r.top < vh && r.width) seen.push([el, r]);
     if (seen.length >= 24) break;
   }
   seen.sort((x, y) => (x[1].top - y[1].top) || (x[1].left - y[1].left));
-  seen.forEach(([el], i) => el.animate([{ opacity: 0, transform: 'translateY(7px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: Math.min(i, 14) * 26, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' }));
+  seen.forEach(([el], i) => el.animate(again ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(7px)' }, { opacity: 1, transform: 'none' }], { duration: again ? 340 : 460, delay: Math.min(i, 14) * (again ? 16 : 26), easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' }));
 }
 const go = (mode) => { document.getElementById('toast').hidden = true; S.mode = mode; localStorage.setItem(MODE_STORE, mode); if (mode === 'swipe') resetDeck();
   // The pill behind the current tab slides over from the old tab. It is animated by hand (not as a page
@@ -1424,7 +1440,19 @@ document.addEventListener('click', async (e) => {
   if (ds.close !== undefined || ds.closeDetail !== undefined) return t.closest('dialog')?.close();
   if (ds.mode) { $('#filters').close(); $('#detail').close(); return go(ds.mode); }
   if (ds.invite !== undefined) return invite();
-  if (ds.season) { localStorage.setItem(SEASON_STORE, ds.season); S.board = shown(S.raw); listKey = ''; render({ keepScroll: true }); if (S.pane) openPane(S.pane); return; }
+  if (ds.season) { // the pill slides across to the other dates while everything re-prices underneath
+    const from = t.closest('.seg')?.querySelector('[aria-pressed="true"]')?.getBoundingClientRect();
+    localStorage.setItem(SEASON_STORE, ds.season); S.board = shown(S.raw); listKey = ''; render({ keepScroll: true }); if (S.pane) openPane(S.pane);
+    const to = document.querySelector('.seg [data-season][aria-pressed="true"]'), seg = to?.closest('.seg');
+    if (from?.width && to && !REDUCED.matches) {
+      const r = to.getBoundingClientRect(), s = seg.getBoundingClientRect(), pill = document.createElement('i');
+      pill.className = 'segpill'; pill.style.cssText = `left:${r.left - s.left}px;top:${r.top - s.top}px;width:${r.width}px;height:${r.height}px`;
+      seg.append(pill); to.classList.add('sliding');
+      pill.animate([{ transform: `translateX(${from.left - r.left}px) scaleX(${from.width / r.width})` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(0.3, 1.2, 0.5, 1)' })
+        .finished.catch(() => {}).then(() => { pill.remove(); to.classList.remove('sliding'); });
+    }
+    return;
+  }
   if (ds.shareplace) return sharePlace(ds.shareplace, t);
   if (ds.lang) return setLang(ds.lang);
   if (ds.fav) return setFav(ds.fav);
