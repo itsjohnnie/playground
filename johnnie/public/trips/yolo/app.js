@@ -1177,6 +1177,9 @@ document.addEventListener('click', async (e) => {
   const dlg = e.target.closest('dialog');
   if (dlg && e.target === dlg) return dlg.close(); // tap on the backdrop
   const t = e.target.closest('button, [data-sel], [data-open]');
+  // a card's photo opens the place, like its title does
+  const pic = !t && !S.dragging && e.target.closest('.xc .galw')?.closest('[data-card]');
+  if (pic) return S.mode === 'map' && DESK.matches ? openPane(pic.dataset.card) : openDetail(pic.dataset.card);
   if (!t || S.dragging || t.disabled) return;
   const ds = t.dataset;
   if (ds.close !== undefined || ds.closeDetail !== undefined) return t.closest('dialog')?.close();
