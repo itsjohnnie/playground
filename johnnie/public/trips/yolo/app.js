@@ -1152,8 +1152,18 @@ const fadeIns = (root) => root.querySelectorAll?.('img:not(.ld)').forEach((im) =
 const loaded = (e) => e.target.classList?.remove('ld');
 document.addEventListener('load', loaded, true); document.addEventListener('error', loaded, true);
 new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) n.tagName === 'IMG' ? fadeIns(n.parentNode) : fadeIns(n); }).observe(document.body, { childList: true, subtree: true });
+// Left/Right flip the photo slider: the one in an open dialog, else the one under the pointer or the place pane's
+function galStep(d) {
+  const dlg = [...document.querySelectorAll('dialog[open]')].pop();
+  const w = dlg ? dlg.querySelector('.galw') : [...document.querySelectorAll('.galw:hover')].pop() || (S.mode !== 'swipe' && document.querySelector('.galw.hero'));
+  const g = w?.querySelector('.gal'); if (!g || g.children.length < 2) return !!dlg;
+  fillGal(w); g.scrollBy({ left: g.clientWidth * d, behavior: REDUCED.matches ? 'auto' : 'smooth' });
+  return true;
+}
 addEventListener('keydown', (e) => {
-  if (S.mode !== 'swipe' || document.querySelector('dialog[open]') || e.target.closest?.('input, textarea, select')) return;
+  if (e.target.closest?.('input, textarea, select') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && galStep(e.key === 'ArrowLeft' ? -1 : 1)) { e.preventDefault(); return; }
+  if (S.mode !== 'swipe' || document.querySelector('dialog[open]')) return;
   if (e.key === 'ArrowRight') decide('yes');
   if (e.key === 'ArrowLeft') decide('no');
   if (e.key === 'ArrowUp') { e.preventDefault(); decide('love'); }

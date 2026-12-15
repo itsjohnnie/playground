@@ -509,7 +509,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .pq { display: none; }
   .pact .act { position: static; pointer-events: auto; flex: none; gap: 4px; margin: 0; padding: 5px; border: 0; border-radius: 999px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 8px 24px -6px var(--shade); }
   .pact .act button { flex: none; flex-direction: row; gap: 7px; padding: 9px 16px; border-radius: 999px; font-size: 14px; }
-  .pact .act .no { background: none; }
+  .pact .act .no:not([aria-pressed="true"]) { background: none; }
   #photos { width: min(1200px, calc(100vw - 48px)); max-height: 92dvh; padding: 0; overflow: hidden; background: #0b0d10; }
   #photos .lb { height: min(80dvh, 800px); }
   #photos .lb img { object-fit: contain; }
