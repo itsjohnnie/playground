@@ -173,7 +173,7 @@ svg.i { flex: none; display: block; }
 .pin img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; color: transparent; }
 .pin:active { transform: translate(-50%, -50%) scale(.94); }
 .pin.hot { transform: translate(-50%, -50%) scale(1.14); z-index: 3; }
-.pin .tip { position: absolute; left: 50%; bottom: calc(100% + 8px); translate: -50% 4px; padding: 5px 10px; border-radius: 999px; background: var(--card); color: var(--ink); box-shadow: var(--lift-hi); font-size: 13px; font-weight: 600; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s ease, translate .2s var(--ease); }
+.pin .tip { position: absolute; left: 50%; bottom: calc(100% + 8px); translate: -50% 4px; padding: 5px 10px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 12px; font-weight: 600; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s ease, translate .2s var(--ease); }
 .pin:hover .tip, .pin.hot .tip { opacity: 1; translate: -50% 0; }
 .pin:hover { z-index: 4; }
 .pin[aria-current="true"] { box-shadow: 0 0 0 3px var(--ring), 0 0 0 6px var(--acc), 0 6px 16px oklch(0.25 0.06 240 / .35); z-index: 2; }
@@ -421,7 +421,6 @@ img.fi { animation: img-in .35s var(--ease); }
 .fav { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 12px 4px 10px; border-radius: 16px; font-size: 13px; font-weight: 600; box-shadow: inset 0 0 0 1px var(--line); transition: transform .16s var(--ease), box-shadow .2s ease, background-color .2s ease; }
 .fav:active { transform: scale(.97); }
 .fav i { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--tint); color: var(--on-tint); }
-.fav i svg { fill: currentColor; }
 .fav span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fav[aria-pressed="true"] { background: var(--fill); box-shadow: inset 0 0 0 1.5px var(--ink); }
 @media (max-width: 380px) { .favs { grid-template-columns: 1fr 1fr; } .fav { flex-direction: row; justify-content: flex-start; padding: 8px 10px; gap: 10px; } .fav i { width: 30px; height: 30px; } }
@@ -448,7 +447,7 @@ img.fi { animation: img-in .35s var(--ease); }
 .list img { width: 52px; height: 44px; border-radius: 11px; object-fit: cover; background: var(--land); }
 .nm { min-width: 0; }
 .nm b { display: block; font-size: 15px; font-weight: 600; line-height: 1.2; }
-.nm span { display: block; font-size: 12.5px; color: var(--soft); margin-top: 3px; font-variant-numeric: tabular-nums; }
+.nm > span { display: block; font-size: 12.5px; color: var(--soft); margin-top: 3px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rest { font-size: 14px; color: var(--soft); padding-top: 12px; border-top: 1px solid var(--line); margin-top: 6px; }
 
 /* ── dialogs: bottom sheets on phones ──────────────── */
@@ -841,7 +840,45 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 @media (hover: hover) and (pointer: fine) { .minimore:hover { color: var(--ink); background: color-mix(in oklch, var(--fill), var(--ink) 6%); } }
 /* a household's circle names itself on hover */
 @media (hover: hover) and (pointer: fine) {
-  .face[data-tip] { position: relative; }
-  .face[data-tip]::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 8px); translate: -50% 4px; padding: 5px 10px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 12px; font-weight: 600; white-space: nowrap; opacity: 0; pointer-events: none; z-index: 2; transition: opacity .15s ease, translate .2s var(--ease); }
-  .face[data-tip]:hover::after { opacity: 1; translate: -50% 0; }
+  .face[data-tip], .hasic i { position: relative; }
+  .face[data-tip]::after, .hasic i::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 8px); translate: -50% 4px; padding: 5px 10px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 12px; font-weight: 600; white-space: nowrap; opacity: 0; pointer-events: none; z-index: 2; transition: opacity .15s ease, translate .2s var(--ease); }
+  .face[data-tip]:hover::after, .hasic i:hover::after { opacity: 1; translate: -50% 0; }
 }
+/* one by one: what the place has. Words on a phone, a strip of icons with tooltips where there is a pointer */
+.hasic { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .hastx { display: none; }
+  .hasic { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+  .hasic i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--soft); transition: background-color .2s ease, color .2s ease; }
+  .hasic i:hover { background: var(--fill); color: var(--ink); }
+}
+/* one by one: the round answer buttons lift a little under the pointer */
+@media (hover: hover) and (pointer: fine) {
+  .rb { transition: transform .22s var(--ease), box-shadow .22s ease, background-color .2s ease, filter .2s ease; }
+  .rb:not(:disabled):hover { transform: scale(1.07); filter: brightness(1.08); }
+  .rb:not(:disabled):active { transform: scale(.95); }
+}
+/* hover, for a pointer: every control answers the pointer, quietly */
+@media (hover: hover) and (pointer: fine) {
+  .chip:hover { background: color-mix(in oklch, var(--card), var(--ink) 8%); box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--line), var(--ink) 22%); }
+  .chip[aria-pressed="true"]:hover { background: color-mix(in oklch, var(--ink), var(--bg) 14%); box-shadow: none; }
+  .iconbtn, .btn, .mapbtn, .fav, .aicon img, .link, .logo, .lead { transition: transform .16s var(--ease), background-color .2s ease, box-shadow .2s ease, color .2s ease, filter .2s ease, opacity .2s ease; }
+  .iconbtn:hover, .btn:not(.go):hover { background: color-mix(in oklch, var(--fill), var(--ink) 8%); }
+  .btn.go:hover { filter: brightness(1.08); }
+  .mapbtn:hover { background: color-mix(in oklch, var(--card), var(--ink) 7%); }
+  .seg button:not([aria-pressed="true"]):hover { color: var(--ink); }
+  .fav:not([aria-pressed="true"]):hover { background: var(--fill); box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--line), var(--ink) 22%); }
+  .aicon:hover { color: var(--ink); }
+  .aicon:not([aria-pressed="true"]):hover img { box-shadow: 0 0 0 1px color-mix(in oklch, var(--line), var(--ink) 25%), 0 6px 14px oklch(0 0 0 / .2); }
+  .link:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+  .logo:hover { opacity: .75; }
+  .lead:hover { box-shadow: var(--lift-hi); }
+  .like:hover, .pklike:hover { transform: scale(1.08); }
+  .act button:not([aria-pressed="true"]):hover { filter: brightness(1.12); }
+  .weblinks a:hover b, .facts a:hover { text-decoration: underline; text-underline-offset: 3px; }
+}
+/* the dates switch: its pill slides to the other side */
+.seg { position: relative; }
+.seg button { position: relative; z-index: 1; }
+.seg .segpill { position: absolute; border-radius: 999px; background: var(--card); box-shadow: 0 0 0 1px var(--line); transform-origin: left center; pointer-events: none; }
+.seg button.sliding { background: none; box-shadow: none; }
