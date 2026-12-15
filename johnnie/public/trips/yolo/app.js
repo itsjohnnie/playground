@@ -189,9 +189,9 @@ function setFilter(fn) {
 const toggle = (arr, v) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 
 let toastT;
-function toast(msg) {
+function toast(msg, ic = '') {
   const t = document.getElementById('toast');
-  t.textContent = msg; t.hidden = false;
+  t.innerHTML = `${ic ? icon(ic, 18, 2.2) : ''}<span>${esc(msg)}</span>`; t.classList.toggle('big', ic === 'star'); t.hidden = false;
   clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 3200 + msg.length * 20);
 }
 
@@ -1123,7 +1123,7 @@ function invite() {
 }
 
 // ── events ───────────────────────────────────────────
-const saved = (v) => { if (v === 'yes') toast(tx('Saved. Everyone can see you like it.')); if (v === 'love') toast(tx('A favorite. Everyone can see you love it.')); };
+const saved = (v) => { if (v === 'yes') toast(tx('Saved. Everyone can see you like it.'), 'check'); if (v === 'love') toast(tx('A favorite. Everyone can see you love it.'), 'check'); };
 // small celebrations: a like pops its heart; a love, or the vote that gets every family on board,
 // sends a few sparks out of it. The one that gets everyone on board also gets its own message.
 function cheer(oid, v) {
@@ -1135,7 +1135,7 @@ function cheer(oid, v) {
     if ((v === 'love' || all) && !REDUCED.matches) spark(b, v);
   }
   if (!all) return saved(v);
-  toast(isEs() ? `A todos les gusta ${o.name}.` : `Everyone’s in on ${o.name}.`);
+  toast(isEs() ? `A todos les gusta ${o.name}.` : `Everyone’s in on ${o.name}.`, 'star');
 }
 function spark(b, v) {
   const ic = b.querySelector('.i'), br = b.getBoundingClientRect(), ir = (ic || b).getBoundingClientRect();
