@@ -1133,6 +1133,12 @@ async function decide(v) {
 }
 
 // ── answers ──────────────────────────────────────────
+// host: the price for each set of dates, side by side
+function both(o) {
+  const ss = o.price?.seasons; if (!ss) return '';
+  const one = (k, l) => { const d = ss[k]; return `<span><small>${l}</small>${!d ? '–' : d.open === false ? tx('Closed') : d.w ? money(d.w, true) : (isEs() ? 'Pedir' : 'Ask')}</span>`; };
+  return one('summer', 'Jun–Jul') + one('winter', isEs() ? 'Dic–Ene' : 'Dec–Jan');
+}
 function answersView(compact) {
   const host = isHost(), i = (o) => opts().indexOf(o);
   const any = (o) => hh().some((h) => vote(h.id, o.id));
@@ -1141,14 +1147,33 @@ function answersView(compact) {
   const rest = vis.length - rows.length;
   const lead = rows[0], leadN = lead ? yesFrom(lead).length : 0;
   const face = (h, o) => { const v = vote(h.id, o.id); return `<span class="face ${v || 'q'}" title="${pair(h)}: ${isEs() ? (v === 'love' ? 'favorito' : v === 'yes' ? 'les gusta' : v === 'no' ? 'no es para ellos' : 'aún no ha respondido') : (v === 'love' ? 'favorite' : v === 'yes' ? 'likes it' : v === 'no' ? 'not for us' : 'no answer yet')}">${v === 'love' ? icon('star', 12, 2.6) : v === 'yes' ? icon('heart', 12, 2.6) : v === 'no' ? icon('x', 12, 2.6) : ini(h)}</span>`; };
-  const people = hh().map((h) => { const n = opts().filter((o) => vote(h.id, o.id)).length; return `<li><span class="av sm">${ini(h)}</span><b>${pair(h)}</b><span>${n === opts().length ? `${icon('check', 15, 2.4)} ${isEs() ? 'Terminado' : 'All done'}` : answeredN(n)}</span></li>`; }).join('');
+  const tally = (h) => { const t = { love: 0, yes: 0, no: 0 }; for (const o of opts()) { const v = vote(h.id, o.id); if (v) t[v]++; } return t; };
+  const people = hh().map((h) => { const t = tally(h), n = t.love + t.yes + t.no, all = opts().length;
+    return `<li><span class="av sm">${ini(h)}</span><b>${pair(h)}</b><span>${n === all ? `${icon('check', 15, 2.4)} ${isEs() ? 'Terminado' : 'All done'}` : `${n} / ${all}`}</span>
+      <span class="bar" role="img" aria-label="${isEs() ? `${t.love} favoritos, ${t.yes} me gusta, ${t.no} no` : `${t.love} favorites, ${t.yes} likes, ${t.no} no`}"><i class="love" style="width:${t.love / all * 100}%"></i><i class="yes" style="width:${t.yes / all * 100}%"></i><i class="no" style="width:${t.no / all * 100}%"></i></span>
+      <span class="tl">${icon('star', 12, 2.4)} ${t.love} · ${icon('heart', 12, 2.4)} ${t.yes} · ${icon('x', 12, 2.4)} ${t.no}</span></li>`; }).join('');
+  // what the answers add up to so far
+  const nos = (o) => hh().filter((h) => vote(h.id, o.id) === 'no').length;
+  const short = rows.filter((o) => yesFrom(o).length >= 2 && !nos(o)), split = rows.filter((o) => yesFrom(o).length && nos(o)), out = rows.filter((o) => !yesFrom(o).length && nos(o));
+  const mini = (list, empty) => (list.length ? `<ul class="mini">${list.slice(0, 6).map((o) => `<li><button data-open="${esc(o.id)}"><img src="${esc(thumb(o))}" alt="" loading="lazy"><span><b>${esc(o.name)}</b><small>${esc(o.island)}${host && o.price ? ` · ${priceTag(o.price)}` : ''}</small></span></button></li>`).join('')}</ul>${list.length > 6 ? `<p class="hint">${isEs() ? `y ${list.length - 6} más` : `and ${list.length - 6} more`}</p>` : ''}` : `<p class="hint">${empty}</p>`);
+  const byReg = WHERE.map((r) => [r, vis.filter((o) => o.region === r).reduce((a, o) => a + yesFrom(o).length, 0), vis.filter((o) => o.region === r).length]).filter((x) => x[2]), top1 = Math.max(1, ...byReg.map((x) => x[1]));
+  const liked = rows.filter((o) => yesFrom(o).length), pr = liked.map((o) => o.price && top(o.price.w)).filter(Boolean).sort((a, b) => a - b);
+  const stat = (n, l) => `<div><b>${n}</b><span>${l}</span></div>`;
+  const insights = compact ? '' : `<div class="ins">
+    <div class="card stats">${stat(short.length, isEs() ? 'en la lista corta' : 'on the shortlist')}${stat(split.length, isEs() ? 'con opiniones divididas' : 'split opinions')}${stat(out.length, isEs() ? 'descartados' : 'ruled out')}${stat(rest, isEs() ? 'sin respuestas' : 'no answers yet')}</div>
+    <div class="card"><h2>${isEs() ? 'Lista corta' : 'Shortlist'}</h2><p class="hint">${isEs() ? 'Les gusta a dos familias o más y nadie dijo que no.' : 'Liked by two or more households, and nobody said no.'}</p>${mini(short, isEs() ? 'Todavía no hay ninguno.' : 'None yet.')}</div>
+    <div class="card"><h2>${isEs() ? 'Opiniones divididas' : 'Split opinions'}</h2><p class="hint">${isEs() ? 'A alguien le gusta y alguien dijo que no.' : 'Someone likes it and someone said no.'}</p>${mini(split, isEs() ? 'Ninguno por ahora.' : 'None so far.')}</div>
+    <div class="card"><h2>${isEs() ? 'Dónde están los me gusta' : 'Where the likes are'}</h2><ul class="regs">${byReg.map(([r, n, all]) => `<li><span>${esc(WHERE_ES[r] && isEs() ? WHERE_ES[r] : r)}</span><span class="rb"><i style="width:${n / top1 * 100}%"></i></span><b>${n}</b><small>${all} ${isEs() ? 'lugares' : 'places'}</small></li>`).join('')}</ul></div>
+    ${host && pr.length ? `<div class="card"><div class="sh"><h2>${isEs() ? 'Presupuesto de lo que gusta' : 'Budget of what’s liked'}</h2>${onlyYou()}</div><p class="hint">${seasonName(season())}, ${tx('with flights')}</p><div class="stats in">${stat(`$${pr[0]}k`, isEs() ? 'el más barato' : 'cheapest')}${stat(`$${pr[Math.floor(pr.length / 2)]}k`, isEs() ? 'el del medio' : 'middle')}${stat(`$${pr[pr.length - 1]}k`, isEs() ? 'el más caro' : 'priciest')}${stat(liked.filter((o) => o.price?.closed).length, isEs() ? 'cerrados en esas fechas' : 'closed then')}</div></div>` : ''}
+  </div>`;
   return `<section class="answers">
     ${!compact && leadN ? `<button class="lead card" data-open="${esc(lead.id)}"><img src="${esc(thumb(lead))}" alt=""><span><span class="k">${tx('Most loved so far')}</span><b>${esc(lead.name)}</b><span class="n">${isEs() ? `A ${leadN} de ${hh().length} familias les gusta` : `${leadN} of ${hh().length} households like it`}${lovesFrom(lead).length ? ` · ${lovesFrom(lead).length} ${isEs() ? (lovesFrom(lead).length === 1 ? 'favorito' : 'favoritos') : (lovesFrom(lead).length === 1 ? 'favorite' : 'favorites')}` : ''}</span></span></button>` : ''}
     ${!compact ? `<div class="card people"><h2>${tx('Who has answered')}</h2><ul>${people}</ul></div>` : ''}
     <div class="card list"><div class="sh"><h2>${tx(rows.length ? 'Places with answers' : 'No answers yet')}</h2>${host ? onlyYou() : ''}</div>
-      ${rows.length ? `<ul>${rows.map((o) => `<li><button data-open="${esc(o.id)}" class="${compact && S.deckIds[S.deckAt] === o.id ? 'sel' : ''}"><img src="${esc(thumb(o))}" alt="" loading="lazy"><span class="nm"><b>${esc(o.name)}</b><span>${esc(o.island)}${host && o.price ? ` · ${priceTag(o.price)}` : ''}</span></span><span class="faces">${hh().map((h) => face(h, o)).join('')}</span>${icon('chevron', 18)}</button></li>`).join('')}</ul>` : ''}
+      ${rows.length ? `<ul>${rows.map((o) => `<li><button data-open="${esc(o.id)}" class="${compact && S.deckIds[S.deckAt] === o.id ? 'sel' : ''}"><img src="${esc(thumb(o))}" alt="" loading="lazy"><span class="nm"><b>${esc(o.name)}</b><span>${esc(o.island)}${host && o.price && compact ? ` · ${priceTag(o.price)}` : ''}</span></span>${!compact && host ? `<span class="two">${both(o)}</span>` : ''}<span class="faces">${hh().map((h) => face(h, o)).join('')}</span>${icon('chevron', 18)}</button></li>`).join('')}</ul>` : ''}
       ${rest ? `<p class="rest">${isEs() ? `${rest === 1 ? 'Queda 1 lugar' : `Quedan ${rest} lugares`} sin respuestas.` : `${rest} other place${rest === 1 ? '' : 's'} with no answers yet.`} <button class="link" data-mode="swipe">${tx('Go one by one')}</button></p>` : ''}
     </div>
+    ${insights}
   </section>`;
 }
 

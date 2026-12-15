@@ -588,12 +588,16 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .deck { padding-top: 6px; }
   .stack { height: min(620px, calc(100dvh - 260px)); max-width: 420px; }
   .dhead { max-width: 420px; }
-  .answers { padding: 0 24px; max-width: 1180px; }
+  .answers { padding: 0 24px; }
   .settings { padding: 8px 24px 32px; }
   .side .answers { padding: 24px; max-width: none; }
   .side .answers .card { padding: 0; background: none; box-shadow: none; }
-  .main > .answers { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); align-items: start; }
-  .main > .answers .list { grid-column: 2; grid-row: 1 / span 3; }
+  /* three columns on a wide screen: who answered, every place with an answer, and what it adds up to */
+  .main > .answers { display: grid; grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.7fr) minmax(300px, 0.9fr); align-items: start; max-width: none; }
+  .main > .answers .list { grid-column: 2; grid-row: 1 / span 6; }
+  .main > .answers .ins { grid-column: 3; grid-row: 1 / span 6; }
+  .main > .answers .list li button { grid-template-columns: 52px minmax(0, 1fr) auto auto 18px; }
+  @media (max-width: 1280px) { .main > .answers { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); } .main > .answers .ins { grid-column: 1; grid-row: auto; } }
   dialog { width: min(520px, calc(100vw - 32px)); margin: auto; border-radius: 24px; padding: 24px; max-height: 88dvh; }
   dialog:not([open]) { transform: scale(.97); opacity: 0; }
   @starting-style { dialog[open] { transform: scale(.97); opacity: 0; } }
@@ -683,3 +687,30 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .credits li { display: flex; justify-content: space-between; gap: 16px; }
 .credits li b { font-weight: 600; }
 .credits li span { color: var(--soft); text-align: right; }
+
+/* answers: per-household tallies, and what the answers add up to */
+.people li { grid-template-columns: 28px 1fr auto; row-gap: 8px; }
+.people .bar { grid-column: 2 / -1; display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--fill); }
+.people .bar i { display: block; height: 100%; }
+.people .bar .love { background: var(--love); } .people .bar .yes { background: var(--heart); } .people .bar .no { background: var(--soft); opacity: .55; }
+.people .tl { grid-column: 2 / -1; display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.ins { display: flex; flex-direction: column; gap: 16px; }
+.stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px 12px; }
+.stats.in { margin-top: 12px; }
+.stats b { display: block; font-size: 24px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stats span { font-size: 13px; color: var(--soft); }
+.mini { list-style: none; margin-top: 8px; }
+.mini button { width: 100%; display: grid; grid-template-columns: 40px 1fr; align-items: center; gap: 12px; padding: 8px 0; text-align: left; border-top: 1px solid var(--line); }
+.mini li:first-child button { border-top: 0; }
+.mini img { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; }
+.mini b { display: block; font-size: 14px; font-weight: 600; }
+.mini small { font-size: 12.5px; color: var(--soft); }
+.regs { list-style: none; margin-top: 10px; display: grid; gap: 10px; }
+.regs li { display: grid; grid-template-columns: 96px 1fr 22px; align-items: center; gap: 10px; font-size: 13.5px; }
+.regs .rb { height: 8px; border-radius: 4px; background: var(--fill); overflow: hidden; }
+.regs .rb i { display: block; height: 100%; border-radius: 4px; background: var(--acc); }
+.regs b { text-align: right; font-variant-numeric: tabular-nums; }
+.regs small { grid-column: 1 / -1; margin-top: -8px; font-size: 12px; color: var(--soft); }
+.list .two { display: inline-flex; gap: 18px; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.list .two span { display: grid; text-align: right; min-width: 92px; }
+.list .two small { font-size: 11.5px; font-weight: 500; color: var(--soft); }
