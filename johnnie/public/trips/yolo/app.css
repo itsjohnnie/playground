@@ -816,3 +816,12 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .sea details[open]::details-content, .credits[open]::details-content { height: auto; opacity: 1; }
   @media (prefers-reduced-motion: reduce) { .sea details::details-content, .credits::details-content { transition: none; } }
 }
+/* rows in a list: the one under the pointer stays sharp and its neighbours step back */
+@media (hover: hover) and (pointer: fine) {
+  .list li, .mini li { transition: opacity .22s ease; }
+  .list ul:hover li:not(:hover), .mini:hover li:not(:hover) { opacity: .55; }
+  .list li button > svg:last-child { transition: translate .22s var(--ease), color .2s ease; }
+  .list li:hover button > svg:last-child { translate: 3px 0; color: var(--ink); }
+  .list li img, .mini li img { transition: scale .22s var(--ease); }
+  .list li:hover img, .mini li:hover img { scale: 1.04; }
+}
