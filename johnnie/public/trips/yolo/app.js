@@ -596,9 +596,11 @@ function mountMap() {
     if (part) S.area = true;
     const o = byId(S.sel); if (!DESK.matches && o && !part) { const i = insets(); glMap.jumpTo({ center: lngLat(o), offset: [0, (i.t - i.b) / 2] }); }
     // the credits start folded into their (i) button
-    glMap.once('load', () => mapBox.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show'));
+    // (MapLibre unfolds them again when the sources' credits arrive, so fold them once the first tiles are in too)
+    const fold = () => mapBox.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show');
+    glMap.once('load', fold);
     // the map and its pins appear together once the first tiles are drawn, not piece by piece
-    mapBox.classList.add('wait'); const show = () => mapBox.classList.remove('wait');
+    mapBox.classList.add('wait'); const show = () => { mapBox.classList.remove('wait'); fold(); };
     glMap.once('idle', show); setTimeout(show, 5000);
     // panning somewhere new shows blank blocks until its tiles land; with the whole world's low-detail
     // tiles already fetched, MapLibre has a rough version to draw there straight away
