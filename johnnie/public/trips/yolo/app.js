@@ -80,7 +80,7 @@ function setLang(l) {
   LANG = l; localStorage.setItem(LANG_STORE, l);
   document.documentElement.lang = l;
   S.board = shown(S.raw);
-  document.title = tx('Summer 2027');
+  document.title = 'YOLO27';
   $('#detail').setAttribute('aria-label', tx('Place'));
   render({ keepScroll: true });
   glMap?.setStyle(styled(baseStyle, DARK.matches));
@@ -352,7 +352,7 @@ async function boot() {
   const got = readKey();
   S.key = got.key;
   const es0 = () => (LANG ? isEs() : /^es\b/i.test(navigator.language || ''));
-  if (!S.key) return es0() ? screen('Verano 2027', 'Abre el enlace que te mandó Johnnie. Cada familia tiene el suyo.') : screen('Summer 2027', 'Open the link Johnnie sent you. Each household has its own.');
+  if (!S.key) return es0() ? screen('YOLO27', 'Abre el enlace que te mandó Johnnie. Cada familia tiene el suyo.') : screen('YOLO27', 'Open the link Johnnie sent you. Each household has its own.');
   // a board saved on this device opens right away; the fresh one follows a moment later
   const saved = !got.unconfirmed && savedBoard(S.key);
   if (saved) {
@@ -380,7 +380,7 @@ async function boot() {
 }
 // back to the household already on this device
 async function boot2() {
-  try { S.raw = await loadBoard(); } catch { return screen(tx('Summer 2027'), isEs() ? 'Revisa tu conexión y vuelve a cargar la página.' : 'Check your connection and reload the page.'); }
+  try { S.raw = await loadBoard(); } catch { return screen('YOLO27', isEs() ? 'Revisa tu conexión y vuelve a cargar la página.' : 'Check your connection and reload the page.'); }
   if (!LANG) LANG = S.raw.me?.host ? 'en' : 'es';
   await start();
 }
@@ -391,7 +391,7 @@ async function start() {
   if (!location.search.includes(S.key)) history.replaceState(null, '', `${location.pathname}?k=${S.key}`);
   applyIcon();
   watchForUpdates();
-  document.documentElement.lang = LANG; document.title = tx('Summer 2027'); $('#detail').setAttribute('aria-label', tx('Place'));
+  document.documentElement.lang = LANG; document.title = 'YOLO27'; $('#detail').setAttribute('aria-label', tx('Place'));
   S.board = shown(S.raw);
   if (!MODES.includes(S.mode)) S.mode = 'map';
   S.sel = visible()[0]?.id || opts()[0]?.id;
@@ -1271,7 +1271,7 @@ function invite() {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.close !== undefined) return d.close();
     const url = `${base}#k=${b.dataset.copy || b.dataset.share}`;
-    if (b.dataset.share) { try { await navigator.share({ title: tx('Summer 2027'), text: isEs() ? `${b.dataset.who}, estos son los sitios a los que podríamos ir el próximo verano.` : `${b.dataset.who}, here’s where we might go next summer.`, url }); } catch { /* cancelled */ } return; }
+    if (b.dataset.share) { try { await navigator.share({ title: 'YOLO27', text: isEs() ? `${b.dataset.who}, estos son los sitios a los que podríamos ir el próximo verano.` : `${b.dataset.who}, here’s where we might go next summer.`, url }); } catch { /* cancelled */ } return; }
     try { await navigator.clipboard.writeText(url); b.innerHTML = icon('check', 19, 2.4); b.classList.add('copied'); setTimeout(() => { b.innerHTML = icon('copy', 19); b.classList.remove('copied'); }, 1600); }
     catch { prompt(tx('Copy this link'), url); }
   };

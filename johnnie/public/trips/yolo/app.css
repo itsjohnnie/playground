@@ -68,7 +68,8 @@ h1, h2, h3 { text-wrap: balance; }
 p { text-wrap: pretty; }
 em, i { font-style: normal; }
 svg.i { flex: none; display: block; }
-.boot, .note { padding: 64px 24px; font-size: 17px; color: var(--soft); max-width: 40ch; line-height: 1.45; }
+.boot, .note { padding: 28px 24px; font-size: 17px; color: var(--soft); max-width: 40ch; line-height: 1.45; }
+.note p { max-width: 26ch; text-wrap: balance; }
 .note h1 { font-size: 30px; color: var(--ink); letter-spacing: -0.02em; margin-bottom: 10px; }
 
 /* shared bits */
