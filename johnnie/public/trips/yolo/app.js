@@ -434,6 +434,7 @@ function topbar() {
   const left = visible().filter((o) => !myVote(o.id)).length;
   const answered = opts().filter((o) => myVote(o.id)).length;
   return `<header class="topbar">
+    <button class="logo" data-mode="map" aria-label="YOLO27, ${tx('Map')}"><b>YOLO</b><i>27</i></button>
     <nav class="nav" aria-label="${tx('Views')}"><div class="tabs">${TABS.map(([m, ic, l]) => `<button class="tab" data-mode="${m}" aria-current="${S.mode === m ? 'page' : 'false'}">${icon(ic, 22)}<span>${tx(l)}</span>${m === 'swipe' && left ? `<i class="badge" aria-label="${isEs() ? `Quedan ${left}` : `${left} left`}">${left > 99 ? '99+' : left}</i>` : ''}</button>`).join('')}</div></nav>
     <div class="who"><span class="me"><span class="av sm">${ini(me())}</span><b>${pair(me())}</b><span class="role">${isHost() ? tx('Host') : answeredN(answered)}</span></span>
       ${isHost() ? `<button class="btn sm" data-invite>${icon('share', 17)} ${tx('Links')}</button>` : ''}</div>
@@ -525,8 +526,8 @@ document.addEventListener('scroll', (e) => {
 const TILES = 'https://tiles.openfreemap.org/styles/positron';
 const DARK = matchMedia('(prefers-color-scheme: dark)');
 const MAP_COLORS = {
-  light: { bg: '#f2f2ef', water: '#a9d4ec', park: '#d7ead0', wood: '#d2e6c9', ice: '#fafafa', res: '#ebeae6', bldg: '#e3e2dd', road: '#ffffff', minor: '#fbfbfa', casing: '#dedcd6', rail: '#d6d4cf', border: '#b9b8b3', text: '#55595f', halo: '#ffffff', wtext: '#4f7f9e' },
-  dark: { bg: '#3a414b', water: '#11283b', park: '#364a3e', wood: '#35483c', ice: '#48505b', res: '#3e454f', bldg: '#454c57', road: '#505864', minor: '#474f5a', casing: '#3a414b', rail: '#58606b', border: '#7a838f', text: '#e0e5ea', halo: '#2c323a', wtext: '#8fb6d6' },
+  light: { bg: '#f3f2ee', water: '#c7dfee', park: '#e3ecdc', wood: '#e0eada', ice: '#fbfbfa', res: '#eeede9', bldg: '#e6e5e0', road: '#ffffff', minor: '#f9f9f7', casing: '#e4e2dc', rail: '#dddbd5', border: '#cfcdc6', text: '#5d636b', place: '#858b93', halo: '#f3f2ee', wtext: '#7ea3bf' },
+  dark: { bg: '#222933', water: '#131a23', park: '#243029', wood: '#243029', ice: '#2b3340', res: '#262d38', bldg: '#2c3440', road: '#343d4a', minor: '#2b333f', casing: '#222933', rail: '#38414e', border: '#3b4654', text: '#a3adba', place: '#7f8a98', halo: '#222933', wtext: '#4f6a85' },
 };
 // map lettering in the app's own face: Bricolage glyphs built into fonts/, with Noto Sans filling scripts it lacks
 const GLYPHS = new URL('fonts/{fontstack}/{range}.pbf', location.href).href.replace(/%7B/g, '{').replace(/%7D/g, '}');
@@ -543,7 +544,11 @@ function styled(style, dark) {
     else if (fill && /^landcover_(ice|glacier)/.test(id)) p['fill-color'] = c.ice;
     else if (id === 'landuse_residential') p['fill-color'] = c.res;
     else if (id === 'building') { p['fill-color'] = c.bldg; p['fill-outline-color'] = c.bldg; }
-    else if (id.startsWith('boundary')) p['line-color'] = c.border;
+    else if (id.startsWith('boundary')) {
+      // borders are a hairline, there to be found, not seen first
+      p['line-color'] = c.border; p['line-width'] = id === 'boundary_3' ? 0.6 : ['interpolate', ['linear'], ['zoom'], 2, 0.7, 8, 1.2]; delete p['line-opacity'];
+      if (id === 'boundary_3') l.minzoom = 6;
+    }
     else if (line && /casing/.test(id)) p['line-color'] = c.casing;
     else if (line && /rail/.test(id)) p['line-color'] = c.rail;
     else if (line && /highway|road|tunnel|bridge|aeroway/.test(id)) p['line-color'] = /minor|path|pier|subtle/.test(id) ? c.minor : c.road;
@@ -554,7 +559,17 @@ function styled(style, dark) {
       if (l.layout?.['text-field']) l.layout['text-font'] = [/Bold/.test(String(l.layout['text-font'])) ? 'Bricolage Bold' : 'Bricolage Regular'];
       if (l.layout?.['text-field']) l.layout['text-field'] = ['coalesce', ['get', `name:${LANG || 'en'}`], ['get', 'name:en'], ['get', 'name:latin'], ['get', 'name']];
       if (/shield|highway-name|airport/.test(id)) (l.layout ||= {}).visibility = 'none'; // road numbers and airports are noise here
-      p['text-color'] = /water/.test(id) ? c.wtext : c.text; p['text-halo-color'] = c.halo; p['text-halo-width'] = 1.2;
+      // A quiet map: countries in a soft tone, towns softer still and only once you are close enough
+      // to want them, so the photo pins are what you read first.
+      const country = /^label_country/.test(id);
+      p['text-color'] = /water/.test(id) ? c.wtext : country ? c.text : c.place; p['text-halo-color'] = /water/.test(id) ? c.water : c.halo; p['text-halo-width'] = 1;
+      if (l.layout?.['text-field']) l.layout['text-font'] = [country ? 'Bricolage Bold' : 'Bricolage Regular'];
+      if (country) l.layout['text-size'] = ['interpolate', ['linear'], ['zoom'], 1, 9, 4, 12, 7, 15];
+      if (id === 'label_city_capital') { l.minzoom = 4.5; l.layout['text-size'] = ['interpolate', ['linear'], ['zoom'], 4, 10.5, 7, 12.5, 11, 17]; }
+      if (id === 'label_city') { l.minzoom = 5.5; l.layout['text-size'] = ['interpolate', ['linear'], ['zoom'], 5, 10, 7, 12, 11, 16]; }
+      if (id === 'label_town') l.minzoom = 8;
+      if (id === 'label_state' || id === 'label_other') (l.layout ||= {}).visibility = 'none';
+      if (/^label_city/.test(id)) { delete l.layout['icon-image']; l.layout['text-anchor'] = 'center'; l.layout['text-offset'] = [0, 0]; }
     }
   }
   // Under the detailed map sits a rough one made of a few low-detail tiles covering the whole world.
