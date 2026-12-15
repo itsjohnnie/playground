@@ -999,10 +999,12 @@ async function decide(v) {
     card.style.opacity = '0';
     await new Promise((r) => setTimeout(r, 220));
   }
-  if (myVote(oid) !== v) await setVote(oid, v); // the deck always sets, never clears
+  const was = myVote(oid);
+  if (was !== v) await setVote(oid, v); // the deck always sets, never clears
   S.deckAt++;
   deciding = false;
   render();
+  if (was !== v && hh().length > 1 && likes(v) && yesFrom(byId(oid)).length === hh().length) cheer(oid, v);
 }
 
 // ── answers ──────────────────────────────────────────
@@ -1120,6 +1122,26 @@ function invite() {
 
 // ── events ───────────────────────────────────────────
 const saved = (v) => { if (v === 'yes') toast(tx('Saved. Everyone can see you like it.')); if (v === 'love') toast(tx('A favorite. Everyone can see you love it.')); };
+// small celebrations: a like pops its heart; a love, or the vote that gets every family on board,
+// sends a few sparks out of it. The one that gets everyone on board also gets its own message.
+function cheer(oid, v) {
+  const o = byId(oid);
+  if (!o || !likes(v)) return saved(v);
+  const all = hh().length > 1 && yesFrom(o).length === hh().length, id = CSS.escape(oid);
+  for (const b of document.querySelectorAll(`[data-oid="${id}"][data-vote="${v}"][aria-pressed="true"], [data-actmore="${id}"][aria-pressed="true"], .like.on[data-like="${id}"]`)) {
+    b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+    if ((v === 'love' || all) && !REDUCED.matches) spark(b, v);
+  }
+  if (!all) return saved(v);
+  toast(isEs() ? `A todos les gusta ${o.name}.` : `Everyone’s in on ${o.name}.`);
+}
+function spark(b, v) {
+  const ic = b.querySelector('.i'), br = b.getBoundingClientRect(), ir = (ic || b).getBoundingClientRect();
+  const s = document.createElement('i'); s.className = `spark ${v}`; s.setAttribute('aria-hidden', 'true');
+  s.style.left = `${ir.left - br.left + ir.width / 2}px`; s.style.top = `${ir.top - br.top + ir.height / 2}px`;
+  s.innerHTML = Array.from({ length: 8 }, (_, i) => `<i style="--a:${i * 45 + 22}deg"></i>`).join('');
+  b.append(s); setTimeout(() => s.remove(), 700);
+}
 const go = (mode) => { document.getElementById('toast').hidden = true; S.mode = mode; localStorage.setItem(MODE_STORE, mode); if (mode === 'swipe') resetDeck(); render(); scrollTo(0, 0); };
 document.addEventListener('click', async (e) => {
   if (e.target.closest('#invite')) return;
@@ -1157,9 +1179,9 @@ document.addEventListener('click', async (e) => {
   }
   if (ds.open) return S.mode === 'map' && DESK.matches ? openPane(ds.open) : openDetail(ds.open);
   if (ds.info !== undefined) { const id = S.deckIds[S.deckAt]; if (id) openDetail(id); return; }
-  if (ds.like) { const v = await setVote(ds.like, myVote(ds.like) === 'love' ? 'love' : 'yes'); render({ keepScroll: true }); saved(v); return; }
+  if (ds.like) { const v = await setVote(ds.like, myVote(ds.like) === 'love' ? 'love' : 'yes'); render({ keepScroll: true }); cheer(ds.like, v); return; }
   if (ds.actmore) { S.actOpen = ds.actmore; render({ keepScroll: true }); document.querySelector(`.act [data-vote][data-oid="${CSS.escape(ds.actmore)}"][aria-pressed="true"]`)?.focus({ preventScroll: true }); return; }
-  if (ds.vote) { S.actOpen = null; const v = await setVote(ds.oid, ds.vote); render({ keepScroll: true }); saved(v); return; }
+  if (ds.vote) { S.actOpen = null; const v = await setVote(ds.oid, ds.vote); render({ keepScroll: true }); cheer(ds.oid, v); return; }
   if (ds.swipe) return decide(ds.swipe);
   if (ds.back !== undefined) { S.deckAt = Math.max(0, S.deckAt - 1); render(); return; }
   if (ds.again !== undefined) { S.deckIds = visible().map((o) => o.id); S.deckAt = 0; render(); return; }

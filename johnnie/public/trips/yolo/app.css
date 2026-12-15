@@ -272,6 +272,7 @@ svg.i { flex: none; display: block; }
 .ext { display: inline-flex; align-items: center; gap: 8px; margin-top: 28px; font-size: 14.5px; font-weight: 600; text-decoration: none; padding: 11px 16px; border-radius: 999px; background: var(--fill); }
 .act { position: sticky; bottom: calc(var(--tabbar) + env(safe-area-inset-bottom)); z-index: var(--z-sticky); display: flex; gap: 10px; padding: 14px 18px; background: var(--card); border-top: 1px solid var(--line); margin-top: 36px; }
 .act button { flex: 1 1 0; min-width: 0; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 13.5px; font-weight: 600; white-space: nowrap; border-radius: 18px; padding: 9px 6px 8px; background: var(--fill); transition: background-color .2s ease, color .2s ease, transform .16s var(--ease); }
+.act button { position: relative; }
 .act button:active { transform: scale(.97); }
 .act button .i { flex: none; }
 .act button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -579,3 +580,17 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
   dialog, dialog:not([open]) { transform: none !important; }
 }
+
+/* small celebrations: the heart pops on a like; a love (or everyone agreeing) sends sparks out of it */
+.pop .i { animation: pop .34s var(--ease); }
+@keyframes pop { from { transform: scale(.55); } }
+.spark { position: absolute; width: 0; height: 0; pointer-events: none; z-index: 1; }
+.spark i { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: spark .6s var(--ease) forwards; }
+.spark i:nth-child(even) { width: 4px; height: 4px; left: -2px; top: -2px; animation-duration: .5s; }
+@keyframes spark { from { transform: rotate(var(--a)) translateY(-8px) scale(1); opacity: 1; } 70% { opacity: 1; } to { transform: rotate(var(--a)) translateY(-30px) scale(.4); opacity: 0; } }
+/* the end of the deck: the check draws itself in */
+.done .big { animation: done-in .4s var(--ease); }
+.done .big .i path { stroke-dasharray: 24; animation: draw .45s .12s var(--ease) both; }
+@keyframes done-in { from { transform: scale(.8); opacity: 0; } }
+@keyframes draw { from { stroke-dashoffset: 24; } }
+@media (prefers-reduced-motion: reduce) { .pop .i, .done .big, .done .big .i path { animation: none; } }
