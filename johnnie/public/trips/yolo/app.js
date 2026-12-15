@@ -222,6 +222,10 @@ let toastT;
 function toast(msg, ic = '') {
   const t = document.getElementById('toast');
   t.innerHTML = `${ic ? icon(ic, 18, 2.2) : ''}<span>${esc(msg)}</span>`; t.classList.toggle('big', ic === 'star'); t.hidden = false;
+  // beside the map, the message sits right above the answer bar it is about, not across the pane's edge
+  const a = DESK.matches && document.querySelector('.pact .act'), r = a?.getBoundingClientRect();
+  if (r && r.width) { const cx = r.left + r.width / 2, half = Math.min(cx, innerWidth - cx) - 16; t.style.left = `${cx - half}px`; t.style.right = `${innerWidth - cx - half}px`; t.style.bottom = `${innerHeight - r.top + 14}px`; }
+  else t.style.left = t.style.right = t.style.bottom = '';
   clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 3200 + msg.length * 20);
 }
 
