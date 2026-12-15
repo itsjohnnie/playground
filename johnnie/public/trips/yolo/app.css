@@ -8,7 +8,7 @@
   --card: oklch(1 0 0);
   --ink: oklch(0.21 0.005 250);
   --soft: oklch(0.47 0.006 250);
-  --land: oklch(0.905 0.004 250);
+  --land: oklch(0.905 0.004 250); --skel: oklch(0.925 0.005 250); --sheen: oklch(1 0 0 / .6);
   --line: oklch(0.9 0.004 250);
   --fill: oklch(0.21 0.01 250 / 0.06);
   --heart: oklch(0.6 0.17 38);
@@ -34,7 +34,7 @@
     --card: oklch(0.215 0.015 255);
     --ink: oklch(0.95 0.005 250);
     --soft: oklch(0.74 0.012 250);
-    --land: oklch(0.3 0.016 255);
+    --land: oklch(0.3 0.016 255); --skel: oklch(0.27 0.012 255); --sheen: oklch(1 0 0 / .05);
     --line: oklch(0.3 0.015 255);
     --fill: oklch(0.95 0.01 250 / 0.08);
     --heart: oklch(0.71 0.16 42);
@@ -146,7 +146,9 @@ svg.i { flex: none; display: block; }
 .mapstage { position: absolute; inset: 0; overflow: hidden; }
 .mapslot { position: absolute; inset: 0; }
 .mapslot > .glmap { position: absolute; inset: 0; background: var(--land); }
-.glmap .maplibregl-canvas { outline: none; }
+.glmap .maplibregl-canvas { outline: none; transition: opacity .4s ease; }
+.glmap .pins { transition: opacity .4s ease; }
+.glmap.wait .maplibregl-canvas, .glmap.wait .pins { opacity: 0; }
 .glmap.moving .pin .tip { opacity: 0; }
 .maperr { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; color: var(--soft); }
 .glmap .maplibregl-ctrl-attrib, .glmap .maplibregl-ctrl-attrib.maplibregl-compact { font-size: 11px; background: color-mix(in oklch, var(--card) 85%, transparent); color: var(--soft); }
@@ -154,11 +156,11 @@ svg.i { flex: none; display: block; }
 .glmap .maplibregl-ctrl-attrib-button { filter: var(--attrib-icon, none); }
 .mapstage .maplibregl-ctrl-bottom-right { right: auto; left: 0; margin-bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 128px); }
 .pins { position: absolute; inset: 0; pointer-events: none; }
-.pin { position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer; border-radius: 50%; padding: 0; transform: translate(-50%, -50%); background: var(--ring); box-shadow: 0 0 0 2.5px var(--ring), 0 3px 10px oklch(0.25 0.06 240 / .3); transition: transform .16s var(--ease), box-shadow .2s ease; }
+.pin { position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer; border-radius: 50%; padding: 0; transform: translate(-50%, -50%); background: var(--skel); box-shadow: 0 0 0 2.5px var(--ring), 0 3px 10px oklch(0.25 0.06 240 / .3); transition: transform .16s var(--ease), box-shadow .2s ease; }
 .pin.in { animation: pin-in .24s var(--ease) both; }
 @keyframes pin-in { from { opacity: 0; transform: translate(-50%, -50%) scale(.9); } }
 .pin.out { opacity: 0; transform: translate(-50%, -50%) scale(.9); pointer-events: none; transition: opacity .14s ease, transform .14s ease; }
-.pin img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; color: transparent; background: var(--sh1); }
+.pin img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; color: transparent; }
 .pin:active { transform: translate(-50%, -50%) scale(.94); }
 .pin.hot { transform: translate(-50%, -50%) scale(1.14); z-index: 3; }
 .pin .tip { position: absolute; left: 50%; bottom: calc(100% + 8px); translate: -50% 4px; padding: 5px 10px; border-radius: 999px; background: var(--card); color: var(--ink); box-shadow: var(--lift-hi); font-size: 13px; font-weight: 600; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s ease, translate .2s var(--ease); }
@@ -185,7 +187,7 @@ svg.i { flex: none; display: block; }
 .pk[aria-current="true"] { box-shadow: 0 0 0 2.5px var(--acc), var(--lift-hi); }
 .pkb { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 8px; text-align: left; border-radius: 22px; transition: transform .16s var(--ease); }
 .pkb:active { transform: scale(.98); }
-.pkb img { width: 92px; height: 92px; flex: none; border-radius: 15px; object-fit: cover; color: transparent; background: var(--land); }
+.pkb img { width: 92px; height: 92px; flex: none; border-radius: 15px; object-fit: cover; color: transparent; background: var(--skel); }
 .pkt { min-width: 0; display: flex; flex-direction: column; gap: 3px; padding-right: 40px; }
 .pkw, .pkg { font-size: 12.5px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pkt b { font-size: 16.5px; font-weight: 700; line-height: 1.15; letter-spacing: -0.01em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -200,7 +202,7 @@ svg.i { flex: none; display: block; }
 .sh h2 { font-size: 16px; font-weight: 700; }
 
 /* ── gallery ───────────────────────────────────────── */
-.galw { position: relative; overflow: hidden; background: var(--land); }
+.galw { position: relative; overflow: hidden; background: var(--skel); }
 .gal { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; height: 100%; }
 .gal::-webkit-scrollbar { display: none; }
 .gal figure { flex: none; width: 100%; height: 100%; position: relative; scroll-snap-align: start; scroll-snap-stop: always; }
@@ -294,8 +296,14 @@ svg.i { flex: none; display: block; }
 .xc { position: relative; }
 .xc .galw::after { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; box-shadow: inset 0 0 0 3px var(--acc); opacity: 0; pointer-events: none; transition: opacity .15s ease; }
 .xc.hot .galw::after { opacity: 1; }
-img.ld { opacity: 0; }
-img { transition: opacity .3s ease; }
+/* a photo on its way shows a soft shimmer in its spot, then fades in over it */
+img.ld.ld { background: linear-gradient(100deg, transparent 30%, var(--sheen) 50%, transparent 70%) var(--skel); background-size: 250% 100%; animation: sheen 1.5s linear infinite; }
+/* a photo that failed leaves its quiet placeholder, never a broken-image icon */
+img.bad { visibility: hidden; }
+img.fi { animation: img-in .35s var(--ease); }
+@keyframes sheen { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+@keyframes img-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { img.ld.ld { animation: none; } }
 .xc .galw { aspect-ratio: 4 / 3; border-radius: 20px; clip-path: inset(0 round 20px); }
 .like { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: oklch(0.15 0.01 255 / .38); transition: transform .16s var(--ease), background-color .2s ease; }
 .like:active { transform: scale(.9); }
@@ -327,7 +335,7 @@ img { transition: opacity .3s ease; }
 .cph { position: relative; flex: 1 1 auto; min-height: 180px; clip-path: inset(0 round 26px 26px 0 0); }
 /* a soft shade at the top so the photo bars always read */
 .cph::after { content: ''; position: absolute; inset: 0 0 auto 0; height: 76px; background: linear-gradient(oklch(0.1 0.01 255 / .42), oklch(0.1 0.01 255 / 0)); pointer-events: none; }
-.cph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; background: var(--land); }
+.cph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; background: var(--skel); }
 .bars { position: absolute; z-index: 1; left: 22px; right: 22px; top: 12px; display: flex; gap: 4px; }
 .bars i { flex: 1; height: 3px; border-radius: 2px; background: oklch(1 0 0 / .45); }
 .bars i.on { background: #fff; }
@@ -506,7 +514,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .mosaic.m5 { grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 1fr 1fr; }
   .mosaic.m3 { grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; }
   .mosaic.m5 .mo:first-child, .mosaic.m3 .mo:first-child { grid-row: span 2; }
-  .mo { position: relative; padding: 0; overflow: hidden; background: var(--land); }
+  .mo { position: relative; padding: 0; overflow: hidden; background: var(--skel); }
   .mo img { width: 100%; height: 100%; object-fit: cover; display: block; color: transparent; transition: filter .2s ease, opacity .3s ease; }
   .mo:hover img { filter: brightness(.92); }
   .allph { position: absolute; right: 14px; bottom: 14px; background: var(--card); box-shadow: var(--lift-hi); }
