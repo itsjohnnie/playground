@@ -505,9 +505,11 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .pmain h3 svg { color: var(--soft); }
   /* the answer bar stays at the bottom of the pane while you read */
   /* the answer buttons float as one small pill at the bottom of the pane, not a full-width bar */
-  .pact { max-width: 760px; position: sticky; bottom: 20px; z-index: var(--z-sticky); display: flex; justify-content: center; margin: 36px 0 -28px; pointer-events: none; }
+  .pact { max-width: 760px; position: sticky; bottom: 20px; z-index: var(--z-sticky); display: flex; justify-content: center; margin: 60px 0 -28px; pointer-events: none; }
   .pq { display: none; }
-  .pact .act { position: static; pointer-events: auto; flex: none; gap: 4px; margin: 0; padding: 5px; border: 0; border-radius: 999px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 8px 24px -6px var(--shade); }
+  /* content slides under the pill through a soft fade, so the pill never sits on top of buttons mid-scroll */
+  .pact::before { content: ""; position: absolute; left: -28px; width: 100cqw; bottom: -20px; height: 160px; background: linear-gradient(to bottom, color-mix(in oklch, var(--bg) 0%, transparent), var(--bg) 55%); pointer-events: none; }
+  .pact .act { position: relative; bottom: auto; pointer-events: auto; flex: none; gap: 4px; margin: 0; padding: 5px; border: 0; border-radius: 999px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 8px 24px -6px var(--shade); }
   .pact .act button { flex: none; flex-direction: row; gap: 7px; padding: 9px 16px; border-radius: 999px; font-size: 14px; }
   .pact .act .no:not([aria-pressed="true"]) { background: none; }
   #photos { width: min(1200px, calc(100vw - 48px)); max-height: 92dvh; padding: 0; overflow: hidden; background: #0b0d10; }
