@@ -562,11 +562,20 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .pact .act .no:not([aria-pressed="true"]) { background: none; }
   .pact .act.one .more { width: auto; padding: 9px 13px; background: none; }
   .pact .act.one .more:hover { background: var(--fill); color: var(--ink); }
-  #photos { width: min(1200px, calc(100vw - 48px)); max-height: 92dvh; padding: 0; overflow: hidden; background: #0b0d10; }
-  #photos .lb { height: min(80dvh, 800px); }
-  #photos .lb img { object-fit: contain; }
+  /* The photo viewer fills the screen: the photo you are on in the middle, its neighbours dimmed on either side. */
+  #photos { --pw: min(1180px, 70vw); width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; padding: 0; border-radius: 0; overflow: hidden; background: oklch(0.1 0.012 255 / .96); display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; }
+  #photos:not([open]) { display: none; }
+  #photos .lb { width: 100%; height: min(82dvh, 820px); background: none; overflow: visible; }
+  #photos .lb .gal { gap: 56px; padding-inline: calc((100% - var(--pw)) / 2); scroll-padding-inline: calc((100% - var(--pw)) / 2); }
+  #photos .lb figure { width: var(--pw); border-radius: 18px; overflow: hidden; scroll-snap-align: center; opacity: .28; cursor: pointer; transition: opacity .3s ease; background: oklch(0.14 0.012 255); }
+  #photos .lb figure.cur { opacity: 1; cursor: default; }
+  #photos .lb img { object-fit: cover; }
   #photos .lb figure::after { display: none; }
-  #photos .close { position: absolute; top: 12px; right: 12px; z-index: 3; background: oklch(1 0 0 / .92); color: oklch(0.2 0.01 255); box-shadow: 0 2px 8px oklch(0 0 0 / .18); }
+  #photos .lb .gn { right: auto; left: 50%; translate: -50% 0; bottom: -34px; background: none; font-size: 13.5px; color: oklch(1 0 0 / .8); }
+  #photos .lb .ga { display: grid; opacity: 1; }
+  #photos .lb .ga.prev { left: calc((100% - var(--pw)) / 2 + 14px); }
+  #photos .lb .ga.next { right: calc((100% - var(--pw)) / 2 + 14px); }
+  #photos .close { position: fixed; top: 18px; right: 18px; z-index: 3; background: oklch(1 0 0 / .92); color: oklch(0.2 0.01 255); box-shadow: 0 2px 8px oklch(0 0 0 / .18); }
   .side .sheet { margin: 0; border-radius: 0; box-shadow: none; min-height: 100%; display: flex; flex-direction: column; }
   .side .sheet .grab { display: none; }
   .side .sheet .hero { margin: 0; border-radius: 0; clip-path: none; aspect-ratio: auto; height: 320px; flex: none; }
@@ -663,3 +672,13 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .hrow { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .hrow h2 { min-width: 0; }
 .hrow .shr { flex: none; margin-top: 2px; }
+
+/* photo credits, tucked at the bottom of Settings */
+.credits summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--soft); list-style: none; }
+.credits summary::-webkit-details-marker { display: none; }
+.credits summary::after { content: '+'; float: right; font-weight: 500; }
+.credits[open] summary::after { content: '–'; }
+.credits ul { margin-top: 10px; display: grid; gap: 6px; font-size: 13px; }
+.credits li { display: flex; justify-content: space-between; gap: 16px; }
+.credits li b { font-weight: 600; }
+.credits li span { color: var(--soft); text-align: right; }
