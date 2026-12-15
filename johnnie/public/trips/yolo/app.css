@@ -629,7 +629,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .seg button[aria-pressed="true"] { background: var(--card); color: var(--acc-ink); box-shadow: 0 0 0 1px var(--line); }
 .pr.off { color: var(--soft); font-weight: 600; }
 .seas { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 10px; }
-.sea { padding: 16px 18px; border-radius: 18px; background: var(--fill); }
+.sea { padding: 16px 18px; border-radius: 18px; background: var(--fill); display: flex; flex-direction: column; }
 .sea.on { box-shadow: inset 0 0 0 1.5px var(--acc); }
 .seah { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .sea h4 { font-size: 14px; font-weight: 600; }
@@ -642,6 +642,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .sea dl:empty { display: none; }
 .sea dt { font-size: 12px; font-weight: 600; color: var(--soft); margin-top: 12px; }
 .sea dd { font-size: 14px; line-height: 1.4; margin: 1px 0 0; text-wrap: pretty; }
+.sea dl { flex: 1; }
 .sea details { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; }
 .sea summary { cursor: pointer; font-weight: 600; color: var(--soft); list-style: none; }
 .sea summary::-webkit-details-marker { display: none; }
