@@ -15,7 +15,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
 // ── vocabulary ───────────────────────────────────────
 const KINDS = [['beach', 'Beach'], ['lake', 'Lake'], ['countryside', 'Countryside'], ['coast', 'Coast'], ['mountains', 'Mountains']];
-const WHERE = ['Caribbean', 'Americas', 'Europe', 'Indian Ocean', 'Pacific', 'Asia'];
+const WHERE = ['Caribbean', 'Americas', 'Europe', 'Africa', 'Indian Ocean', 'Pacific', 'Asia'];
 const TAGS = [['white_sand', 'White sand'], ['calm_water', 'Calm water'], ['kids_club', 'Kids club'], ['nanny', 'Babysitting'], ['pool', 'Pool'], ['villa', 'Whole house'], ['all_inclusive', 'All-inclusive']];
 const STAYS = [['hotel', 'Hotel'], ['rental', 'Airbnb']];
 const stayOf = (o) => ((o.tags || []).includes('rental') ? 'rental' : 'hotel');
@@ -25,7 +25,7 @@ const SORTS = [['suggested', 'Suggested'], ['loved', 'Most loved'], ['price', 'L
 const KIND = Object.fromEntries(KINDS), TAG = Object.fromEntries(TAGS);
 const ON = { restaurant: 'Restaurant', chef: 'Chef', nanny: 'Nanny', spa: 'Spa' };
 const MODES = ['map', 'explore', 'swipe', 'answers', 'settings'];
-const WHERE_ES = { Caribbean: 'Caribe', Americas: 'América', Europe: 'Europa', 'Indian Ocean': 'Océano Índico', Pacific: 'Pacífico', Asia: 'Asia' };
+const WHERE_ES = { Caribbean: 'Caribe', Americas: 'América', Europe: 'Europa', Africa: 'África', 'Indian Ocean': 'Océano Índico', Pacific: 'Pacífico', Asia: 'Asia' };
 
 // ── language ─────────────────────────────────────────
 // English or Spanish (neutral, for Argentina and Spain alike). Each device remembers its choice;
@@ -1308,7 +1308,8 @@ document.addEventListener('pointerover', (e) => {
   for (const i of ids) document.querySelector(`#lp [data-card="${CSS.escape(i)}"]`)?.classList.add('hot');
 });
 // which hand is driving: focus rings show only while the keyboard is
-addEventListener('keydown', (e) => { if (!e.metaKey && !e.ctrlKey && !e.altKey) document.documentElement.classList.add('kbd'); }, true);
+// (only Tab counts: arrow keys flip photos and Esc closes things, and neither should light up a ring)
+addEventListener('keydown', (e) => { if (e.key === 'Tab') document.documentElement.classList.add('kbd'); }, true);
 addEventListener('pointerdown', () => document.documentElement.classList.remove('kbd'), true);
 // a photo that isn't ready shows a soft shimmer, then fades in when it arrives
 const fadeIns = (root) => root.querySelectorAll?.('img:not(.ld)').forEach((im) => { if (!im.complete) im.classList.add('ld'); });
