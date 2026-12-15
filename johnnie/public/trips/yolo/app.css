@@ -105,18 +105,19 @@ svg.i { flex: none; display: block; }
 .chip i { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--acc); color: var(--on-acc); font-size: 11px; font-weight: 700; display: grid; place-items: center; }
 .faces { display: flex; gap: 3px; }
 .face { width: 25px; height: 25px; border-radius: 50%; display: grid; place-items: center; font-size: 9.5px; font-weight: 700; }
-/* the app colour: teal by default, or red, green or purple from Settings. --tint fills with --on-tint text on it;
+/* the app colour: teal by default, or red, green or purple from Settings. The four are one family: the same
+   lightness, and a chroma matched to what each hue can carry, so none shouts over the others. --tint fills with --on-tint text on it;
    --tint-ink is the colour for a label on the page. A like's heart wears this colour too; a favourite's star is always yellow (--love). */
-:root, :root[data-fav="teal"], .fav i[data-c="teal"] { --tint: oklch(0.46 0.085 195); --on-tint: oklch(0.99 0 0); --tint-ink: oklch(0.46 0.085 195); }
-:root[data-fav="red"], .fav i[data-c="red"] { --tint: oklch(0.52 0.19 27); --on-tint: oklch(0.99 0 0); --tint-ink: oklch(0.52 0.19 27); }
-:root[data-fav="green"], .fav i[data-c="green"] { --tint: oklch(0.48 0.13 148); --on-tint: oklch(0.99 0 0); --tint-ink: oklch(0.48 0.13 148); }
-:root[data-fav="purple"], .fav i[data-c="purple"] { --tint: oklch(0.5 0.17 300); --on-tint: oklch(0.99 0 0); --tint-ink: oklch(0.48 0.17 300); }
+:root, :root[data-fav="teal"], .fav i[data-c="teal"] { --tint: oklch(0.5 0.088 195); --on-tint: oklch(0.99 0 0); --tint-ink: oklch(0.48 0.088 195); }
+:root[data-fav="red"], .fav i[data-c="red"] { --tint: oklch(0.5 0.14 27); --on-tint: oklch(0.99 0 0); --tint-ink: oklch(0.48 0.14 27); }
+:root[data-fav="green"], .fav i[data-c="green"] { --tint: oklch(0.5 0.115 150); --on-tint: oklch(0.99 0 0); --tint-ink: oklch(0.48 0.115 150); }
+:root[data-fav="purple"], .fav i[data-c="purple"] { --tint: oklch(0.5 0.14 300); --on-tint: oklch(0.99 0 0); --tint-ink: oklch(0.48 0.14 300); }
 @media (prefers-color-scheme: dark) {
   :root { --love-ink: oklch(0.87 0.15 93); }
-  :root, :root[data-fav="teal"], .fav i[data-c="teal"] { --tint: oklch(0.53 0.09 195); --tint-ink: oklch(0.8 0.1 190); }
-  :root[data-fav="red"], .fav i[data-c="red"] { --tint: oklch(0.56 0.19 27); --tint-ink: oklch(0.76 0.14 25); }
-  :root[data-fav="green"], .fav i[data-c="green"] { --tint: oklch(0.53 0.13 148); --tint-ink: oklch(0.8 0.15 148); }
-  :root[data-fav="purple"], .fav i[data-c="purple"] { --tint: oklch(0.56 0.17 300); --tint-ink: oklch(0.8 0.12 300); }
+  :root, :root[data-fav="teal"], .fav i[data-c="teal"] { --tint: oklch(0.56 0.088 195); --tint-ink: oklch(0.8 0.07 195); }
+  :root[data-fav="red"], .fav i[data-c="red"] { --tint: oklch(0.56 0.14 27); --tint-ink: oklch(0.8 0.112 27); }
+  :root[data-fav="green"], .fav i[data-c="green"] { --tint: oklch(0.56 0.115 150); --tint-ink: oklch(0.8 0.092 150); }
+  :root[data-fav="purple"], .fav i[data-c="purple"] { --tint: oklch(0.56 0.14 300); --tint-ink: oklch(0.8 0.112 300); }
 }
 .face.yes { background: var(--heart); color: var(--on-heart); }
 .face.love { background: var(--love); color: var(--on-love); }
@@ -456,7 +457,7 @@ dialog { border: 0; background: var(--card); color: var(--ink); width: 100%; max
 dialog[open] { transform: none; opacity: 1; }
 @starting-style { dialog[open] { transform: translateY(100%); } }
 dialog:not([open]) { transform: translateY(100%); }
-dialog::backdrop { background: oklch(0.1 0.02 255 / .42); transition: opacity .3s ease, overlay .3s allow-discrete, display .3s allow-discrete; opacity: 1; }
+dialog::backdrop { background: oklch(0.08 0.02 255 / .7); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); transition: opacity .3s ease, overlay .3s allow-discrete, display .3s allow-discrete; opacity: 1; }
 @starting-style { dialog[open]::backdrop { opacity: 0; } }
 dialog .grab { top: 0; margin-bottom: 16px; }
 dialog.dragging { user-select: none; }
