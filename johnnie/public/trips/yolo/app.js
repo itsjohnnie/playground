@@ -1359,9 +1359,12 @@ function spark(b, v) {
   s.innerHTML = Array.from({ length: 8 }, (_, i) => `<i style="--a:${i * 45 + 22}deg"></i>`).join('');
   b.append(s); setTimeout(() => s.remove(), 700);
 }
-// Arriving on a view: its cards and rows fade up one after another. Barely there, and only for what is on screen;
+// The first time a view is shown, its cards and rows fade up one after another. Barely there, and only for what is on screen;
 // everything is already in place underneath, so nothing waits on it and a hidden tab just skips it.
+const ARRIVED = new Set();
 function arrive() {
+  if (ARRIVED.has(S.mode)) return; // once a view has come in, it is in: coming back to it does not replay
+  ARRIVED.add(S.mode);
   if (REDUCED.matches || document.hidden) return;
   const vh = innerHeight, seen = [];
   for (const el of document.querySelectorAll('.xc, .answers .card, .answers .list li, .settings .card')) {
