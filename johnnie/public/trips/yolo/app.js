@@ -53,7 +53,7 @@ const ES = {
   'Nothing matches': 'No hay coincidencias', 'Try fewer filters.': 'Prueba con menos filtros.', 'Clear filters': 'Borrar filtros',
   'Previous photo': 'Foto anterior', 'Next photo': 'Foto siguiente', 'Zoom in': 'Acercar', 'Zoom out': 'Alejar', 'Show all': 'Ver todo',
   'You love it': 'Te encanta', 'Love it': 'Me encanta', Close: 'Cerrar', 'Your room': 'Tu habitación', 'Who likes it': 'A quién le gusta', 'Nobody yet': 'A nadie todavía',
-  'With flights': 'Con vuelos', 'Without flights': 'Sin vuelos', 'What it has': 'Qué tiene', 'The catch': 'Inconvenientes', 'Where everyone sleeps': 'Dónde duerme cada uno',
+  'With flights': 'Con vuelos', 'Without flights': 'Sin vuelos', 'What it has': 'Qué tiene', 'The catch': 'Inconvenientes', 'Pros and cons': 'Pros y contras', 'Why it works': 'A favor', 'Watch out': 'En contra', 'Where everyone sleeps': 'Dónde duerme cada uno',
   'Search the web': 'Buscar en internet', 'Not for us': 'No, gracias', Sort: 'Ordenar', 'You love this. Tap to undo': 'Te encanta. Toca para deshacer', 'You passed': 'Lo descartaste',
   Has: 'Tiene', Yes: 'Sí', Pass: 'Paso', 'Go again': 'Empezar de nuevo', 'Back to the last one': 'Volver al anterior', 'More about this place': 'Más sobre este lugar',
   'Most loved so far': 'El más votado por ahora', 'Who has answered': 'Quién ha respondido', 'Places with answers': 'Lugares con respuestas', 'No answers yet': 'Aún no hay respuestas', 'Go one by one': 'Verlos uno a uno',
@@ -70,7 +70,7 @@ function localize(o) {
   const i = o.info || {}, ei = e.info || {};
   return {
     ...o, bay: pick('bay'), island: pick('island'), country: pick('country'), line: pick('line'), catch: pick('catch'), caption: pick('caption'),
-    info: { ...i, about: ei.about || i.about, season: ei.season || i.season, airport: ei.airport || i.airport, links: (i.links || []).map((l, n) => ({ ...l, label: ei.links?.[n] || l.label })) },
+    info: { ...i, pros: ei.pros || i.pros, cons: ei.cons || i.cons, about: ei.about || i.about, season: ei.season || i.season, airport: ei.airport || i.airport, links: (i.links || []).map((l, n) => ({ ...l, label: ei.links?.[n] || l.label })) },
     units: o.unitsEs && Object.keys(o.unitsEs).length ? o.unitsEs : o.units,
     price: o.price && { ...o.price, note: o.price.noteEs || o.price.note },
   };
@@ -756,6 +756,13 @@ function closePane() {
 }
 
 // ── one place in full ────────────────────────────────
+// what's good and what to watch, side by side; places without a list keep their one-line catch
+function prosCons(o) {
+  const pros = o.info?.pros || [], cons = o.info?.cons?.length ? o.info.cons : o.catch ? [o.catch] : [];
+  if (!pros.length) return cons.length ? `<h3>${icon('alert', 17)} ${tx('The catch')}</h3><p class="catch">${esc(cons.join(' '))}</p>` : '';
+  const col = (k, ic, h, xs) => `<div class="pc ${k}"><h4>${h}</h4><ul>${xs.map((x) => `<li>${icon(ic, 16, 2.25)}<span>${esc(x)}</span></li>`).join('')}</ul></div>`;
+  return `<h3>${icon('sparkles', 17)} ${tx('Pros and cons')}</h3><div class="pcs">${col('pro', 'check', tx('Why it works'), pros)}${cons.length ? col('con', 'minus', tx('Watch out'), cons) : ''}</div>`;
+}
 const tagChips = (o) => {
   const tags = (o.tags || []).filter((t) => TAG[t]).map((t) => `<span>${tx(TAG[t])}</span>`);
   const on = Object.entries(o.onsite || {}).filter(([k]) => !(k === 'nanny' && o.tags?.includes('nanny'))).map(([k, v]) => `<span class="${v === 'no' ? 'no' : ''}">${esc(tx(ON[k] || k))}${v === 'ask' ? (isEs() ? ' bajo petición' : ' on request') : ''}</span>`);
@@ -785,7 +792,7 @@ function detail(o, inDialog = false) {
       </div>
       ${p?.note ? `<p class="hostnote">${icon('lock', 13, 2)} ${esc(p.note)}</p>` : ''}
       <h3>${icon('baby', 17)} ${tx('What it has')}</h3>${tagChips(o)}
-      ${o.catch ? `<h3>${icon('alert', 17)} ${tx('The catch')}</h3><p class="catch">${esc(o.catch)}</p>` : ''}
+      ${prosCons(o)}
       ${hasUnits(o) ? `<h3>${icon('bed', 17)} ${tx('Where everyone sleeps')}</h3>
       <ul class="units">${hh().map((h) => `<li class="${h.id === me().id ? 'me' : ''}"><span class="av sm">${ini(h)}</span><b>${pair(h)}</b><span>${esc(o.units?.[h.id] || '')}</span></li>`).join('')}</ul>` : ''}
       ${practical(o)}
@@ -839,7 +846,7 @@ function paneDetail(o) {
       ${p?.note ? `<p class="hostnote">${icon('lock', 13, 2)} ${esc(p.note)}</p>` : ''}
       ${quick(o)}
       <h3>${icon('baby', 17)} ${tx('What it has')}</h3>${tagChips(o)}
-      ${o.catch ? `<h3>${icon('alert', 17)} ${tx('The catch')}</h3><p class="catch">${esc(o.catch)}</p>` : ''}
+      ${prosCons(o)}
       ${hasUnits(o) ? `<h3>${icon('bed', 17)} ${tx('Where everyone sleeps')}</h3>
       <ul class="units">${hh().map((h) => `<li class="${h.id === me().id ? 'me' : ''}"><span class="av sm">${ini(h)}</span><b>${pair(h)}</b><span>${esc(o.units?.[h.id] || '')}</span></li>`).join('')}</ul>` : ''}
       ${practical(o)}
