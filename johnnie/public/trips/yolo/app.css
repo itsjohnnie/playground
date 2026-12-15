@@ -497,7 +497,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .lphead h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
   .lgrid { padding: 4px 24px 40px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 26px 18px; }
   .lp .empty { padding-top: 48px; }
-  .pane { padding: 14px 28px 48px; animation: pane-in .3s var(--ease) both; }
+  .pane { padding: 14px 24px 48px; animation: pane-in .3s var(--ease) both; }
   @keyframes pane-in { from { opacity: 0; transform: translateY(6px); } }
   .pbar { position: sticky; top: 0; z-index: var(--z-sticky); margin: -14px -28px 0; padding: 12px 28px; background: var(--bg); }
   .phead h2 { font-size: 34px; line-height: 1.05; font-weight: 700; letter-spacing: -0.02em; margin: 6px 0 8px; text-wrap: balance; }
