@@ -783,7 +783,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .al img { position: absolute; inset: 4px; width: 32px; height: 32px; object-fit: contain; background: #fff; }
 @media (prefers-color-scheme: dark) {
   .al { background: color-mix(in oklch, var(--card), white 7%); color: var(--soft); box-shadow: 0 0 0 1px var(--line); }
-  .al img { background: color-mix(in oklch, var(--card), white 7%); }
+  .al img { background: none; border-radius: 7px; }
   .tr .al { background: none; }
 }
 .al img.bad { display: none; }
