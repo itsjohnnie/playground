@@ -319,6 +319,8 @@ img.fi { animation: img-in .35s var(--ease); }
 .xc .gal figcaption { display: none; }
 .xc .galw { cursor: pointer; }
 .xc.shut .galw { background: var(--bg); }
+.xc.shut .galw, .xc.shut .xi { cursor: default; }
+.xc.shut .xi:disabled { opacity: 1; color: inherit; }
 .xc.shut .galw img { width: 100%; height: 100%; object-fit: cover; opacity: .28; filter: saturate(.4); }
 .xc.shut .xi b { color: var(--soft); }
 .xc .galw { aspect-ratio: 4 / 3; border-radius: 20px; clip-path: inset(0 round 20px); }
