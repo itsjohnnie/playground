@@ -482,13 +482,13 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .lphead h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
   .lgrid { padding: 4px 24px 40px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 26px 18px; }
   .lp .empty { padding-top: 48px; }
-  .pane { padding: 14px 28px 48px; max-width: 1120px; animation: pane-in .3s var(--ease) both; }
+  .pane { padding: 14px 28px 48px; max-width: 880px; margin-inline: auto; animation: pane-in .3s var(--ease) both; }
   @keyframes pane-in { from { opacity: 0; transform: translateY(6px); } }
   .pbar { position: sticky; top: 0; z-index: var(--z-sticky); margin: -14px -28px 0; padding: 12px 28px; background: var(--bg); }
   .phead h2 { font-size: 34px; line-height: 1.05; font-weight: 700; letter-spacing: -0.02em; margin: 6px 0 8px; text-wrap: balance; }
   .phead .where { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--soft); font-size: 14.5px; }
   .phead .kind { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--fill); color: var(--ink); }
-  .mosaic { position: relative; display: grid; gap: 8px; margin: 18px 0 24px; height: clamp(300px, 46cqi, 470px); border-radius: 18px; overflow: hidden; clip-path: inset(0 round 18px); }
+  .mosaic { position: relative; display: grid; gap: 8px; margin: 18px 0 24px; aspect-ratio: 2 / 1; max-height: 470px; border-radius: 18px; overflow: hidden; clip-path: inset(0 round 18px); }
   .mosaic.m5 { grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 1fr 1fr; }
   .mosaic.m3 { grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; }
   .mosaic.m5 .mo:first-child, .mosaic.m3 .mo:first-child { grid-row: span 2; }
@@ -496,7 +496,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .mo img { width: 100%; height: 100%; object-fit: cover; display: block; color: transparent; transition: filter .2s ease, opacity .3s ease; }
   .mo:hover img { filter: brightness(.92); }
   .allph { position: absolute; right: 14px; bottom: 14px; background: var(--card); box-shadow: var(--lift-hi); }
-  .pmain { max-width: 760px; }
+  .pmain { max-width: none; }
   .pmain .line { font-size: 19px; font-weight: 600; line-height: 1.35; letter-spacing: -0.01em; margin-bottom: 12px; text-wrap: pretty; }
   .pmain .about { font-size: 16px; line-height: 1.6; color: var(--soft); max-width: 68ch; margin-bottom: 18px; text-wrap: pretty; }
   .pmain .rows { margin: 4px 0 18px; }
@@ -505,10 +505,10 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .pmain h3 svg { color: var(--soft); }
   /* the answer bar stays at the bottom of the pane while you read */
   /* the answer buttons float as one small pill at the bottom of the pane, not a full-width bar */
-  .pact { max-width: 760px; position: sticky; bottom: 20px; z-index: var(--z-sticky); display: flex; justify-content: center; margin: 60px 0 -28px; pointer-events: none; }
+  .pact { position: sticky; bottom: 20px; z-index: var(--z-sticky); display: flex; justify-content: center; margin: 60px 0 -28px; pointer-events: none; }
   .pq { display: none; }
   /* content slides under the pill through a soft fade, so the pill never sits on top of buttons mid-scroll */
-  .pact::before { content: ""; position: absolute; left: -28px; width: 100cqw; bottom: -20px; height: 160px; background: linear-gradient(to bottom, color-mix(in oklch, var(--bg) 0%, transparent), var(--bg) 55%); pointer-events: none; }
+  .pact::before { content: ""; position: absolute; left: 50%; translate: -50% 0; width: 100cqw; bottom: -20px; height: 160px; background: linear-gradient(to bottom, color-mix(in oklch, var(--bg) 0%, transparent), var(--bg) 55%); pointer-events: none; }
   .pact .act { position: relative; bottom: auto; pointer-events: auto; flex: none; gap: 4px; margin: 0; padding: 5px; border: 0; border-radius: 999px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 8px 24px -6px var(--shade); }
   .pact .act button { flex: none; flex-direction: row; gap: 7px; padding: 9px 16px; border-radius: 999px; font-size: 14px; }
   .pact .act .no:not([aria-pressed="true"]) { background: none; }

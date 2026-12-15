@@ -404,6 +404,8 @@ function empty() {
 function render({ keepScroll } = {}) {
   if (!S.board) return;
   const y = scrollY, sc = $('.rail-row')?.scrollLeft, my = $('.main')?.scrollTop, ly = $('#lp')?.scrollTop;
+  // each photo slider keeps the photo it was on (an answer re-renders the page)
+  const gals = new Map([...app.querySelectorAll('.galw[data-gid]')].map((w) => { const g = w.firstElementChild; return [`${w.dataset.gid}|${w.className}`, g.clientWidth ? Math.round(g.scrollLeft / g.clientWidth) : 0]; }).filter(([, i]) => i));
   const vis = visible();
   let main = '', side = '';
   if (S.mode === 'settings') main = settingsView();
@@ -422,6 +424,10 @@ function render({ keepScroll } = {}) {
     const m = $('.main'); if (m && my != null) m.scrollTop = my;
     const l = $('#lp'); if (l && ly != null) l.scrollTop = ly;
   }
+  if (gals.size) app.querySelectorAll('.galw[data-gid]').forEach((w) => {
+    const i = gals.get(`${w.dataset.gid}|${w.className}`); if (!i) return;
+    const g = w.firstElementChild; fillGal(w); g.scrollLeft = g.clientWidth * i; g.dispatchEvent(new Event('scroll'));
+  });
   if ($('#detail').open && S.open) openDetail(S.open, true);
   fitAct();
 }
@@ -431,7 +437,7 @@ function gallery(o, cls = '', { sizes = '100vw', eager = true } = {}) {
   const ps = pics(o);
   // only the first two photos are in the page; the rest are filled in when someone touches the gallery
   const fig = (p, i) => `<img src="${esc(p.m || p.src)}"${p.set ? ` srcset="${esc(p.set)}" sizes="${sizes}"` : ''}${ph(p)} alt="${i ? '' : esc(o.caption || o.name)}" loading="${i || !eager ? 'lazy' : 'eager'}" decoding="async">${p.by ? `<figcaption>${esc(p.by)}</figcaption>` : ''}`;
-  return `<div class="galw ${cls}" data-at="start"><div class="gal">${ps.map((p, i) => i < 2 ? `<figure>${fig(p, i)}</figure>` : `<figure data-later="${esc(fig(p, i))}"></figure>`).join('')}</div>
+  return `<div class="galw ${cls}" data-at="start" data-gid="${esc(o.id)}"><div class="gal">${ps.map((p, i) => i < 2 ? `<figure>${fig(p, i)}</figure>` : `<figure data-later="${esc(fig(p, i))}"></figure>`).join('')}</div>
     ${ps.length > 1 ? `<span class="gn" aria-hidden="true">1 / ${ps.length}</span><button class="ga prev" data-gal="-1" aria-label="${tx('Previous photo')}">${icon('back', 20, 2)}</button><button class="ga next" data-gal="1" aria-label="${tx('Next photo')}">${icon('chevron', 20, 2)}</button>` : ''}</div>`;
 }
 const fillGal = (g) => g?.querySelectorAll('figure[data-later]').forEach((f) => { f.innerHTML = f.dataset.later; f.removeAttribute('data-later'); });
@@ -545,6 +551,28 @@ function mountMap() {
       ...(list.length ? { bounds: boundsOf(list), fitBoundsOptions: { padding: padding(), maxZoom: part ? 7 : 10 } } : { center: [0, 20], zoom: 1 }),
     });
     glMap.touchZoomRotate.disableRotation(); glMap.keyboard.disableRotation();
+    // trackpads work like Airbnb's map: two fingers pan in any direction, a pinch zooms around the fingers;
+    // a real mouse wheel (whole notches, no sideways part) still zooms
+    glMap.scrollZoom.disable();
+    mapBox.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const dx = e.deltaX, dy = e.deltaY, ay = Math.abs(dy);
+      const notch = e.deltaMode !== 0 || (dx === 0 && ay >= 4 && (ay % 100 === 0 || ay % 120 === 0 || Math.abs(ay / 4.000244140625 - Math.round(ay / 4.000244140625)) < 1e-6));
+      if (!e.ctrlKey && !notch) { glMap.panBy([dx, dy], { duration: 0 }, { originalEvent: e }); return; }
+      const r = mapBox.getBoundingClientRect(), around = glMap.unproject([e.clientX - r.left, e.clientY - r.top]);
+      const step = e.ctrlKey ? -dy * 0.012 : -Math.sign(dy) * Math.min(1, (e.deltaMode ? ay * 33 : ay) / 200);
+      const zoom = Math.max(glMap.getMinZoom(), Math.min(glMap.getMaxZoom(), (glMap.isEasing() && mountMap.zt != null ? mountMap.zt : glMap.getZoom()) + step));
+      mountMap.zt = zoom;
+      glMap.easeTo({ zoom, around, duration: e.ctrlKey ? 0 : 180, easing: (t) => 1 - (1 - t) ** 3 }, { originalEvent: e });
+    }, { passive: false });
+    // Safari reports a trackpad pinch as gesture events instead of ctrl + wheel
+    let gz = 0;
+    mapBox.addEventListener('gesturestart', (e) => { e.preventDefault(); gz = glMap.getZoom(); });
+    mapBox.addEventListener('gesturechange', (e) => {
+      e.preventDefault();
+      const r = mapBox.getBoundingClientRect(), around = glMap.unproject([e.clientX - r.left, e.clientY - r.top]);
+      glMap.easeTo({ zoom: Math.max(glMap.getMinZoom(), Math.min(glMap.getMaxZoom(), gz + Math.log2(e.scale))), around, duration: 0 }, { originalEvent: e });
+    });
     pinBox = document.createElement('div'); pinBox.className = 'pins'; glMap.getCanvasContainer().append(pinBox);
     glMap.on('move', placePins);
     glMap.on('resize', () => { placePins(); clearTimeout(mountMap.rt); mountMap.rt = setTimeout(syncList, 200); });
