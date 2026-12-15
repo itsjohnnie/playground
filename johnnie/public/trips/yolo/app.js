@@ -472,8 +472,11 @@ const MAP_COLORS = {
   light: { bg: '#f2f2ef', water: '#a9d4ec', park: '#d7ead0', wood: '#d2e6c9', ice: '#fafafa', res: '#ebeae6', bldg: '#e3e2dd', road: '#ffffff', minor: '#fbfbfa', casing: '#dedcd6', rail: '#d6d4cf', border: '#b9b8b3', text: '#55595f', halo: '#ffffff', wtext: '#4f7f9e' },
   dark: { bg: '#3a414b', water: '#11283b', park: '#364a3e', wood: '#35483c', ice: '#48505b', res: '#3e454f', bldg: '#454c57', road: '#505864', minor: '#474f5a', casing: '#3a414b', rail: '#58606b', border: '#7a838f', text: '#e0e5ea', halo: '#2c323a', wtext: '#8fb6d6' },
 };
+// map lettering in the app's own face: Bricolage glyphs built into fonts/, with Noto Sans filling scripts it lacks
+const GLYPHS = new URL('fonts/{fontstack}/{range}.pbf', location.href).href.replace(/%7B/g, '{').replace(/%7D/g, '}');
 function styled(style, dark) {
   const c = MAP_COLORS[dark ? 'dark' : 'light'], s = structuredClone(style);
+  s.glyphs = GLYPHS;
   for (const l of s.layers) {
     const p = (l.paint ||= {}), id = l.id, line = l.type === 'line', fill = l.type === 'fill';
     if (l.type === 'background') p['background-color'] = c.bg;
@@ -491,6 +494,8 @@ function styled(style, dark) {
     else if (fill && /aeroway|road/.test(id)) p['fill-color'] = c.minor;
     if (l.type === 'symbol') {
       // place names in the app's language, else the local name in Latin letters
+      if (l.layout?.['text-letter-spacing']) l.layout['text-letter-spacing'] = 0;
+      if (l.layout?.['text-field']) l.layout['text-font'] = [/Bold/.test(String(l.layout['text-font'])) ? 'Bricolage Bold' : 'Bricolage Regular'];
       if (l.layout?.['text-field']) l.layout['text-field'] = ['coalesce', ['get', `name:${LANG || 'en'}`], ['get', 'name:en'], ['get', 'name:latin'], ['get', 'name']];
       if (/shield|highway-name|airport/.test(id)) (l.layout ||= {}).visibility = 'none'; // road numbers and airports are noise here
       p['text-color'] = /water/.test(id) ? c.wtext : c.text; p['text-halo-color'] = c.halo; p['text-halo-width'] = 1.2;
