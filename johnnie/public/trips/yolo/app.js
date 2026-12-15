@@ -38,7 +38,7 @@ const FAV_STORE = 'trip27.fav', FAVS = ['teal', 'red', 'green', 'purple'];
 const FAV_NAMES = { teal: ['Teal', 'Turquesa'], red: ['Red', 'Rojo'], green: ['Green', 'Verde'], purple: ['Purple', 'Violeta'] };
 let FAV = FAVS.includes(localStorage.getItem(FAV_STORE)) ? localStorage.getItem(FAV_STORE) : 'teal';
 document.documentElement.dataset.fav = FAV;
-function setFav(c) { if (!FAVS.includes(c)) return; FAV = c; localStorage.setItem(FAV_STORE, c); document.documentElement.dataset.fav = c; render({ keepScroll: true }); }
+function setFav(c) { if (!FAVS.includes(c)) return; FAV = c; localStorage.setItem(FAV_STORE, c); document.documentElement.dataset.fav = c; applyIcon(); render({ keepScroll: true }); }
 const ES = {
   Beach: 'Playa', Lake: 'Lago', Countryside: 'Campo', Coast: 'Costa', Mountains: 'Montaña',
   'White sand': 'Arena blanca', 'Calm water': 'Agua tranquila', 'Kids club': 'Club infantil', Babysitting: 'Niñera', Pool: 'Piscina', 'Whole house': 'Casa entera', 'All-inclusive': 'Todo incluido',
@@ -1270,8 +1270,10 @@ function answersView(compact) {
 const ICON_STORE = 'trip27.icon';
 const APP_ICONS = [['palm', 'Palm', 'Palmera'], ['plane', 'Plane', 'Avión'], ['pin', 'Pin', 'Pin'], ['suitcase', 'Suitcase', 'Valija']];
 const appIcon = () => { const k = localStorage.getItem(ICON_STORE); return APP_ICONS.some(([x]) => x === k) ? k : 'palm'; };
+// each icon's red detail comes in the four app colours: palm (red, the original), palmt, palmg, palmp
+const iconFile = (k) => k + ({ teal: 't', green: 'g', purple: 'p' }[FAV] || '');
 function applyIcon() {
-  const k = appIcon();
+  const k = iconFile(appIcon());
   document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', `icons/${k}-180.png?v=14`);
   document.querySelector('link[rel="icon"]')?.setAttribute('href', `icons/${k}-192.png?v=14`);
   if (S.key) document.querySelector('link[rel="manifest"]')?.setAttribute('href', `app.webmanifest?k=${S.key}&i=${k}`);
@@ -1279,7 +1281,7 @@ function applyIcon() {
 function iconCard() {
   const es = isEs(), cur = appIcon();
   return `<div class="card"><h2>${icon('grid', 19)} ${es ? 'Ícono de la app' : 'App icon'}</h2>
-    <div class="aicons" role="group" aria-label="${es ? 'Ícono de la app' : 'App icon'}">${APP_ICONS.map(([k, en, sp]) => `<button class="aicon" data-appicon="${k}" aria-pressed="${cur === k}"><img src="icons/${k}-180.png?v=14" alt="" width="60" height="60" loading="lazy"><span>${es ? sp : en}</span></button>`).join('')}</div>
+    <div class="aicons" role="group" aria-label="${es ? 'Ícono de la app' : 'App icon'}">${APP_ICONS.map(([k, en, sp]) => `<button class="aicon" data-appicon="${k}" aria-pressed="${cur === k}"><img src="icons/${iconFile(k)}-180.png?v=14" alt="" width="60" height="60" loading="lazy"><span>${es ? sp : en}</span></button>`).join('')}</div>
     <p class="hint">${standalone()
       ? (es ? 'Para cambiar el ícono que ya está en tu pantalla, bórralo y vuelve a agregarlo desde el navegador.' : 'To change the icon already on your home screen, remove it and add it again from the browser.')
       : (es ? 'Elígelo antes de agregar la app a tu pantalla de inicio.' : 'Pick one before you add the app to your home screen.')}</p></div>`;
