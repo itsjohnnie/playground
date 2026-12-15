@@ -21,7 +21,7 @@ const STAYS = [['hotel', 'Hotel'], ['rental', 'Airbnb']];
 const stayOf = (o) => ((o.tags || []).includes('rental') ? 'rental' : 'hotel');
 const QUICK = ['white_sand', 'calm_water', 'kids_club'];
 const SHOW = [['all', 'Everything'], ['todo', 'Not answered'], ['ours', 'We said yes'], ['loved', 'Anyone said yes']];
-const SORTS = [['suggested', 'Suggested'], ['loved', 'Most loved'], ['price', 'Lowest price']];
+const SORTS = [['suggested', 'Suggested'], ['loved', 'Most loved'], ['price', 'Lowest price'], ['pricehi', 'Highest price']];
 const KIND = Object.fromEntries(KINDS), TAG = Object.fromEntries(TAGS);
 const ON = { restaurant: 'Restaurant', chef: 'Chef', nanny: 'Nanny', spa: 'Spa' };
 const MODES = ['map', 'explore', 'swipe', 'answers', 'settings'];
@@ -43,7 +43,7 @@ const ES = {
   Beach: 'Playa', Lake: 'Lago', Countryside: 'Campo', Coast: 'Costa', Mountains: 'Montaña',
   'White sand': 'Arena blanca', 'Calm water': 'Agua tranquila', 'Kids club': 'Club infantil', Babysitting: 'Niñera', Pool: 'Piscina', 'Whole house': 'Casa entera', 'All-inclusive': 'Todo incluido',
   Everything: 'Todos', 'Not answered': 'Sin responder', 'We said yes': 'Nos gustan', 'Anyone said yes': 'Le gustan a alguien',
-  Suggested: 'Sugeridos', 'Most loved': 'Más votados', 'Lowest price': 'Más baratos',
+  Suggested: 'Sugeridos', 'Most loved': 'Más votados', 'Lowest price': 'Más baratos', 'Highest price': 'Más caros',
   Restaurant: 'Restaurante', Chef: 'Chef', Nanny: 'Niñera', Spa: 'Spa',
   Map: 'Mapa', Explore: 'Explorar', 'One by one': 'Uno a uno', Answers: 'Respuestas', Settings: 'Ajustes',
   Website: 'Web', Call: 'Llamar', Email: 'Correo',
@@ -54,7 +54,7 @@ const ES = {
   'Previous photo': 'Foto anterior', 'Next photo': 'Foto siguiente', 'Zoom in': 'Acercar', 'Zoom out': 'Alejar', 'Show all': 'Ver todo',
   'You love it': 'Te encanta', 'Love it': 'Me encanta', Close: 'Cerrar', 'Your room': 'Tu habitación', 'Who likes it': 'A quién le gusta', 'Nobody yet': 'A nadie todavía',
   'With flights': 'Con vuelos', 'Without flights': 'Sin vuelos', 'What it has': 'Qué tiene', 'The catch': 'Inconvenientes', 'Pros and cons': 'Pros y contras', 'Why it works': 'A favor', 'Watch out': 'En contra', 'Where everyone sleeps': 'Dónde duerme cada uno',
-  'Search the web': 'Buscar en internet', 'Not for us': 'No, gracias', 'Closed then': 'Cerrado en esas fechas', 'Ask for a quote': 'Pedir cotización', 'with flights': 'con vuelos', 'without flights': 'sin vuelos', 'Price and availability': 'Precio y disponibilidad', Source: 'Fuente', solid: 'firme', fair: 'razonable', rough: 'aproximado', Dates: 'Fechas', 'For all eleven, ten nights. Flights are an estimate.': 'Para los once, diez noches. Los vuelos son una estimación.', 'Change your answer': 'Cambiar tu respuesta', Sort: 'Ordenar', 'You love this. Tap to undo': 'Te encanta. Toca para deshacer', 'You passed': 'Lo descartaste',
+  'Search the web': 'Buscar en internet', 'Not for us': 'No, gracias', 'Closed then': 'Cerrado en esas fechas', Closed: 'Cerrado', 'No rate yet': 'Sin tarifa aún', 'Checked rate': 'Tarifa verificada', 'Published rate': 'Tarifa publicada', 'Rough estimate': 'Estimación aproximada', without: 'sin', 'Per night': 'Por noche', 'Good to know': 'A tener en cuenta', 'Where this comes from': 'De dónde sale', Priced: 'Cotizado', 'Ask for a quote': 'Pedir cotización', 'with flights': 'con vuelos', 'without flights': 'sin vuelos', 'Price and availability': 'Precio y disponibilidad', Source: 'Fuente', solid: 'firme', fair: 'razonable', rough: 'aproximado', Dates: 'Fechas', 'For all eleven, ten nights. Flights are an estimate.': 'Para los once, diez noches. Los vuelos son una estimación.', 'Change your answer': 'Cambiar tu respuesta', Sort: 'Ordenar', 'You love this. Tap to undo': 'Te encanta. Toca para deshacer', 'You passed': 'Lo descartaste',
   Has: 'Tiene', Yes: 'Sí', Pass: 'Paso', 'Go again': 'Empezar de nuevo', 'Back to the last one': 'Volver al anterior', 'More about this place': 'Más sobre este lugar',
   'Most loved so far': 'El más votado por ahora', 'Who has answered': 'Quién ha respondido', 'Places with answers': 'Lugares con respuestas', 'No answers yet': 'Aún no hay respuestas', 'Go one by one': 'Verlos uno a uno',
   'Type of stay': 'Tipo de alojamiento', 'The map didn’t load. Check your connection and try again.': 'El mapa no cargó. Revisa tu conexión y vuelve a intentarlo.', 'Try again': 'Reintentar', 'Nothing in this part of the map': 'No hay nada en esta parte del mapa', 'Zoom out or move the map.': 'Aleja el mapa o muévelo.', 'All places': 'Todos los lugares', 'Open photo': 'Abrir foto', 'What do you think?': '¿Qué te parece?', 'Kind of place': 'Tipo de lugar', Where: 'Dónde', 'Must have': 'Tiene que tener', Show: 'Mostrar', 'Price with flights': 'Precio con vuelos', 'Highest price': 'Precio máximo', 'Any price': 'Cualquier precio', 'None match': 'Ninguno coincide',
@@ -65,7 +65,7 @@ const tx = (s) => (isEs() && ES[s]) || s;
 // a place in the chosen language: the Spanish text sits next to the English and falls back to it
 function localize(o) {
   const e = o.es || {};
-  if (!isEs() || !Object.keys(e).length) return o;
+  if (!isEs() || !Object.keys(e).length) return o.price?.seasons ? { ...o, price: seasonal(o.price) } : o;
   const pick = (k) => e[k] || o[k];
   const i = o.info || {}, ei = e.info || {};
   return {
@@ -122,17 +122,19 @@ const priceTag = (p) => (p.closed ? tx('Closed then') : p.unknown ? tx('Ask for 
 // both seasons side by side, with what each number rests on
 function seasonsBlock(p) {
   if (!p?.seasons) return '';
+  const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : '');
+  // the first sentence says it; the rest sits behind "Where this comes from"
+  const first = (t) => cap((t || '').split(/(?<=\.)\s+/)[0].replace(/\.$/, ''));
   const cell = (k) => {
     const d = p.seasons[k]; if (!d) return '';
-    const src = (d.src || []).map(safe).filter(Boolean).slice(0, 3);
-    return `<div class="sea${k === season() ? ' on' : ''}"><h4>${seasonName(k)}</h4>
-      ${d.open === false ? `<p class="big">${tx('Closed then')}</p>` : d.wo ? `<p class="big">${money(d.w, true)}<small>${tx('with flights')}</small></p><p class="sub">${money(d.wo, d.conf !== 'high')} ${tx('without flights')}</p>` : `<p class="big">${tx('Ask for a quote')}</p>`}
-      ${(isEs() ? d.availEs || d.avail : d.avail) ? `<p class="av2">${esc(isEs() ? d.availEs || d.avail : d.avail)}</p>` : ''}
-      ${d.nightly ? `<p class="fine">${esc(d.nightly)}</p>` : ''}
-      ${d.basis ? `<p class="fine">${esc(d.basis)}${d.conf ? ` (${tx({ high: 'solid', medium: 'fair', low: 'rough' }[d.conf] || 'rough')})` : ''}</p>` : ''}
-      ${src.length ? `<p class="fine">${src.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${tx('Source')} ${i + 1}</a>`).join(' · ')}</p>` : ''}</div>`;
+    const src = (d.src || []).map(safe).filter(Boolean).slice(0, 3), av = isEs() ? d.availEs || d.avail : d.avail;
+    const closed = d.open === false, tag = closed ? ['off', 'Closed'] : !d.wo ? ['ask', 'No rate yet'] : { high: ['ok', 'Checked rate'], medium: ['mid', 'Published rate'] }[d.conf] || ['ask', 'Rough estimate'];
+    return `<div class="sea${k === season() ? ' on' : ''}"><div class="seah"><h4>${seasonName(k)}</h4><span class="stag ${tag[0]}">${tx(tag[1])}</span></div>
+      ${closed ? `<p class="big off">${tx('Closed then')}</p>` : d.wo ? `<p class="big">${money(d.w, true)}</p><p class="sub">${tx('with flights')} · ${money(d.wo, d.conf !== 'high')} ${tx('without')}</p>` : `<p class="big off">${tx('Ask for a quote')}</p>`}
+      <dl>${d.nightly && !closed ? `<dt>${tx('Per night')}</dt><dd>${esc(cap(d.nightly))}</dd>` : ''}${av ? `<dt>${tx('Good to know')}</dt><dd>${esc(first(av))}</dd>` : ''}</dl>
+      ${d.basis || src.length ? `<details><summary>${tx('Where this comes from')}</summary>${d.basis ? `<p>${esc(d.basis)}</p>` : ''}${src.length ? `<p>${src.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${tx('Source')} ${i + 1}</a>`).join(' · ')}</p>` : ''}</details>` : ''}</div>`;
   };
-  return `<h3>${icon('lock', 17)} ${tx('Price and availability')}</h3>${p.seasons.units ? `<p class="fine">${esc(p.seasons.units)}${p.seasons.board ? ` · ${esc(p.seasons.board)}` : ''}</p>` : ''}<div class="seas">${cell('summer')}${cell('winter')}</div><p class="fine">${tx('For all eleven, ten nights. Flights are an estimate.')}</p>`;
+  return `<h3>${icon('lock', 17)} ${tx('Price and availability')}</h3><div class="seas">${cell('summer')}${cell('winter')}</div><p class="fine">${tx('For all eleven, ten nights. Flights are an estimate.')}${p.seasons.units ? ` ${tx('Priced')}: ${esc(p.seasons.units.split(/[;(]/)[0].trim())}.` : ''}</p>`;
 }
 const money = (r, est) => (r ? `${est ? '~' : ''}$${r[0]}${r[1] ? '–' + r[1] : ''}k` : '');
 const top = (r) => (r ? r[r.length - 1] : 0);
@@ -196,6 +198,8 @@ function sorted(list) {
   const i = (o) => opts().indexOf(o);
   if (S.f.sort === 'loved') return list.sort((a, b) => score(b) - score(a) || i(a) - i(b));
   if (S.f.sort === 'price' && isHost()) return list.sort((a, b) => (top(a.price?.w) || 1e9) - (top(b.price?.w) || 1e9));
+  // places with no price for these dates (closed, or no quote yet) go last either way
+  if (S.f.sort === 'pricehi' && isHost()) return list.sort((a, b) => (top(b.price?.w) || -1) - (top(a.price?.w) || -1));
   return list.sort((a, b) => mix(a.id) - mix(b.id));
 }
 // "Suggested" is a fresh shuffle each visit, steady while you stay
@@ -767,7 +771,7 @@ function listPane() {
   listKey = list.map((o) => o.id).join();
   const head = `<div class="lphead"><div><h2>${part ? (isEs() ? `${list.length} ${list.length === 1 ? 'lugar' : 'lugares'} en esta zona` : `${list.length} ${list.length === 1 ? 'place' : 'places'} in this area`) : places(all.length)}</h2>
       ${part ? `<button class="link" data-world>${isEs() ? `Ver los ${all.length}` : `Show all ${all.length}`}</button>` : ''}</div>
-    <label class="sortsel">${icon('sort', 16)}<select data-sort aria-label="${tx('Sort')}">${SORTS.filter(([k]) => k !== 'price' || host).map(([k, l]) => `<option value="${k}" ${S.f.sort === k ? 'selected' : ''}>${tx(l)}</option>`).join('')}</select></label></div>`;
+    <label class="sortsel">${icon('sort', 16)}<select data-sort aria-label="${tx('Sort')}">${SORTS.filter(([k]) => !k.startsWith('price') || host).map(([k, l]) => `<option value="${k}" ${S.f.sort === k ? 'selected' : ''}>${tx(l)}</option>`).join('')}</select></label></div>`;
   if (!list.length) return `${head}<div class="empty"><span class="big">${icon('map', 26)}</span><h2>${tx('Nothing in this part of the map')}</h2><p>${tx('Zoom out or move the map.')}</p><button class="btn" data-world>${icon('globe', 17)} ${tx('Show all')}</button></div>`;
   return `${head}<div class="grid lgrid">${list.map((o, i) => xcard(o, i < 6, '(min-width: 1500px) 300px, (min-width: 960px) 27vw, 100vw')).join('')}</div>`;
 }
@@ -949,8 +953,10 @@ function openPhotos(id, at = 0) {
 // one place as a card in a grid (explore, and the desktop list beside the map)
 function xcard(o, eager, sizes) {
   const mv = myVote(o.id), ys = yesFrom(o), host = isHost();
-  return `<article class="xc" data-card="${esc(o.id)}">
-    ${gallery(o, '', { sizes, eager })}
+  // closed on the chosen dates (host view): one photo, dimmed into the page, no slider
+  const shut = host && o.price?.closed, p0 = pics(o)[0];
+  return `<article class="xc${shut ? ' shut' : ''}" data-card="${esc(o.id)}">
+    ${shut ? `<div class="galw"><img src="${esc(p0.m || p0.src)}" alt="${esc(o.caption || o.name)}" loading="lazy" decoding="async"></div>` : gallery(o, '', { sizes, eager })}
     <button class="like${likes(mv) ? ' on' : ''}${mv === 'love' ? ' love' : ''}" data-like="${esc(o.id)}" aria-pressed="${likes(mv)}" aria-label="${tx(mv === 'love' ? 'You love this. Tap to undo' : mv === 'yes' ? 'You like this. Tap to undo' : 'Like it')}">${icon(mv === 'love' ? 'star' : 'heart', 20, 2.2)}</button>
     <button class="xi" data-open="${esc(o.id)}"><span class="where">${esc(where(o))}</span><b>${esc(o.name)}</b>
       <span class="tags">${[KIND[o.kind], stayOf(o) === 'rental' ? 'Airbnb' : '', ...(o.tags || []).filter((t) => QUICK.includes(t)).map((t) => TAG[t])].filter(Boolean).map(tx).join(' · ')}</span>
@@ -962,7 +968,7 @@ function xcard(o, eager, sizes) {
 function explore(vis) {
   const host = isHost();
   return `<section class="explore"><div class="xhead"><h2>${places(vis.length)}</h2>
-      <label class="sortsel">${icon('sort', 16)}<select data-sort aria-label="${tx('Sort')}">${SORTS.filter(([k]) => k !== 'price' || host).map(([k, l]) => `<option value="${k}" ${S.f.sort === k ? 'selected' : ''}>${tx(l)}</option>`).join('')}</select></label></div>
+      <label class="sortsel">${icon('sort', 16)}<select data-sort aria-label="${tx('Sort')}">${SORTS.filter(([k]) => !k.startsWith('price') || host).map(([k, l]) => `<option value="${k}" ${S.f.sort === k ? 'selected' : ''}>${tx(l)}</option>`).join('')}</select></label></div>
     <div class="grid">${vis.map((o, i) => xcard(o, i < 6, '(min-width: 960px) 30vw, 100vw')).join('')}</div></section>`;
 }
 

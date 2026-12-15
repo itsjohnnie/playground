@@ -60,7 +60,7 @@ img { display: block; max-width: 100%; }
 button, select { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; -webkit-user-select: none; user-select: none; }
 /* focus rings are for the keyboard only: never after a click or a tap, even when the app moves focus itself */
 :focus { outline: none; }
-.kbd button:focus-visible, .kbd a:focus-visible, .kbd select:focus-visible, .kbd [tabindex]:focus-visible { outline: 2.5px solid var(--acc-ink); outline-offset: 2px; }
+.kbd button:focus-visible, .kbd a:focus-visible, .kbd select:focus-visible, .kbd summary:focus-visible, .kbd [tabindex]:focus-visible { outline: 2.5px solid var(--acc-ink); outline-offset: 2px; }
 input:focus-visible, textarea:focus-visible { outline: 2.5px solid var(--acc-ink); outline-offset: 2px; }
 dialog:focus { outline: none; }
 a { color: inherit; }
@@ -158,6 +158,8 @@ svg.i { flex: none; display: block; }
 .glmap .maplibregl-ctrl-attrib, .glmap .maplibregl-ctrl-attrib.maplibregl-compact { font-size: 11px; background: color-mix(in oklch, var(--card) 85%, transparent); color: var(--soft); }
 .glmap .maplibregl-ctrl-attrib a { color: var(--soft); }
 .glmap .maplibregl-ctrl-attrib-button { filter: var(--attrib-icon, none); }
+/* on a wide screen the map credits (i) sit in the top-right corner, away from the zoom and "Show all" buttons */
+@media (min-width: 960px) { .glmap .maplibregl-ctrl-bottom-right { bottom: auto; top: 0; } .glmap .maplibregl-ctrl-attrib.maplibregl-compact { margin: 10px 10px 0 0; } }
 .mapstage .maplibregl-ctrl-bottom-right { right: auto; left: 0; margin-bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 128px); }
 .pins { position: absolute; inset: 0; pointer-events: none; contain: layout style; }
 .pin { will-change: translate; }
@@ -316,6 +318,9 @@ img.fi { animation: img-in .35s var(--ease); }
 /* photo credits live inside the listing, not on the cards */
 .xc .gal figcaption { display: none; }
 .xc .galw { cursor: pointer; }
+.xc.shut .galw { background: var(--bg); }
+.xc.shut .galw img { width: 100%; height: 100%; object-fit: cover; opacity: .28; filter: saturate(.4); }
+.xc.shut .xi b { color: var(--soft); }
 .xc .galw { aspect-ratio: 4 / 3; border-radius: 20px; clip-path: inset(0 round 20px); }
 .like { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: oklch(0.15 0.01 255 / .38); transition: transform .16s var(--ease), background-color .2s ease; }
 .like:active { transform: scale(.9); }
@@ -624,12 +629,25 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .seg button[aria-pressed="true"] { background: var(--card); color: var(--acc-ink); box-shadow: 0 0 0 1px var(--line); }
 .pr.off { color: var(--soft); font-weight: 600; }
 .seas { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 10px; }
-.sea { padding: 14px 16px; border-radius: 16px; background: var(--fill); }
+.sea { padding: 16px 18px; border-radius: 18px; background: var(--fill); }
 .sea.on { box-shadow: inset 0 0 0 1.5px var(--acc); }
-.sea h4 { font-size: 13.5px; font-weight: 600; color: var(--soft); }
-.sea .big { font-size: 22px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
-.sea .big small { font-size: 13px; font-weight: 500; color: var(--soft); margin-left: 6px; }
-.sea .sub { font-size: 14px; color: var(--soft); font-variant-numeric: tabular-nums; }
-.sea .av2 { font-size: 14px; line-height: 1.4; margin-top: 8px; }
+.seah { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sea h4 { font-size: 14px; font-weight: 600; }
+.stag { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--card); color: var(--soft); white-space: nowrap; }
+.stag.ok { color: var(--acc-ink); }
+.sea .big { font-size: 26px; font-weight: 700; margin-top: 10px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.sea .big.off { font-size: 19px; color: var(--soft); }
+.sea .sub { font-size: 13.5px; color: var(--soft); margin-top: 3px; font-variant-numeric: tabular-nums; }
+.sea dl { margin-top: 4px; }
+.sea dl:empty { display: none; }
+.sea dt { font-size: 12px; font-weight: 600; color: var(--soft); margin-top: 12px; }
+.sea dd { font-size: 14px; line-height: 1.4; margin: 1px 0 0; text-wrap: pretty; }
+.sea details { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; }
+.sea summary { cursor: pointer; font-weight: 600; color: var(--soft); list-style: none; }
+.sea summary::-webkit-details-marker { display: none; }
+.sea summary::after { content: '+'; float: right; font-weight: 500; }
+.sea details[open] summary::after { content: '–'; }
+.sea details p { margin-top: 8px; line-height: 1.45; color: var(--soft); }
+.sea details a { color: var(--acc-ink); font-weight: 600; }
 .fine { font-size: 12.5px; line-height: 1.4; color: var(--soft); margin-top: 6px; }
 .fine a { color: var(--acc-ink); font-weight: 600; }
