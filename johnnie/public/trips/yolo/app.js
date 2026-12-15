@@ -189,9 +189,9 @@ function setFilter(fn) {
 const toggle = (arr, v) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 
 let toastT;
-function toast(msg) {
+function toast(msg, ic = '') {
   const t = document.getElementById('toast');
-  t.textContent = msg; t.hidden = false;
+  t.innerHTML = `${ic ? icon(ic, 18, 2.2) : ''}<span>${esc(msg)}</span>`; t.classList.toggle('big', ic === 'star'); t.hidden = false;
   clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 3200 + msg.length * 20);
 }
 
@@ -525,11 +525,19 @@ function insets() {
   return i;
 }
 // a little tighter at the sides, where the whole world has to fit in a narrow map
+// one way to move the camera: it eases in and out, and takes longer the further it has to zoom
+const GLIDE = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+function glideTo(bounds, o) {
+  const cam = glMap.cameraForBounds(bounds, o); if (!cam) return;
+  const dz = Math.abs(cam.zoom - glMap.getZoom()), a = glMap.project(cam.center), c = glMap.project(glMap.getCenter());
+  const far = Math.hypot(a.x - c.x, a.y - c.y) / Math.max(mapBox.clientWidth, 1);
+  glMap.easeTo({ ...cam, duration: o.animate === false || REDUCED.matches ? 0 : Math.min(1100, 380 + dz * 150 + far * 120), easing: GLIDE });
+}
 const padding = (m = 48) => { const i = insets(), x = Math.min(m, 28); return { top: i.t + m, bottom: i.b + m, left: i.l + x, right: i.r + x }; };
 function fitAll(list = visible(), animate = true) {
   S.area = false;
   if (!glMap || !list.length) return syncList();
-  glMap.fitBounds(boundsOf(list), { padding: padding(), maxZoom: 10, duration: animate && !REDUCED.matches ? 700 : 0 });
+  glideTo(boundsOf(list), { padding: padding(), maxZoom: 10, animate });
 }
 // where the map starts: the region of the place you're on, or else a region picked for this visit,
 // instead of the whole world squeezed into a narrow map
@@ -545,7 +553,7 @@ function fitHome(animate = true) {
   const all = visible(), home = homeList(all);
   if (!glMap || home.length === all.length) return fitAll(all, animate);
   S.area = true;
-  glMap.fitBounds(boundsOf(home), { padding: padding(), maxZoom: 7, duration: animate && !REDUCED.matches ? 700 : 0 });
+  glideTo(boundsOf(home), { padding: padding(), maxZoom: 7, animate });
 }
 // put the map into this render; the first time, load the library and the style and make it
 function mountMap() {
@@ -559,7 +567,7 @@ function mountMap() {
     gl = lib; baseStyle = st; S.refit = false;
     const list = homeList(), part = list.length < visible().length;
     glMap = new gl.Map({
-      container: mapBox, style: styled(st, DARK.matches), minZoom: 0, maxZoom: 16, renderWorldCopies: true, maxTileCacheSize: 600,
+      container: mapBox, style: styled(st, DARK.matches), minZoom: 0, maxZoom: 16, renderWorldCopies: true, maxTileCacheSize: 600, fadeDuration: 180, pixelRatio: Math.min(devicePixelRatio || 1, 2),
       dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: { compact: true },
       ...(list.length ? { bounds: boundsOf(list), fitBoundsOptions: { padding: padding(), maxZoom: part ? 7 : 10 } } : { center: [0, 20], zoom: 1 }),
     });
@@ -588,6 +596,8 @@ function mountMap() {
     });
     pinBox = document.createElement('div'); pinBox.className = 'pins'; glMap.getCanvasContainer().append(pinBox);
     glMap.on('move', placePins);
+    // while the map zooms, groups split and merge as it goes instead of all at once at the end
+    glMap.on('zoom', () => { if (Math.abs(glMap.getZoom() - drawPins.z) > 0.45) drawPins(); });
     glMap.on('resize', () => { placePins(); clearTimeout(mountMap.rt); mountMap.rt = setTimeout(syncList, 200); });
     glMap.on('movestart', (e) => { if (e.originalEvent) { S.dragging = true; S.area = true; mapBox.classList.add('moving'); } });
     glMap.on('moveend', () => { setTimeout(() => (S.dragging = false)); mapBox.classList.remove('moving'); drawPins(); syncList(); });
@@ -618,6 +628,7 @@ function mountMap() {
 // group pins that would overlap into one with a count; the selected place always keeps its own pin
 function drawPins() {
   if (!glMap || !pinBox) return;
+  drawPins.z = glMap.getZoom();
   const R = DESK.matches ? 22 : 19, RS = Math.round(R * 1.4), D = R * 2.1, loose = glMap.getZoom() >= 10;
   const pts = visible().map((o) => { const p = glMap.project(lngLat(o)); return { o, x: p.x, y: p.y }; });
   groups = [];
@@ -651,7 +662,14 @@ function drawPins() {
 }
 function placePins() {
   if (!glMap || !pinBox) return;
-  for (const n of pinBox.children) { if (n.classList.contains('out')) continue; const g = groups[+n.dataset.g], p = glMap.project(g.ll); n.style.translate = `${(p.x + g.dx).toFixed(1)}px ${(p.y + g.dy).toFixed(1)}px`; }
+  const w = mapBox.clientWidth + 90, h = mapBox.clientHeight + 90;
+  for (const n of pinBox.children) {
+    if (n.classList.contains('out')) continue;
+    const g = groups[+n.dataset.g], p = glMap.project(g.ll), x = p.x + g.dx, y = p.y + g.dy, off = x < -90 || y < -90 || x > w || y > h;
+    // pins well outside the map aren't drawn at all
+    if (n.hidden !== off) n.hidden = off;
+    if (!off) n.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
+  }
 }
 // a card under the pointer lifts its pin (or the group it's in)
 function hot(id) {
@@ -661,14 +679,14 @@ function hot(id) {
 }
 function zoomToGroup(i) {
   const g = groups[i]; if (!g) return;
-  glMap.fitBounds(boundsOf(g.m.map((p) => p.o)), { padding: padding(72), maxZoom: 12, duration: REDUCED.matches ? 0 : 700 });
+  glideTo(boundsOf(g.m.map((p) => p.o)), { padding: padding(72), maxZoom: 12 });
 }
 // bring a place into view if it isn't already
 function reveal(o) {
   if (!glMap || !o) return;
   const p = glMap.project(lngLat(o)), i = insets(), w = mapBox.clientWidth, h = mapBox.clientHeight, m = 56;
   if (p.x > i.l + m && p.x < w - i.r - m && p.y > i.t + m && p.y < h - i.b - m) return;
-  glMap.easeTo({ center: lngLat(o), offset: [(i.l - i.r) / 2, (i.t - i.b) / 2], duration: REDUCED.matches ? 0 : 600 });
+  glMap.easeTo({ center: lngLat(o), offset: [(i.l - i.r) / 2, (i.t - i.b) / 2], duration: REDUCED.matches ? 0 : 480, easing: GLIDE });
 }
 // the places inside the map right now (the desktop list follows the map, as on Airbnb)
 // Until someone moves the map, the list has every place, even where the whole world can't fit.
@@ -758,8 +776,8 @@ function openPane(id) {
   sp.classList.add('has-sel');
   const lp = $('#lp'); lp.innerHTML = paneDetail(o); lp.scrollTop = 0; fitAct(lp);
   drawPins(); hot(null);
-  // once the map has narrowed: from far out, go to the place's region; otherwise just bring it into view
-  setTimeout(() => (glMap && glMap.getZoom() < 2.5 ? fitHome() : reveal(o)), REDUCED.matches ? 0 : 360);
+  // from far out, go to the place's region; otherwise just bring it into view
+  if (glMap) glMap.getZoom() < 2.5 ? fitHome() : reveal(o);
 }
 function closePane() {
   const sp = $('.split'); S.pane = null;
@@ -786,7 +804,9 @@ function prosCons(o) {
 }
 const tagChips = (o) => {
   const tags = (o.tags || []).filter((t) => TAG[t]).map((t) => `<span>${tx(TAG[t])}</span>`);
-  const on = Object.entries(o.onsite || {}).filter(([k]) => !(k === 'nanny' && o.tags?.includes('nanny'))).map(([k, v]) => `<span class="${v === 'no' ? 'no' : ''}">${esc(tx(ON[k] || k))}${v === 'ask' ? (isEs() ? ' bajo petición' : ' on request') : ''}</span>`);
+  // what a place doesn't have goes last, dimmed and unfilled
+  const ons = Object.entries(o.onsite || {}).filter(([k]) => !(k === 'nanny' && o.tags?.includes('nanny'))).sort((a, b) => (a[1] === 'no') - (b[1] === 'no'));
+  const on = ons.map(([k, v]) => `<span${v === 'no' ? ` class="no" title="${isEs() ? 'No tiene' : 'Not available'}"` : ''}>${esc(tx(ON[k] || k))}${v === 'ask' ? (isEs() ? ' bajo petición' : ' on request') : ''}${v === 'no' ? `<i class="vh">, ${isEs() ? 'no tiene' : 'not available'}</i>` : ''}</span>`);
   return `<div class="chips">${[...tags, ...on].join('')}</div>`;
 };
 const likers = (o) => yesFrom(o).filter((h) => h.id !== me().id).map((h) => esc(h.a) + (vote(h.id, o.id) === 'love' ? ` (${tx('Favorite').toLowerCase()})` : ''));
@@ -999,10 +1019,12 @@ async function decide(v) {
     card.style.opacity = '0';
     await new Promise((r) => setTimeout(r, 220));
   }
-  if (myVote(oid) !== v) await setVote(oid, v); // the deck always sets, never clears
+  const was = myVote(oid);
+  if (was !== v) await setVote(oid, v); // the deck always sets, never clears
   S.deckAt++;
   deciding = false;
   render();
+  if (was !== v && hh().length > 1 && likes(v) && yesFrom(byId(oid)).length === hh().length) cheer(oid, v);
 }
 
 // ── answers ──────────────────────────────────────────
@@ -1119,7 +1141,27 @@ function invite() {
 }
 
 // ── events ───────────────────────────────────────────
-const saved = (v) => { if (v === 'yes') toast(tx('Saved. Everyone can see you like it.')); if (v === 'love') toast(tx('A favorite. Everyone can see you love it.')); };
+const saved = (v) => { if (v === 'yes') toast(tx('Saved. Everyone can see you like it.'), 'check'); if (v === 'love') toast(tx('A favorite. Everyone can see you love it.'), 'check'); };
+// small celebrations: a like pops its heart; a love, or the vote that gets every family on board,
+// sends a few sparks out of it. The one that gets everyone on board also gets its own message.
+function cheer(oid, v) {
+  const o = byId(oid);
+  if (!o || !likes(v)) return saved(v);
+  const all = hh().length > 1 && yesFrom(o).length === hh().length, id = CSS.escape(oid);
+  for (const b of document.querySelectorAll(`[data-oid="${id}"][data-vote="${v}"][aria-pressed="true"], [data-actmore="${id}"][aria-pressed="true"], .like.on[data-like="${id}"]`)) {
+    b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+    if ((v === 'love' || all) && !REDUCED.matches) spark(b, v);
+  }
+  if (!all) return saved(v);
+  toast(isEs() ? `A todos les gusta ${o.name}.` : `Everyone’s in on ${o.name}.`, 'star');
+}
+function spark(b, v) {
+  const ic = b.querySelector('.i'), br = b.getBoundingClientRect(), ir = (ic || b).getBoundingClientRect();
+  const s = document.createElement('i'); s.className = `spark ${v}`; s.setAttribute('aria-hidden', 'true');
+  s.style.left = `${ir.left - br.left + ir.width / 2}px`; s.style.top = `${ir.top - br.top + ir.height / 2}px`;
+  s.innerHTML = Array.from({ length: 8 }, (_, i) => `<i style="--a:${i * 45 + 22}deg"></i>`).join('');
+  b.append(s); setTimeout(() => s.remove(), 700);
+}
 const go = (mode) => { document.getElementById('toast').hidden = true; S.mode = mode; localStorage.setItem(MODE_STORE, mode); if (mode === 'swipe') resetDeck(); render(); scrollTo(0, 0); };
 document.addEventListener('click', async (e) => {
   if (e.target.closest('#invite')) return;
@@ -1157,9 +1199,9 @@ document.addEventListener('click', async (e) => {
   }
   if (ds.open) return S.mode === 'map' && DESK.matches ? openPane(ds.open) : openDetail(ds.open);
   if (ds.info !== undefined) { const id = S.deckIds[S.deckAt]; if (id) openDetail(id); return; }
-  if (ds.like) { const v = await setVote(ds.like, myVote(ds.like) === 'love' ? 'love' : 'yes'); render({ keepScroll: true }); saved(v); return; }
+  if (ds.like) { const v = await setVote(ds.like, myVote(ds.like) === 'love' ? 'love' : 'yes'); render({ keepScroll: true }); cheer(ds.like, v); return; }
   if (ds.actmore) { S.actOpen = ds.actmore; render({ keepScroll: true }); document.querySelector(`.act [data-vote][data-oid="${CSS.escape(ds.actmore)}"][aria-pressed="true"]`)?.focus({ preventScroll: true }); return; }
-  if (ds.vote) { S.actOpen = null; const v = await setVote(ds.oid, ds.vote); render({ keepScroll: true }); saved(v); return; }
+  if (ds.vote) { S.actOpen = null; const v = await setVote(ds.oid, ds.vote); render({ keepScroll: true }); cheer(ds.oid, v); return; }
   if (ds.swipe) return decide(ds.swipe);
   if (ds.back !== undefined) { S.deckAt = Math.max(0, S.deckAt - 1); render(); return; }
   if (ds.again !== undefined) { S.deckIds = visible().map((o) => o.id); S.deckAt = 0; render(); return; }
