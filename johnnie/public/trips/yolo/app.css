@@ -510,7 +510,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .tab svg { padding: 0; width: 20px; height: 20px; background: none !important; }
   /* the pill behind the current view is its own layer, so it slides from one tab to the next */
   .tab { isolation: isolate; }
-  .tabpill { position: absolute; inset: 0; z-index: -1; border-radius: 999px; background: var(--fill); view-transition-name: tabpill; }
+  .tabpill { position: absolute; inset: 0; z-index: -1; border-radius: 999px; background: var(--fill); transform-origin: left center; }
   .badge { position: static; box-shadow: none; }
   /* the filter bar and the heading under it sit at the same heights in every view, so switching views doesn't jump */
   .fbar { grid-area: fbar; position: static; padding: 14px 24px 12px 12px; border-bottom: 1px solid var(--line); }
@@ -542,7 +542,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .phead h2 { font-size: 34px; line-height: 1.05; font-weight: 700; letter-spacing: -0.02em; margin: 6px 0 8px; text-wrap: balance; }
   .phead .where { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--soft); font-size: 14.5px; }
   .phead .kind { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--fill); color: var(--ink); }
-  .mosaic { position: relative; display: grid; gap: 8px; margin: 18px 0 24px; height: clamp(260px, 31cqw, 420px); border-radius: 18px; overflow: hidden; clip-path: inset(0 round 18px); }
+  .mosaic { position: relative; display: grid; gap: 8px; margin: 18px 0 24px; height: clamp(320px, 46cqw, 520px); border-radius: 18px; overflow: hidden; clip-path: inset(0 round 18px); }
   .mosaic.m5 { grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 1fr 1fr; }
   .mosaic.m3 { grid-template-columns: 1.9fr 1fr; grid-template-rows: 1fr 1fr; }
   .mosaic.m5 .mo:first-child, .mosaic.m3 .mo:first-child { grid-row: span 2; }
@@ -662,15 +662,19 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .sea h4 { font-size: 14px; font-weight: 600; }
 .stag { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--card); color: var(--soft); white-space: nowrap; }
 .stag.ok { color: var(--acc-ink); }
-.sea .big { font-size: 26px; font-weight: 700; margin-top: 10px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.sea .big { font-size: 30px; font-weight: 700; margin-top: 14px; line-height: 1.05; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.sea .big small { font-size: 13.5px; font-weight: 500; letter-spacing: 0; color: var(--soft); margin-left: 4px; }
 .sea .big.off { font-size: 19px; color: var(--soft); }
-.sea .sub { font-size: 13.5px; color: var(--soft); margin-top: 3px; font-variant-numeric: tabular-nums; }
-.sea dl { margin-top: 4px; }
+.sea .sub { font-size: 13.5px; color: var(--soft); margin-top: 4px; font-variant-numeric: tabular-nums; }
+/* facts as quiet label and value rows, so the total is what you read first */
+.sea dl { margin-top: 16px; display: grid; grid-template-columns: 76px minmax(0, 1fr); column-gap: 12px; flex: none; }
 .sea dl:empty { display: none; }
-.sea dt { font-size: 12px; font-weight: 600; color: var(--soft); margin-top: 12px; }
-.sea dd { font-size: 14px; line-height: 1.4; margin: 1px 0 0; text-wrap: pretty; }
-.sea dl { flex: 1; }
-.sea details { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; }
+.sea dt, .sea dd { padding: 9px 0; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.4; margin: 0; }
+.sea dt { color: var(--soft); }
+.sea dd { text-wrap: pretty; }
+.sea .note2 { flex: 1; font-size: 13px; line-height: 1.45; color: var(--soft); padding-top: 10px; border-top: 1px solid var(--line); text-wrap: pretty; }
+.sea dl, .sea .note2 { margin-bottom: 12px; }
+.sea details { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; }
 .sea summary { cursor: pointer; font-weight: 600; color: var(--soft); list-style: none; }
 .sea summary::-webkit-details-marker { display: none; }
 .sea summary::after { content: '+'; float: right; font-weight: 500; }
@@ -725,5 +729,3 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 /* the page stays usable while something is morphing */
 ::view-transition { pointer-events: none; }
 
-/* the tab pill is used all the time, so it moves quickly: a short glide with only a hint of overshoot */
-::view-transition-group(tabpill) { animation-duration: .24s; animation-timing-function: cubic-bezier(0.3, 1.25, 0.5, 1); }
