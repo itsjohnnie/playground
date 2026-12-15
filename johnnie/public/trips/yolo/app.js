@@ -177,6 +177,7 @@ function wayThere(o, who = me().id) {
   if (!w?.routes) return '';
   const h = hh().find((x) => x.id === who) || me(), r = w.routes[h.id] || {}, legs = r.legs || [];
   const tr = w.transfer && (es ? w.transfer.es || w.transfer.en : w.transfer.en), note = es ? r.note_es || r.note_en : r.note_en;
+  const order = [...hh()].sort((x, y) => (y.id === me().id) - (x.id === me().id));
   const stops = legs.slice(0, -1).map((l) => l.to);
   const from = legs[0]?.from, to = legs.length ? legs[legs.length - 1].to : w.arrive?.code;
   const top = legs.length ? `<div class="bptop">
@@ -184,12 +185,12 @@ function wayThere(o, who = me().id) {
       <div class="bpmid"><span class="bpt">${r.total_mins ? wayMins(r.total_mins) : ''}</span><i>${icon('plane', 16, 2)}</i><span class="bps">${stops.length ? `${stops.length} ${es ? (stops.length === 1 ? 'escala' : 'escalas') : (stops.length === 1 ? 'stop' : 'stops')} · ${stops.map(esc).join(', ')}` : (es ? 'Directo' : 'Nonstop')}</span></div>
       <div class="bpe r"><b>${esc(to)}</b><span>${esc((to === w.arrive?.code && w.arrive?.city) || '')}</span></div>
     </div>` : '';
-  const rows = legs.map((l) => `<li><span class="al">${esc(l.al || '')}<img src="${STORE}airlines/${encodeURIComponent(l.al || '')}.webp" alt="" loading="lazy"></span><span class="lg"><b>${esc(l.airline || l.al || '')}</b><small>${esc(l.from)} ${es ? 'a' : 'to'} ${esc(l.to)}</small></span><span class="d">${l.mins ? wayMins(l.mins) : ''}</span></li>`).join('')
+  const rows = legs.map((l) => `<li><span class="al">${esc(l.al || '')}<picture><source media="(prefers-color-scheme: dark)" srcset="${STORE}airlines/${encodeURIComponent(l.al || '')}-d.webp"><img src="${STORE}airlines/${encodeURIComponent(l.al || '')}.webp" alt="" loading="lazy"></picture></span><span class="lg"><b>${esc(l.airline || l.al || '')}</b><small>${esc(l.from)} ${es ? 'a' : 'to'} ${esc(l.to)}</small></span><span class="d">${l.mins ? wayMins(l.mins) : ''}</span></li>`).join('')
     + (tr ? `<li class="tr"><span class="al">${icon(WAY_ICON[w.transfer.mode] || 'plane', 19)}</span><span class="lg"><b>${esc(tr[0].toUpperCase() + tr.slice(1))}</b><small>${esc(o.name)}</small></span></li>` : '');
   return `<section class="way" data-wayof="${esc(o.id)}"><h3>${icon('plane', 17)} ${es ? 'Cómo llego' : 'How to get there'}</h3>
-    <div class="wseg seg" role="group" aria-label="${es ? 'Desde dónde' : 'From where'}">${[...hh()].sort((x, y) => (y.id === me().id) - (x.id === me().id)).map((x) => `<button data-way="${esc(x.id)}" aria-pressed="${x.id === h.id}"><b>${esc(w.routes[x.id]?.legs?.[0]?.from || x.a)}</b><span>${esc(x.home === 'Buenos Aires' ? 'Bs. As.' : x.home || '')}</span></button>`).join('')}</div>
-    <div class="bp${legs.length ? '' : ' flat'}">${top}<ol class="bplegs">${rows}</ol>${note ? `<p class="bpnote">${esc(note)}</p>` : ''}</div>
-    <p class="fine">${es ? `La ruta habitual hoy para ${pair(h)}. Los horarios de 2027 todavía no se publican.` : `The usual route today for ${pair(h)}. Schedules for 2027 aren’t out yet.`}</p></section>`;
+    <div class="wseg seg" role="group" aria-label="${es ? 'Desde dónde' : 'From where'}" style="--i:${order.findIndex((x) => x.id === h.id)}"><i class="wpill" aria-hidden="true"></i>${order.map((x) => `<button data-way="${esc(x.id)}" aria-pressed="${x.id === h.id}"><b>${esc(w.routes[x.id]?.legs?.[0]?.from || x.a)}</b><span>${esc(x.home === 'Buenos Aires' ? 'Bs. As.' : x.home || '')}</span></button>`).join('')}</div>
+    <div class="wbody"><div class="bp${legs.length ? '' : ' flat'}">${top}<ol class="bplegs">${rows}</ol>${note ? `<p class="bpnote">${esc(note)}</p>` : ''}</div>
+    <p class="fine">${es ? `La ruta habitual hoy para ${pair(h)}. Los horarios de 2027 todavía no se publican.` : `The usual route today for ${pair(h)}. Schedules for 2027 aren’t out yet.`}</p></div></section>`;
 }
 function practical(o) {
   const i = o.info || {}, links = (i.links || []).filter((l) => safe(l.url) && l.label).slice(0, 5);
@@ -1378,7 +1379,17 @@ document.addEventListener('click', async (e) => {
   if (pic) return S.mode === 'map' && DESK.matches ? openPane(pic.dataset.card) : openDetail(pic.dataset.card);
   if (!t || S.dragging || t.disabled) return;
   const ds = t.dataset;
-  if (ds.way) { const w = t.closest('.way'), o = byId(w.dataset.wayof); if (o) w.outerHTML = wayThere(localize(o), ds.way); return; }
+  if (ds.way) { // the pill slides to the new origin and the pass swaps underneath it
+    const w = t.closest('.way'), o = byId(w.dataset.wayof);
+    if (!o || t.getAttribute('aria-pressed') === 'true') return;
+    const next = document.createElement('div'); next.innerHTML = wayThere(localize(o), ds.way);
+    const seg = w.querySelector('.wseg'), btns = [...seg.querySelectorAll('button')];
+    btns.forEach((b) => b.setAttribute('aria-pressed', b === t));
+    seg.style.setProperty('--i', btns.indexOf(t));
+    const body = w.querySelector('.wbody'); body.innerHTML = next.querySelector('.wbody').innerHTML;
+    if (!REDUCED.matches) body.animate([{ opacity: 0, transform: 'translateY(6px)', filter: 'blur(3px)' }, { opacity: 1, transform: 'none', filter: 'none' }], { duration: 260, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+    return;
+  }
   if (ds.close !== undefined || ds.closeDetail !== undefined) return t.closest('dialog')?.close();
   if (ds.mode) { $('#filters').close(); $('#detail').close(); return go(ds.mode); }
   if (ds.invite !== undefined) return invite();
@@ -1502,3 +1513,41 @@ addEventListener('keydown', (e) => {
 });
 
 boot();
+
+// the scrollbar is drawn by the app, floating over the content, so it never takes room or shifts the layout
+(() => {
+  if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  const bar = document.createElement('div'); bar.id = 'sb'; bar.innerHTML = '<i></i>'; document.body.append(bar);
+  let el = null, hide = 0, drag = null;
+  const scroller = (t) => {
+    const e = t === document || t === document.documentElement || t === document.body ? document.scrollingElement : t;
+    if (!e || e.nodeType !== 1 || e.scrollHeight <= e.clientHeight + 1) return null;
+    return e === document.scrollingElement || /auto|scroll/.test(getComputedStyle(e).overflowY) ? e : null;
+  };
+  const place = () => {
+    if (!el || !el.isConnected || el.scrollHeight <= el.clientHeight + 1) return bar.classList.remove('on');
+    const root = el === document.scrollingElement, r = root ? { top: 0, right: innerWidth, height: innerHeight } : el.getBoundingClientRect();
+    const pad = 6, track = r.height - pad * 2, h = Math.max(36, track * el.clientHeight / el.scrollHeight);
+    const y = (track - h) * el.scrollTop / (el.scrollHeight - el.clientHeight);
+    bar.style.cssText = `top:${r.top + pad + y}px;left:${r.right - 14}px;height:${h}px`;
+  };
+  const show = (e) => { el = e; place(); bar.classList.add('on'); clearTimeout(hide); if (!drag) hide = setTimeout(() => bar.classList.remove('on'), 1100); };
+  document.addEventListener('scroll', (e) => { const s = scroller(e.target); if (s) show(s); }, { capture: true, passive: true });
+  document.addEventListener('pointermove', (e) => {
+    if (drag || e.pointerType !== 'mouse') return;
+    let n = e.target; while (n && n.nodeType === 1 && !scroller(n)) n = n.parentElement;
+    const s = n && n.nodeType === 1 ? n : scroller(document);
+    if (!s) return;
+    const right = s === document.scrollingElement ? innerWidth : s.getBoundingClientRect().right;
+    if (right - e.clientX < 28) show(s);
+  }, { passive: true });
+  bar.addEventListener('pointerdown', (e) => { if (!el) return; e.preventDefault(); bar.setPointerCapture(e.pointerId); drag = { y: e.clientY, top: el.scrollTop }; bar.classList.add('drag'); clearTimeout(hide); });
+  bar.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const view = el === document.scrollingElement ? innerHeight : el.clientHeight, track = view - 12 - bar.offsetHeight;
+    el.scrollTop = drag.top + (e.clientY - drag.y) * (el.scrollHeight - el.clientHeight) / Math.max(1, track);
+  });
+  const end = () => { if (!drag) return; drag = null; bar.classList.remove('drag'); hide = setTimeout(() => bar.classList.remove('on'), 900); };
+  bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
+  addEventListener('resize', place, { passive: true });
+})();
