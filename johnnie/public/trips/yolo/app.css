@@ -622,7 +622,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .side .answers { padding: 24px; max-width: none; }
   .side .answers .card { padding: 0; background: none; box-shadow: none; }
   /* three columns on a wide screen: who answered, every place with an answer, and what it adds up to */
-  .main > .answers { display: grid; grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.7fr) minmax(300px, 0.9fr); align-items: start; max-width: none; }
+  .main > .answers { display: grid; grid-template-columns: minmax(260px, 0.66fr) minmax(0, 1.8fr) minmax(300px, 0.9fr); align-items: start; max-width: none; }
   .main > .answers .lft, .main > .answers .ins { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
   .main > .answers .lft { grid-column: 1; grid-row: 1; }
   .main > .answers .list { grid-column: 2; grid-row: 1; }
@@ -747,8 +747,8 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .regs b { text-align: right; font-variant-numeric: tabular-nums; }
 .regs small { grid-column: 1 / -1; margin-top: -8px; font-size: 12px; color: var(--soft); }
 /* a row shows one price on a phone and in the side list; the full Answers page shows both seasons */
-.list .two { display: none; gap: 18px; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.list .two span { display: grid; text-align: right; min-width: 92px; }
+.list .two { display: none; gap: 30px; margin: 0 10px 0 12px; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.list .two span { display: grid; gap: 1px; text-align: right; min-width: 100px; }
 .list .two small { font-size: 11.5px; font-weight: 500; color: var(--soft); }
 
 /* the page stays usable while something is morphing */
