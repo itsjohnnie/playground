@@ -377,7 +377,7 @@ function topbar() {
   const answered = opts().filter((o) => myVote(o.id)).length;
   return `<header class="topbar">
     <nav class="nav" aria-label="${tx('Views')}"><div class="tabs">${TABS.map(([m, ic, l]) => `<button class="tab" data-mode="${m}" aria-current="${S.mode === m ? 'page' : 'false'}">${icon(ic, 22)}<span>${tx(l)}</span>${m === 'swipe' && left ? `<i class="badge" aria-label="${isEs() ? `Quedan ${left}` : `${left} left`}">${left > 99 ? '99+' : left}</i>` : ''}</button>`).join('')}</div></nav>
-    <div class="who"><span class="av">${ini(me())}</span><span><b>${pair(me())}</b>${isHost() ? tx('Host') : answeredN(answered)}</span>
+    <div class="who"><span class="me"><span class="av sm">${ini(me())}</span><b>${pair(me())}</b><span class="role">${isHost() ? tx('Host') : answeredN(answered)}</span></span>
       ${isHost() ? `<button class="btn sm" data-invite>${icon('share', 17)} ${tx('Links')}</button>` : ''}</div>
   </header>`;
 }

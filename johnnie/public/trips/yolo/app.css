@@ -451,8 +451,13 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .shell.mode-swipe.has-side { grid-template-columns: minmax(0, 1fr) minmax(420px, 0.9fr); }
   .topbar { grid-area: top; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 10px 24px; background: var(--card); border-bottom: 1px solid var(--line); }
   .topbar .who { display: flex; align-items: center; gap: 10px; }
-  .who > span:nth-child(2) { display: flex; flex-direction: column; font-size: 12.5px; color: var(--soft); line-height: 1.25; margin-right: 6px; }
-  .who b { font-size: 14px; color: var(--ink); font-weight: 600; }
+  .topbar .who { gap: 8px; }
+  /* who you are: one pill, the same height as the Links button beside it */
+  .who .me { display: inline-flex; align-items: center; gap: 8px; padding: 3px 14px 3px 3px; border-radius: 999px; background: var(--fill); font-size: 14px; line-height: 1; white-space: nowrap; }
+  .who .me .av { background: var(--acc); color: var(--on-acc); }
+  .who .me b { font-weight: 600; color: var(--ink); }
+  .who .me .role { color: var(--soft); font-weight: 500; }
+  .who .me .role::before { content: "·"; margin-right: 8px; }
   .nav { position: static; padding: 0; border: 0; background: none; }
   .tabs { gap: 4px; }
   .tab { flex: none; flex-direction: row; gap: 8px; padding: 9px 14px; border-radius: 999px; font-size: 15px; }
