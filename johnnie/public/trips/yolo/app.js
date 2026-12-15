@@ -1000,7 +1000,7 @@ function detail(o, inDialog = false) {
       </div>
       ${seasonsBlock(p)}
       ${p?.note && !p.seasons ? `<p class="hostnote">${icon('lock', 13, 2)} ${esc(p.note)}</p>` : ''}
-      <h3>${icon('baby', 17)} ${tx('What it has')}</h3>${tagChips(o)}
+      <h3>${icon('sparkles', 17)} ${tx('What it has')}</h3>${tagChips(o)}
       ${prosCons(o)}
       ${hasUnits(o) ? `<h3>${icon('bed', 17)} ${tx('Where everyone sleeps')}</h3>
       <ul class="units">${hh().map((h) => `<li class="${h.id === me().id ? 'me' : ''}"><span class="av sm">${ini(h)}</span><b>${pair(h)}</b><span>${esc(o.units?.[h.id] || '')}</span></li>`).join('')}</ul>` : ''}
@@ -1057,7 +1057,7 @@ function paneDetail(o) {
       ${seasonsBlock(p)}
       ${p?.note && !p.seasons ? `<p class="hostnote">${icon('lock', 13, 2)} ${esc(p.note)}</p>` : ''}
       ${quick(o)}
-      <h3>${icon('baby', 17)} ${tx('What it has')}</h3>${tagChips(o)}
+      <h3>${icon('sparkles', 17)} ${tx('What it has')}</h3>${tagChips(o)}
       ${prosCons(o)}
       ${hasUnits(o) ? `<h3>${icon('bed', 17)} ${tx('Where everyone sleeps')}</h3>
       <ul class="units">${hh().map((h) => `<li class="${h.id === me().id ? 'me' : ''}"><span class="av sm">${ini(h)}</span><b>${pair(h)}</b><span>${esc(o.units?.[h.id] || '')}</span></li>`).join('')}</ul>` : ''}
@@ -1117,7 +1117,7 @@ function cardHTML(o, cls) {
       <p class="line">${esc(o.line)}</p>
       <div class="rows">
         ${hasUnits(o) ? row('bed', tx('Your room'), esc(o.units?.[me().id] || '')) : ''}
-        ${row('baby', tx('Has'), esc((o.tags || []).filter((t) => TAG[t]).slice(0, 3).map((t) => tx(TAG[t])).join(', ')))}
+        ${row('sparkles', tx('Has'), esc((o.tags || []).filter((t) => TAG[t]).slice(0, 3).map((t) => tx(TAG[t])).join(', ')))}
         ${o.price ? row('plane', `${tx('With flights')} ${icon('lock', 12, 2)}`, priceTag(o.price)) : ''}
         ${lk.length ? row('users', tx('Who likes it'), lk.join(', ')) : ''}
       </div>
