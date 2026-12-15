@@ -21,7 +21,7 @@ const STAYS = [['hotel', 'Hotel'], ['rental', 'Airbnb']];
 const stayOf = (o) => ((o.tags || []).includes('rental') ? 'rental' : 'hotel');
 const QUICK = ['white_sand', 'calm_water', 'kids_club'];
 const SHOW = [['all', 'Everything'], ['todo', 'Not answered'], ['ours', 'We said yes'], ['loved', 'Anyone said yes']];
-const SORTS = [['suggested', 'Suggested'], ['loved', 'Most loved'], ['price', 'Lowest price'], ['pricehi', 'Highest price']];
+const SORTS = [['suggested', 'Suggested'], ['loved', 'Most loved'], ['price', 'Lowest price'], ['pricehi', 'Highest price'], ['az', 'A to Z']];
 const KIND = Object.fromEntries(KINDS), TAG = Object.fromEntries(TAGS);
 const ON = { restaurant: 'Restaurant', chef: 'Chef', nanny: 'Nanny', spa: 'Spa' };
 const MODES = ['map', 'explore', 'swipe', 'answers', 'settings'];
@@ -43,7 +43,7 @@ const ES = {
   Beach: 'Playa', Lake: 'Lago', Countryside: 'Campo', Coast: 'Costa', Mountains: 'Montaña',
   'White sand': 'Arena blanca', 'Calm water': 'Agua tranquila', 'Kids club': 'Club infantil', Babysitting: 'Niñera', Pool: 'Piscina', 'Whole house': 'Casa entera', 'All-inclusive': 'Todo incluido',
   Everything: 'Todos', 'Not answered': 'Sin responder', 'We said yes': 'Nos gustan', 'Anyone said yes': 'Le gustan a alguien',
-  Suggested: 'Sugeridos', 'Most loved': 'Más votados', 'Lowest price': 'Más baratos', 'Highest price': 'Más caros',
+  Suggested: 'Sugeridos', 'Most loved': 'Más votados', 'Lowest price': 'Más baratos', 'Highest price': 'Más caros', 'A to Z': 'De la A a la Z',
   Restaurant: 'Restaurante', Chef: 'Chef', Nanny: 'Niñera', Spa: 'Spa',
   Map: 'Mapa', Explore: 'Explorar', 'One by one': 'Uno a uno', Answers: 'Respuestas', Settings: 'Ajustes',
   Website: 'Web', Call: 'Llamar', Email: 'Correo',
@@ -198,6 +198,8 @@ function matches(o, f = S.f) {
 function sorted(list) {
   const i = (o) => opts().indexOf(o);
   if (S.f.sort === 'loved') return list.sort((a, b) => score(b) - score(a) || i(a) - i(b));
+  // by name; generic ones ("A villa in…") file under the place, not under A
+  if (S.f.sort === 'az') { const k = (o) => o.name.replace(/^(A|An|The)\s+/i, ''); return list.sort((a, b) => k(a).localeCompare(k(b), LANG || 'en', { sensitivity: 'base' })); }
   if (S.f.sort === 'price' && isHost()) return list.sort((a, b) => (top(a.price?.w) || 1e9) - (top(b.price?.w) || 1e9));
   // places with no price for these dates (closed, or no quote yet) go last either way
   if (S.f.sort === 'pricehi' && isHost()) return list.sort((a, b) => (top(b.price?.w) || -1) - (top(a.price?.w) || -1));
@@ -535,6 +537,35 @@ document.addEventListener('scroll', (e) => {
   w.dataset.at = i === 0 ? 'start' : i === n - 1 ? 'end' : '';
 }, true);
 
+// ── the divider between the list and the map ─────────
+// Drag it (or use the arrow keys on it) to give the list or the map more room; double-click puts it
+// back in the middle. The choice is kept on this device. The list's grid fits as many columns as it can.
+const SPLIT_STORE = 'trip27.split', SPLIT_MIN = 30, SPLIT_MAX = 72;
+const splitAt = () => { const v = parseFloat(localStorage.getItem(SPLIT_STORE)); return v >= SPLIT_MIN && v <= SPLIT_MAX ? v : 50; };
+function setSplit(v, keep = true) {
+  v = Math.max(SPLIT_MIN, Math.min(SPLIT_MAX, v));
+  document.documentElement.style.setProperty('--split', `${v}%`);
+  document.querySelector('.splitbar')?.setAttribute('aria-valuenow', String(Math.round(v)));
+  if (keep) localStorage.setItem(SPLIT_STORE, String(Math.round(v * 10) / 10));
+  glMap?.resize();
+}
+document.documentElement.style.setProperty('--split', `${splitAt()}%`);
+addEventListener('pointerdown', (e) => {
+  const bar = e.target.closest?.('.splitbar'); if (!bar || e.button) return;
+  const sp = bar.closest('.split'), r = sp.getBoundingClientRect(); e.preventDefault();
+  bar.setPointerCapture(e.pointerId); sp.classList.add('sizing');
+  let raf = 0, x = e.clientX;
+  const move = (ev) => { x = ev.clientX; raf ||= requestAnimationFrame(() => { raf = 0; setSplit((x - r.left) / r.width * 100, false); }); };
+  const up = () => { bar.removeEventListener('pointermove', move); sp.classList.remove('sizing'); setSplit((x - r.left) / r.width * 100); };
+  bar.addEventListener('pointermove', move); bar.addEventListener('pointerup', up, { once: true }); bar.addEventListener('pointercancel', up, { once: true });
+});
+addEventListener('dblclick', (e) => { if (e.target.closest?.('.splitbar')) setSplit(50); });
+addEventListener('keydown', (e) => {
+  if (!e.target.classList?.contains('splitbar')) return;
+  const d = e.key === 'ArrowLeft' ? -2 : e.key === 'ArrowRight' ? 2 : 0; if (!d) return;
+  e.preventDefault(); e.stopPropagation(); setSplit(splitAt() + d);
+}, true);
+
 // ── map ──────────────────────────────────────────────
 // A real map: MapLibre (vendored in vendor/) on OpenFreeMap's free vector tiles, recoloured to suit
 // the app in light and dark. The map element is made once and moved into each render, so its
@@ -822,7 +853,7 @@ function mapView(vis) {
   if (!DESK.matches) return `<section class="mapstage"><div class="mapslot"></div>${ctl(false)}${peek(vis)}</section>`;
   const o = byId(S.pane);
   return `<section class="split${o ? ' has-sel' : ''}"><div class="lp" id="lp">${o ? paneDetail(o) : listPane()}</div>
-    <div class="mapcol"><div class="mapslot"></div>${ctl(true)}</div></section>`;
+    <div class="mapcol"><div class="splitbar" role="separator" aria-orientation="vertical" tabindex="0" aria-label="${isEs() ? 'Mover la división entre la lista y el mapa' : 'Move the divider between the list and the map'}" aria-valuemin="${SPLIT_MIN}" aria-valuemax="${SPLIT_MAX}" aria-valuenow="${Math.round(splitAt())}"></div><div class="mapslot"></div>${ctl(true)}</div></section>`;
 }
 
 // desktop: the list beside the map
