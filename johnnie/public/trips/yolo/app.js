@@ -1301,6 +1301,9 @@ document.addEventListener('pointerover', (e) => {
   document.querySelectorAll('#lp .xc.hot').forEach((n) => ids.includes(n.dataset.card) || n.classList.remove('hot'));
   for (const i of ids) document.querySelector(`#lp [data-card="${CSS.escape(i)}"]`)?.classList.add('hot');
 });
+// which hand is driving: focus rings show only while the keyboard is
+addEventListener('keydown', (e) => { if (!e.metaKey && !e.ctrlKey && !e.altKey) document.documentElement.classList.add('kbd'); }, true);
+addEventListener('pointerdown', () => document.documentElement.classList.remove('kbd'), true);
 // a photo that isn't ready shows a soft shimmer, then fades in when it arrives
 const fadeIns = (root) => root.querySelectorAll?.('img:not(.ld)').forEach((im) => { if (!im.complete) im.classList.add('ld'); });
 const loaded = (e) => { const c = e.target.classList; if (!c || e.target.tagName !== 'IMG') return; c.toggle('bad', e.type === 'error'); if (c.contains('ld')) { c.remove('ld'); if (e.type === 'load') c.add('fi'); } };
