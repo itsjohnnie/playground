@@ -497,6 +497,13 @@ function styled(style, dark) {
       p['text-color'] = /water/.test(id) ? c.wtext : c.text; p['text-halo-color'] = c.halo; p['text-halo-width'] = 1.2;
     }
   }
+  // Under the detailed map sits a rough one made of a few low-detail tiles covering the whole world.
+  // It is always there, so a part of the map whose tiles haven't arrived shows sea and land, not blank blocks.
+  const rough = s.metadata?.rough, at = s.layers.findIndex((l) => l.id === 'water');
+  if (rough && at > 0) {
+    s.sources.rough = { type: 'vector', tiles: rough, maxzoom: 4 };
+    s.layers.splice(at, 0, { id: 'water-rough', type: 'fill', source: 'rough', 'source-layer': 'water', maxzoom: 6, paint: { 'fill-color': c.water, 'fill-antialias': false } });
+  }
   return s;
 }
 let gl = null, glMap = null, mapBox = null, pinBox = null, baseStyle = null, groups = [];
@@ -531,7 +538,10 @@ function glideTo(bounds, o) {
   const cam = glMap.cameraForBounds(bounds, o); if (!cam) return;
   const dz = Math.abs(cam.zoom - glMap.getZoom()), a = glMap.project(cam.center), c = glMap.project(glMap.getCenter());
   const far = Math.hypot(a.x - c.x, a.y - c.y) / Math.max(mapBox.clientWidth, 1);
-  glMap.easeTo({ ...cam, duration: o.animate === false || REDUCED.matches ? 0 : Math.min(1100, 380 + dz * 150 + far * 120), easing: GLIDE });
+  const still = o.animate === false || REDUCED.matches;
+  // a long way off: fly there (out, across and in) rather than slide across the world at full detail
+  if (!still && far > 1.5) return glMap.flyTo({ ...cam, curve: 1.3, duration: Math.min(1600, 700 + far * 90), easing: GLIDE });
+  glMap.easeTo({ ...cam, duration: still ? 0 : Math.min(1100, 380 + dz * 150 + far * 120), easing: GLIDE });
 }
 const padding = (m = 48) => { const i = insets(), x = Math.min(m, 28); return { top: i.t + m, bottom: i.b + m, left: i.l + x, right: i.r + x }; };
 function fitAll(list = visible(), animate = true) {
@@ -563,7 +573,11 @@ function mountMap() {
   if (glMap) { glMap.resize(); if (S.refit) { S.refit = false; fitHome(); } drawPins(); return; }
   if (mountMap.busy) return;
   mountMap.busy = true;
-  Promise.all([loadGL(), baseStyle || fetch(TILES).then((r) => { if (!r.ok) throw new Error(); return r.json(); })]).then(([lib, st]) => {
+  Promise.all([loadGL(), baseStyle || fetch(TILES).then((r) => { if (!r.ok) throw new Error(); return r.json(); }).then(async (st) => {
+    // the tile address, for the rough world drawn under the detailed one (see styled)
+    try { const u = st.sources?.openmaptiles?.url, tj = u && await fetch(u).then((r) => r.json()); if (tj?.tiles) st.metadata = { ...st.metadata, rough: tj.tiles }; } catch { /* the map still works without it */ }
+    return st;
+  })]).then(([lib, st]) => {
     gl = lib; baseStyle = st; S.refit = false;
     const list = homeList(), part = list.length < visible().length;
     glMap = new gl.Map({
@@ -612,13 +626,6 @@ function mountMap() {
     // the map and its pins appear together once the first tiles are drawn, not piece by piece
     mapBox.classList.add('wait'); const show = () => { mapBox.classList.remove('wait'); fold(); };
     glMap.once('idle', show); setTimeout(show, 5000);
-    // panning somewhere new shows blank blocks until its tiles land; with the whole world's low-detail
-    // tiles already fetched, MapLibre has a rough version to draw there straight away
-    glMap.once('idle', () => (window.requestIdleCallback || setTimeout)(() => {
-      const t = glMap.getSource('openmaptiles')?.tiles?.[0]; if (!t) return;
-      for (let z = 0; z <= 3; z++) for (let x = 0; x < 2 ** z; x++) for (let y = 0; y < 2 ** z; y++)
-        fetch(t.replace('{z}', z).replace('{x}', x).replace('{y}', y), { priority: 'low' }).catch(() => {});
-    }));
     drawPins(); syncList();
   }).catch(() => {
     mountMap.busy = false;
@@ -681,6 +688,8 @@ function zoomToGroup(i) {
   const g = groups[i]; if (!g) return;
   glideTo(boundsOf(g.m.map((p) => p.o)), { padding: padding(72), maxZoom: 12 });
 }
+// is the place on the map now, or within a map's width of it?
+function near(o) { const p = glMap.project(lngLat(o)), w = mapBox.clientWidth, h = mapBox.clientHeight; return p.x > -w && p.x < 2 * w && p.y > -h && p.y < 2 * h; }
 // bring a place into view if it isn't already
 function reveal(o) {
   if (!glMap || !o) return;
@@ -777,7 +786,7 @@ function openPane(id) {
   const lp = $('#lp'); lp.innerHTML = paneDetail(o); lp.scrollTop = 0; fitAct(lp);
   drawPins(); hot(null);
   // from far out, go to the place's region; otherwise just bring it into view
-  if (glMap) glMap.getZoom() < 2.5 ? fitHome() : reveal(o);
+  if (glMap) glMap.getZoom() < 2.5 || !near(o) ? fitHome() : reveal(o);
 }
 function closePane() {
   const sp = $('.split'); S.pane = null;
