@@ -156,7 +156,9 @@ svg.i { flex: none; display: block; }
 .glmap .maplibregl-ctrl-attrib a { color: var(--soft); }
 .glmap .maplibregl-ctrl-attrib-button { filter: var(--attrib-icon, none); }
 .mapstage .maplibregl-ctrl-bottom-right { right: auto; left: 0; margin-bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 128px); }
-.pins { position: absolute; inset: 0; pointer-events: none; }
+.pins { position: absolute; inset: 0; pointer-events: none; contain: layout style; }
+.pin { will-change: translate; }
+.pin[hidden] { display: none; }
 .pin { position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer; border-radius: 50%; padding: 0; transform: translate(-50%, -50%); background: var(--skel); box-shadow: 0 0 0 2.5px var(--ring), 0 3px 10px oklch(0.25 0.06 240 / .3); transition: transform .16s var(--ease), box-shadow .2s ease; }
 .pin.in { animation: pin-in .24s var(--ease) both; }
 @keyframes pin-in { from { opacity: 0; transform: translate(-50%, -50%) scale(.9); } }

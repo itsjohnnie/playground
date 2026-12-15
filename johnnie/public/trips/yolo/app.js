@@ -525,11 +525,19 @@ function insets() {
   return i;
 }
 // a little tighter at the sides, where the whole world has to fit in a narrow map
+// one way to move the camera: it eases in and out, and takes longer the further it has to zoom
+const GLIDE = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+function glideTo(bounds, o) {
+  const cam = glMap.cameraForBounds(bounds, o); if (!cam) return;
+  const dz = Math.abs(cam.zoom - glMap.getZoom()), a = glMap.project(cam.center), c = glMap.project(glMap.getCenter());
+  const far = Math.hypot(a.x - c.x, a.y - c.y) / Math.max(mapBox.clientWidth, 1);
+  glMap.easeTo({ ...cam, duration: o.animate === false || REDUCED.matches ? 0 : Math.min(1100, 380 + dz * 150 + far * 120), easing: GLIDE });
+}
 const padding = (m = 48) => { const i = insets(), x = Math.min(m, 28); return { top: i.t + m, bottom: i.b + m, left: i.l + x, right: i.r + x }; };
 function fitAll(list = visible(), animate = true) {
   S.area = false;
   if (!glMap || !list.length) return syncList();
-  glMap.fitBounds(boundsOf(list), { padding: padding(), maxZoom: 10, duration: animate && !REDUCED.matches ? 700 : 0 });
+  glideTo(boundsOf(list), { padding: padding(), maxZoom: 10, animate });
 }
 // where the map starts: the region of the place you're on, or else a region picked for this visit,
 // instead of the whole world squeezed into a narrow map
@@ -545,7 +553,7 @@ function fitHome(animate = true) {
   const all = visible(), home = homeList(all);
   if (!glMap || home.length === all.length) return fitAll(all, animate);
   S.area = true;
-  glMap.fitBounds(boundsOf(home), { padding: padding(), maxZoom: 7, duration: animate && !REDUCED.matches ? 700 : 0 });
+  glideTo(boundsOf(home), { padding: padding(), maxZoom: 7, animate });
 }
 // put the map into this render; the first time, load the library and the style and make it
 function mountMap() {
@@ -559,7 +567,7 @@ function mountMap() {
     gl = lib; baseStyle = st; S.refit = false;
     const list = homeList(), part = list.length < visible().length;
     glMap = new gl.Map({
-      container: mapBox, style: styled(st, DARK.matches), minZoom: 0, maxZoom: 16, renderWorldCopies: true, maxTileCacheSize: 600,
+      container: mapBox, style: styled(st, DARK.matches), minZoom: 0, maxZoom: 16, renderWorldCopies: true, maxTileCacheSize: 600, fadeDuration: 180, pixelRatio: Math.min(devicePixelRatio || 1, 2),
       dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: { compact: true },
       ...(list.length ? { bounds: boundsOf(list), fitBoundsOptions: { padding: padding(), maxZoom: part ? 7 : 10 } } : { center: [0, 20], zoom: 1 }),
     });
@@ -588,6 +596,8 @@ function mountMap() {
     });
     pinBox = document.createElement('div'); pinBox.className = 'pins'; glMap.getCanvasContainer().append(pinBox);
     glMap.on('move', placePins);
+    // while the map zooms, groups split and merge as it goes instead of all at once at the end
+    glMap.on('zoom', () => { if (Math.abs(glMap.getZoom() - drawPins.z) > 0.45) drawPins(); });
     glMap.on('resize', () => { placePins(); clearTimeout(mountMap.rt); mountMap.rt = setTimeout(syncList, 200); });
     glMap.on('movestart', (e) => { if (e.originalEvent) { S.dragging = true; S.area = true; mapBox.classList.add('moving'); } });
     glMap.on('moveend', () => { setTimeout(() => (S.dragging = false)); mapBox.classList.remove('moving'); drawPins(); syncList(); });
@@ -618,6 +628,7 @@ function mountMap() {
 // group pins that would overlap into one with a count; the selected place always keeps its own pin
 function drawPins() {
   if (!glMap || !pinBox) return;
+  drawPins.z = glMap.getZoom();
   const R = DESK.matches ? 22 : 19, RS = Math.round(R * 1.4), D = R * 2.1, loose = glMap.getZoom() >= 10;
   const pts = visible().map((o) => { const p = glMap.project(lngLat(o)); return { o, x: p.x, y: p.y }; });
   groups = [];
@@ -651,7 +662,14 @@ function drawPins() {
 }
 function placePins() {
   if (!glMap || !pinBox) return;
-  for (const n of pinBox.children) { if (n.classList.contains('out')) continue; const g = groups[+n.dataset.g], p = glMap.project(g.ll); n.style.translate = `${(p.x + g.dx).toFixed(1)}px ${(p.y + g.dy).toFixed(1)}px`; }
+  const w = mapBox.clientWidth + 90, h = mapBox.clientHeight + 90;
+  for (const n of pinBox.children) {
+    if (n.classList.contains('out')) continue;
+    const g = groups[+n.dataset.g], p = glMap.project(g.ll), x = p.x + g.dx, y = p.y + g.dy, off = x < -90 || y < -90 || x > w || y > h;
+    // pins well outside the map aren't drawn at all
+    if (n.hidden !== off) n.hidden = off;
+    if (!off) n.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
+  }
 }
 // a card under the pointer lifts its pin (or the group it's in)
 function hot(id) {
@@ -661,14 +679,14 @@ function hot(id) {
 }
 function zoomToGroup(i) {
   const g = groups[i]; if (!g) return;
-  glMap.fitBounds(boundsOf(g.m.map((p) => p.o)), { padding: padding(72), maxZoom: 12, duration: REDUCED.matches ? 0 : 700 });
+  glideTo(boundsOf(g.m.map((p) => p.o)), { padding: padding(72), maxZoom: 12 });
 }
 // bring a place into view if it isn't already
 function reveal(o) {
   if (!glMap || !o) return;
   const p = glMap.project(lngLat(o)), i = insets(), w = mapBox.clientWidth, h = mapBox.clientHeight, m = 56;
   if (p.x > i.l + m && p.x < w - i.r - m && p.y > i.t + m && p.y < h - i.b - m) return;
-  glMap.easeTo({ center: lngLat(o), offset: [(i.l - i.r) / 2, (i.t - i.b) / 2], duration: REDUCED.matches ? 0 : 600 });
+  glMap.easeTo({ center: lngLat(o), offset: [(i.l - i.r) / 2, (i.t - i.b) / 2], duration: REDUCED.matches ? 0 : 480, easing: GLIDE });
 }
 // the places inside the map right now (the desktop list follows the map, as on Airbnb)
 // Until someone moves the map, the list has every place, even where the whole world can't fit.
@@ -758,8 +776,8 @@ function openPane(id) {
   sp.classList.add('has-sel');
   const lp = $('#lp'); lp.innerHTML = paneDetail(o); lp.scrollTop = 0; fitAct(lp);
   drawPins(); hot(null);
-  // once the map has narrowed: from far out, go to the place's region; otherwise just bring it into view
-  setTimeout(() => (glMap && glMap.getZoom() < 2.5 ? fitHome() : reveal(o)), REDUCED.matches ? 0 : 360);
+  // from far out, go to the place's region; otherwise just bring it into view
+  if (glMap) glMap.getZoom() < 2.5 ? fitHome() : reveal(o);
 }
 function closePane() {
   const sp = $('.split'); S.pane = null;
