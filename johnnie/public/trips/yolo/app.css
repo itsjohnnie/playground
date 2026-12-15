@@ -536,7 +536,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .splitbar:hover::after, .split.sizing .splitbar::after, .kbd .splitbar:focus-visible::after { opacity: 1; }
   .split.sizing { user-select: none; cursor: col-resize; }
   .split.sizing .lp, .split.sizing .mapslot { pointer-events: none; }
-  .lp { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; container-type: inline-size; scrollbar-gutter: stable; }
+  .lp { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; container-type: inline-size; }
   .mapcol { position: relative; border-left: 1px solid var(--line); }
   .mapcol > .mapslot { overflow: hidden; }
   .mapctl { left: auto; right: 16px; bottom: 28px; top: auto; align-items: flex-end; }
@@ -755,7 +755,11 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .wseg button { display: grid; justify-items: center; gap: 1px; padding: 8px 4px 7px; border-radius: 14px; min-width: 0; }
 .wseg button b { font-size: 15px; font-weight: 700; letter-spacing: 0; }
 .wseg button span { font-size: 12px; font-weight: 500; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.wseg button[aria-pressed="true"] { color: var(--ink); }
+.wseg { position: relative; }
+.wseg .wpill { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px - 9px) / 4); border-radius: 14px; background: var(--card); box-shadow: 0 0 0 1px var(--line); transform: translateX(calc(var(--i, 0) * (100% + 3px))); transition: transform .32s cubic-bezier(0.3, 1.2, 0.5, 1); }
+.wseg button { position: relative; transition: color .2s ease; }
+.wseg button[aria-pressed="true"] { color: var(--ink); background: none; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .wseg .wpill { transition: none; } }
 @media (max-width: 480px) { .wseg button { padding: 8px 2px 7px; } .wseg button span { font-size: 11px; letter-spacing: -0.01em; } }
 .wseg button[aria-pressed="true"] span { color: var(--soft); }
 .bp { --cut: 104px; border-radius: 20px; background: var(--fill); -webkit-mask: radial-gradient(circle 9px at 0 var(--cut), #0000 97%, #000) intersect, radial-gradient(circle 9px at 100% var(--cut), #0000 97%, #000); mask: radial-gradient(circle 9px at 0 var(--cut), #0000 97%, #000) intersect, radial-gradient(circle 9px at 100% var(--cut), #0000 97%, #000); }
@@ -777,6 +781,11 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .bplegs li + li { border-top: 1px solid var(--line); }
 .al { position: relative; width: 40px; height: 40px; border-radius: 10px; background: #fff; color: oklch(0.4 0.01 250); display: grid; place-items: center; font-size: 12px; font-weight: 700; overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
 .al img { position: absolute; inset: 4px; width: 32px; height: 32px; object-fit: contain; background: #fff; }
+@media (prefers-color-scheme: dark) {
+  .al { background: color-mix(in oklch, var(--card), white 7%); color: var(--soft); box-shadow: 0 0 0 1px var(--line); }
+  .al img { background: color-mix(in oklch, var(--card), white 7%); }
+  .tr .al { background: none; }
+}
 .al img.bad { display: none; }
 .tr .al { background: none; color: var(--soft); box-shadow: inset 0 0 0 1.2px var(--line); }
 .lg { display: grid; gap: 1px; min-width: 0; }
@@ -786,3 +795,12 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .bpnote { font-size: 13px; line-height: 1.45; color: var(--soft); padding: 0 22px 16px; }
 .way .fine { margin-top: 10px; }
 @media (max-width: 420px) { .bptop { padding: 0 18px; gap: 10px; } .bpe b { font-size: 26px; } .bplegs { padding: 6px 18px; } }
+/* the app draws its own scrollbar (see the end of app.js): a slim thumb floating over the content */
+@media (hover: hover) and (pointer: fine) {
+  * { scrollbar-width: none; }
+  *::-webkit-scrollbar { display: none; }
+  #sb { position: fixed; z-index: var(--z-toast); width: 12px; padding: 0 3px; opacity: 0; transition: opacity .3s ease; touch-action: none; cursor: default; }
+  #sb.on { opacity: 1; }
+  #sb i { display: block; height: 100%; border-radius: 3px; background: color-mix(in oklch, var(--ink) 22%, transparent); transition: background-color .2s ease; }
+  #sb:hover i, #sb.drag i { background: color-mix(in oklch, var(--ink) 40%, transparent); }
+}
