@@ -1280,7 +1280,7 @@ function settingsView() {
       <p class="hint">${isEs() ? 'Solo cambia en este dispositivo. Cada familia elige el suyo.' : 'This only changes this device. Each household picks its own.'}</p></div>
     <div class="card"><h2>${icon('star', 19)} ${tx('App color')}</h2>
       <div class="favs" role="group" aria-label="${tx('App color')}">${FAVS.map((c) => `<button class="fav" data-fav="${c}" aria-pressed="${FAV === c}"><i data-c="${c}">${icon('star', 18, 2)}</i><span>${FAV_NAMES[c][isEs() ? 1 : 0]}</span></button>`).join('')}</div>
-      <p class="hint">${isEs() ? 'Colorea los botones y la estrella de “Me encanta”. Solo cambia en este dispositivo.' : 'Colors the buttons and the “Love it” star. This only changes this device.'}</p></div>
+      <p class="hint">${isEs() ? 'Colorea los botones y los detalles de la app. Solo cambia en este dispositivo.' : 'Colors the buttons and highlights. This only changes this device.'}</p></div>
     ${iconCard()}
     ${standalone() ? '' : homeCard()}
     <div class="card"><h2>${icon('users', 19)} ${pair(me())}</h2>
