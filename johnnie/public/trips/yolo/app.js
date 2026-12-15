@@ -34,8 +34,8 @@ const LANG_STORE = 'trip27.lang';
 let LANG = localStorage.getItem(LANG_STORE) || '';
 const isEs = () => LANG === 'es';
 // the favourite (star) colour, chosen in Settings and kept on this device
-const FAV_STORE = 'trip27.fav', FAVS = ['teal', 'red', 'green', 'yellow'];
-const FAV_NAMES = { teal: ['Teal', 'Turquesa'], red: ['Red', 'Rojo'], green: ['Green', 'Verde'], yellow: ['Yellow', 'Amarillo'] };
+const FAV_STORE = 'trip27.fav', FAVS = ['teal', 'red', 'green', 'purple'];
+const FAV_NAMES = { teal: ['Teal', 'Turquesa'], red: ['Red', 'Rojo'], green: ['Green', 'Verde'], purple: ['Purple', 'Violeta'] };
 let FAV = FAVS.includes(localStorage.getItem(FAV_STORE)) ? localStorage.getItem(FAV_STORE) : 'teal';
 document.documentElement.dataset.fav = FAV;
 function setFav(c) { if (!FAVS.includes(c)) return; FAV = c; localStorage.setItem(FAV_STORE, c); document.documentElement.dataset.fav = c; render({ keepScroll: true }); }
@@ -806,7 +806,11 @@ function drawPins() {
     if (prev && prev.dataset.h === h) { old.delete(prev.dataset.ids); prev.dataset.g = i; return; }
     tpl.innerHTML = h; const n = tpl.content.firstElementChild;
     n.dataset.h = h; n.dataset.g = i;
-    if (prev) { old.delete(prev.dataset.ids); prev.replaceWith(n); } else { n.classList.add('in'); pinBox.append(n); }
+    if (prev) { // the same pin in a new state (picked, or let go): it grows or settles from the size it had
+      const was = prev.offsetWidth; old.delete(prev.dataset.ids); prev.replaceWith(n);
+      const k = was / (parseFloat(n.style.width) || was);
+      if (k !== 1 && !REDUCED.matches) n.animate([{ transform: `translate(-50%, -50%) scale(${k})` }, { transform: 'translate(-50%, -50%) scale(1)' }], { duration: 340, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+    } else { n.classList.add('in'); pinBox.append(n); }
   });
   for (const n of old.values()) { n.classList.remove('hot'); n.classList.add('out'); setTimeout(() => n.remove(), 180); }
   placePins();
@@ -1046,7 +1050,7 @@ function paneDetail(o) {
       <p class="line">${esc(o.line)}</p>
       ${o.info?.about ? `<p class="about">${esc(o.info.about)}</p>` : ''}
       <div class="rows">
-        ${row('users', tx('Who likes it'), ys.length ? `<span class="faces">${ys.map((h) => `<span class="face ${vote(h.id, o.id)}" title="${pair(h)}">${ini(h)}</span>`).join('')}</span>` : tx('Nobody yet'))}
+        ${row('users', tx('Who likes it'), ys.length ? `<span class="faces">${ys.map((h) => `<span class="face ${vote(h.id, o.id)}" data-tip="${pair(h)}">${ini(h)}</span>`).join('')}</span>` : tx('Nobody yet'))}
         ${hasUnits(o) ? row('bed', tx('Your room'), esc(o.units?.[me().id] || '')) : ''}
         ${p && !p.seasons ? row('plane', `${tx('With flights')} ${icon('lock', 12, 2)}`, money(p.w, p.wEst)) + row('lock', tx('Without flights'), money(p.wo, p.woEst)) : ''}
       </div>
@@ -1084,7 +1088,7 @@ function xcard(o, eager, sizes) {
     <button class="like${likes(mv) ? ' on' : ''}${mv === 'love' ? ' love' : ''}" data-like="${esc(o.id)}" aria-pressed="${likes(mv)}" aria-label="${tx(mv === 'love' ? 'You love this. Tap to undo' : mv === 'yes' ? 'You like this. Tap to undo' : 'Like it')}">${icon(mv === 'love' ? 'star' : 'heart', 20, 2.2)}</button>
     <button class="xi" ${shut ? 'disabled' : `data-open="${esc(o.id)}"`}><span class="where">${esc(where(o))}</span><b>${esc(o.name)}</b>
       <span class="tags">${[KIND[o.kind], stayOf(o) === 'rental' ? 'Airbnb' : '', ...(o.tags || []).filter((t) => QUICK.includes(t)).map((t) => TAG[t])].filter(Boolean).map(tx).join(' · ')}</span>
-      <span class="meta">${ys.length ? `<span class="faces">${ys.map((h) => `<span class="face ${vote(h.id, o.id)}" title="${pair(h)}">${ini(h)}</span>`).join('')}</span>` : ''}${mv === 'no' ? `<span class="pass">${tx('You passed')}</span>` : ''}${host && o.price ? `<span class="pr${o.price.closed ? ' off' : ''}">${icon('lock', 12, 2)} ${priceTag(o.price)}</span>` : ''}</span></button>
+      <span class="meta">${ys.length ? `<span class="faces">${ys.map((h) => `<span class="face ${vote(h.id, o.id)}" data-tip="${pair(h)}">${ini(h)}</span>`).join('')}</span>` : ''}${mv === 'no' ? `<span class="pass">${tx('You passed')}</span>` : ''}${host && o.price ? `<span class="pr${o.price.closed ? ' off' : ''}">${icon('lock', 12, 2)} ${priceTag(o.price)}</span>` : ''}</span></button>
   </article>`;
 }
 
@@ -1211,7 +1215,7 @@ function answersView(compact) {
   const rows = vis.filter(any).sort((a, b) => score(b) - score(a) || i(a) - i(b));
   const rest = vis.length - rows.length;
   const lead = rows[0], leadN = lead ? yesFrom(lead).length : 0;
-  const face = (h, o) => { const v = vote(h.id, o.id); return `<span class="face ${v || 'q'}" title="${pair(h)}: ${isEs() ? (v === 'love' ? 'favorito' : v === 'yes' ? 'les gusta' : v === 'no' ? 'no es para ellos' : 'aún no ha respondido') : (v === 'love' ? 'favorite' : v === 'yes' ? 'likes it' : v === 'no' ? 'not for us' : 'no answer yet')}">${v === 'love' ? icon('star', 12, 2.6) : v === 'yes' ? icon('heart', 12, 2.6) : v === 'no' ? icon('x', 12, 2.6) : ini(h)}</span>`; };
+  const face = (h, o) => { const v = vote(h.id, o.id); return `<span class="face ${v || 'q'}" data-tip="${pair(h)}: ${isEs() ? (v === 'love' ? 'favorito' : v === 'yes' ? 'les gusta' : v === 'no' ? 'no es para ellos' : 'aún no ha respondido') : (v === 'love' ? 'favorite' : v === 'yes' ? 'likes it' : v === 'no' ? 'not for us' : 'no answer yet')}">${v === 'love' ? icon('star', 12, 2.6) : v === 'yes' ? icon('heart', 12, 2.6) : v === 'no' ? icon('x', 12, 2.6) : ini(h)}</span>`; };
   const tally = (h) => { const t = { love: 0, yes: 0, no: 0 }; for (const o of opts()) { const v = vote(h.id, o.id); if (v) t[v]++; } return t; };
   const people = hh().map((h) => { const t = tally(h), n = t.love + t.yes + t.no, all = opts().length;
     return `<li><span class="av sm">${ini(h)}</span><b>${pair(h)}</b><span>${n === all ? `${icon('check', 15, 2.4)} ${isEs() ? 'Terminado' : 'All done'}` : `${n} / ${all}`}</span>
@@ -1220,7 +1224,7 @@ function answersView(compact) {
   // what the answers add up to so far
   const nos = (o) => hh().filter((h) => vote(h.id, o.id) === 'no').length;
   const short = rows.filter((o) => yesFrom(o).length >= 2 && !nos(o)), split = rows.filter((o) => yesFrom(o).length && nos(o)), out = rows.filter((o) => !yesFrom(o).length && nos(o));
-  const mini = (list, empty) => (list.length ? `<ul class="mini">${list.slice(0, 6).map((o) => `<li><button data-open="${esc(o.id)}"><img src="${esc(thumb(o))}" alt="" loading="lazy"><span><b>${esc(o.name)}</b><small>${esc(o.island)}${host && o.price ? ` · ${priceTag(o.price)}` : ''}</small></span></button></li>`).join('')}</ul>${list.length > 6 ? `<p class="hint">${isEs() ? `y ${list.length - 6} más` : `and ${list.length - 6} more`}</p>` : ''}` : `<p class="hint">${empty}</p>`);
+  const mini = (list, empty) => (list.length ? `<ul class="mini">${list.map((o, n) => `<li${n >= 6 ? ' class="x"' : ''}><button data-open="${esc(o.id)}"><img src="${esc(thumb(o))}" alt="" loading="lazy"><span><b>${esc(o.name)}</b><small>${esc(o.island)}${host && o.price ? ` · ${priceTag(o.price)}` : ''}</small></span></button></li>`).join('')}</ul>${list.length > 6 ? `<button class="minimore" data-minimore aria-expanded="false"><span class="a">${isEs() ? `Ver ${list.length - 6} más` : `Show ${list.length - 6} more`}</span><span class="b">${isEs() ? 'Ver menos' : 'Show fewer'}</span>${icon('chevron', 15, 2.2)}</button>` : ''}` : `<p class="hint">${empty}</p>`);
   const byReg = WHERE.map((r) => [r, vis.filter((o) => o.region === r).reduce((a, o) => a + yesFrom(o).length, 0), vis.filter((o) => o.region === r).length]).filter((x) => x[2]), top1 = Math.max(1, ...byReg.map((x) => x[1]));
   const liked = rows.filter((o) => yesFrom(o).length), pr = liked.map((o) => o.price && top(o.price.w)).filter(Boolean).sort((a, b) => a - b);
   const stat = (n, l) => `<div><b>${n}</b><span>${l}</span></div>`;
@@ -1285,9 +1289,9 @@ function settingsView() {
     <div class="card"><h2>${icon('lang', 19)} ${tx('Language')}</h2>
       <div class="langs" role="group" aria-label="${tx('Language')}">${opt('en', 'English', 'Places and buttons in English')}${opt('es', 'Español', 'Lugares y botones en español')}</div>
       <p class="hint">${isEs() ? 'Solo cambia en este dispositivo. Cada familia elige el suyo.' : 'This only changes this device. Each household picks its own.'}</p></div>
-    <div class="card"><h2>${icon('star', 19)} ${tx('App color')}</h2>
-      <div class="favs" role="group" aria-label="${tx('App color')}">${FAVS.map((c) => `<button class="fav" data-fav="${c}" aria-pressed="${FAV === c}"><i data-c="${c}">${icon('star', 18, 2)}</i><span>${FAV_NAMES[c][isEs() ? 1 : 0]}</span></button>`).join('')}</div>
-      <p class="hint">${isEs() ? 'Colorea los botones y los detalles de la app. Solo cambia en este dispositivo.' : 'Colors the buttons and highlights. This only changes this device.'}</p></div>
+    <div class="card"><h2>${icon('heart', 19)} ${tx('App color')}</h2>
+      <div class="favs" role="group" aria-label="${tx('App color')}">${FAVS.map((c) => `<button class="fav" data-fav="${c}" aria-pressed="${FAV === c}"><i data-c="${c}">${icon('heart', 18, 2)}</i><span>${FAV_NAMES[c][isEs() ? 1 : 0]}</span></button>`).join('')}</div>
+      <p class="hint">${isEs() ? 'Colorea los botones, los detalles y el corazón de “Me gusta”. Solo cambia en este dispositivo.' : 'Colors the buttons, the highlights and the “Like it” heart. This only changes this device.'}</p></div>
     ${iconCard()}
     ${standalone() ? '' : homeCard()}
     <div class="card"><h2>${icon('users', 19)} ${pair(me())}</h2>
@@ -1405,6 +1409,7 @@ document.addEventListener('click', async (e) => {
   if (pic) return S.mode === 'map' && DESK.matches ? openPane(pic.dataset.card) : openDetail(pic.dataset.card);
   if (!t || S.dragging || t.disabled) return;
   const ds = t.dataset;
+  if (ds.minimore !== undefined) { const open = t.getAttribute('aria-expanded') !== 'true'; t.setAttribute('aria-expanded', open); t.previousElementSibling.classList.toggle('open', open); return; }
   if (ds.way) { // the pill slides to the new origin and the pass swaps underneath it
     const w = t.closest('.way'), o = byId(w.dataset.wayof);
     if (!o || t.getAttribute('aria-pressed') === 'true') return;

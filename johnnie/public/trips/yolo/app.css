@@ -11,8 +11,8 @@
   --land: #f3f2ee; --skel: oklch(0.925 0.005 250); --sheen: oklch(1 0 0 / .6);
   --line: oklch(0.9 0.004 250);
   --fill: oklch(0.21 0.01 250 / 0.06);
-  --heart: oklch(0.6 0.17 38);
-  --on-heart: oklch(0.99 0 0);
+  --warn: oklch(0.6 0.17 38);
+  --heart: var(--tint); --on-heart: var(--on-tint); /* a like wears the app colour; a favourite's star is always yellow */
   --acc: var(--tint); --on-acc: var(--on-tint); --acc-ink: var(--tint-ink);
   --love: oklch(0.85 0.165 90); --on-love: oklch(0.25 0.05 85); --love-ink: oklch(0.56 0.12 80);
   --shade: oklch(0.3 0.02 250 / 0.07);
@@ -38,8 +38,7 @@
     --land: #222933; --skel: oklch(0.27 0.012 255); --sheen: oklch(1 0 0 / .05);
     --line: oklch(0.3 0.015 255);
     --fill: oklch(0.95 0.01 250 / 0.08);
-    --heart: oklch(0.71 0.16 42);
-    --on-heart: oklch(0.17 0.01 50);
+    --warn: oklch(0.71 0.16 42);
     --attrib-icon: invert(1);
     --shade: oklch(0.05 0.02 255 / 0.4);
     --lift: 0 0 0 1px oklch(1 0 0 / 0.05), 0 8px 24px -6px oklch(0.05 0.02 255 / 0.5);
@@ -106,18 +105,18 @@ svg.i { flex: none; display: block; }
 .chip i { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--acc); color: var(--on-acc); font-size: 11px; font-weight: 700; display: grid; place-items: center; }
 .faces { display: flex; gap: 3px; }
 .face { width: 25px; height: 25px; border-radius: 50%; display: grid; place-items: center; font-size: 9.5px; font-weight: 700; }
-/* the app colour: teal by default, or red, green or yellow from Settings. --tint fills with --on-tint text on it;
-   --tint-ink is the colour for a label on the page. A favourite's star is always yellow (--love), as a like's heart is always orange. */
+/* the app colour: teal by default, or red, green or purple from Settings. --tint fills with --on-tint text on it;
+   --tint-ink is the colour for a label on the page. A like's heart wears this colour too; a favourite's star is always yellow (--love). */
 :root, :root[data-fav="teal"], .fav i[data-c="teal"] { --tint: oklch(0.46 0.085 195); --on-tint: oklch(0.99 0 0); --tint-ink: oklch(0.46 0.085 195); }
 :root[data-fav="red"], .fav i[data-c="red"] { --tint: oklch(0.52 0.19 27); --on-tint: oklch(0.99 0 0); --tint-ink: oklch(0.52 0.19 27); }
 :root[data-fav="green"], .fav i[data-c="green"] { --tint: oklch(0.48 0.13 148); --on-tint: oklch(0.99 0 0); --tint-ink: oklch(0.48 0.13 148); }
-:root[data-fav="yellow"], .fav i[data-c="yellow"] { --tint: oklch(0.86 0.16 92); --on-tint: oklch(0.24 0.05 85); --tint-ink: oklch(0.52 0.11 82); }
+:root[data-fav="purple"], .fav i[data-c="purple"] { --tint: oklch(0.5 0.17 300); --on-tint: oklch(0.99 0 0); --tint-ink: oklch(0.48 0.17 300); }
 @media (prefers-color-scheme: dark) {
   :root { --love-ink: oklch(0.87 0.15 93); }
   :root, :root[data-fav="teal"], .fav i[data-c="teal"] { --tint: oklch(0.53 0.09 195); --tint-ink: oklch(0.8 0.1 190); }
   :root[data-fav="red"], .fav i[data-c="red"] { --tint: oklch(0.56 0.19 27); --tint-ink: oklch(0.76 0.14 25); }
   :root[data-fav="green"], .fav i[data-c="green"] { --tint: oklch(0.53 0.13 148); --tint-ink: oklch(0.8 0.15 148); }
-  :root[data-fav="yellow"], .fav i[data-c="yellow"] { --tint-ink: oklch(0.88 0.15 95); }
+  :root[data-fav="purple"], .fav i[data-c="purple"] { --tint: oklch(0.56 0.17 300); --tint-ink: oklch(0.8 0.12 300); }
 }
 .face.yes { background: var(--heart); color: var(--on-heart); }
 .face.love { background: var(--love); color: var(--on-love); }
@@ -258,7 +257,7 @@ svg.i { flex: none; display: block; }
 .pc li + li { border-top: 1px solid var(--line); }
 .pc li svg { margin-top: 2px; }
 .pc.pro li svg { color: var(--acc-ink); }
-.pc.con li svg { color: var(--heart); }
+.pc.con li svg { color: var(--warn); }
 .units { list-style: none; }
 .units li { display: grid; grid-template-columns: 28px auto 1fr; align-items: center; gap: 12px; padding: 13px 0; border-top: 1px solid var(--line); font-size: 14.5px; }
 .units b { font-weight: 600; }
@@ -287,7 +286,7 @@ svg.i { flex: none; display: block; }
 .act button:active { transform: scale(.97); }
 .act button .i { flex: none; }
 .act button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.act .yes { color: var(--heart); background: color-mix(in oklch, var(--heart) 14%, transparent); }
+.act .yes { color: var(--tint-ink); background: color-mix(in oklch, var(--heart) 14%, transparent); }
 .act .no[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .act .yes[aria-pressed="true"] { background: var(--heart); color: var(--on-heart); }
 .act .love { color: var(--love-ink); background: color-mix(in oklch, var(--love) 14%, transparent); }
@@ -405,6 +404,7 @@ img.fi { animation: img-in .35s var(--ease); }
 .lead b { display: block; font-size: 19px; font-weight: 700; letter-spacing: -0.01em; margin: 1px 0; }
 .lead .n { font-size: 13.5px; color: var(--acc-ink); font-weight: 600; }
 .answers h2 { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+.answers .hint { font-size: 13.5px; line-height: 1.45; color: var(--soft); margin-bottom: 6px; text-wrap: pretty; }
 /* settings */
 .mode-settings .fbar { display: none; }
 .settings { display: flex; flex-direction: column; gap: 18px; padding: 16px 16px 40px; max-width: 600px; margin-inline: auto; }
@@ -626,11 +626,13 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   /* three columns on a wide screen: who answered, every place with an answer, and what it adds up to */
   .main > .answers { display: grid; grid-template-columns: minmax(260px, 0.66fr) minmax(0, 1.8fr) minmax(300px, 0.9fr); align-items: start; max-width: none; }
   .main > .answers .lft, .main > .answers .ins { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+  /* the side columns ride along at the bottom of the window and finish level with the list */
+  .main > .answers .lft, .main > .answers .ins { align-self: end; position: sticky; bottom: 0; }
   .main > .answers .lft { grid-column: 1; grid-row: 1; }
   .main > .answers .list { grid-column: 2; grid-row: 1; }
   .main > .answers .ins { grid-column: 3; grid-row: 1; }
   .main > .answers .list li button { grid-template-columns: 52px minmax(0, 1fr) auto auto 18px; }
-  @media (max-width: 1280px) { .main > .answers { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); } .main > .answers .list { grid-row: 1 / span 2; } .main > .answers .ins { grid-column: 1; grid-row: 2; } }
+  @media (max-width: 1280px) { .main > .answers { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); } .main > .answers .list { grid-row: 1 / span 2; } .main > .answers .ins { grid-column: 1; grid-row: 2; } .main > .answers .lft, .main > .answers .ins { position: static; align-self: start; } }
   dialog { width: min(520px, calc(100vw - 32px)); margin: auto; border-radius: 24px; padding: 24px; max-height: 88dvh; }
   dialog:not([open]) { transform: scale(.97); opacity: 0; }
   @starting-style { dialog[open] { transform: scale(.97); opacity: 0; } }
@@ -826,4 +828,20 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .list li:hover button > svg:last-child { translate: 3px 0; color: var(--ink); }
   .list li img, .mini li img { transition: scale .22s var(--ease); }
   .list li:hover img, .mini li:hover img { scale: 1.04; }
+}
+/* a short list in a card shows six, and a quiet button opens the rest */
+.mini li.x { display: none; }
+.mini.open li.x { display: block; }
+.minimore { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--fill); font-size: 13.5px; font-weight: 600; color: var(--soft); transition: background-color .2s ease, color .2s ease, transform .16s var(--ease); }
+.minimore:active { transform: scale(.98); }
+.minimore .b, .minimore[aria-expanded="true"] .a { display: none; }
+.minimore[aria-expanded="true"] .b { display: inline; }
+.minimore svg { rotate: 90deg; transition: rotate .25s var(--ease); }
+.minimore[aria-expanded="true"] svg { rotate: -90deg; }
+@media (hover: hover) and (pointer: fine) { .minimore:hover { color: var(--ink); background: color-mix(in oklch, var(--fill), var(--ink) 6%); } }
+/* a household's circle names itself on hover */
+@media (hover: hover) and (pointer: fine) {
+  .face[data-tip] { position: relative; }
+  .face[data-tip]::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 8px); translate: -50% 4px; padding: 5px 10px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 12px; font-weight: 600; white-space: nowrap; opacity: 0; pointer-events: none; z-index: 2; transition: opacity .15s ease, translate .2s var(--ease); }
+  .face[data-tip]:hover::after { opacity: 1; translate: -50% 0; }
 }
