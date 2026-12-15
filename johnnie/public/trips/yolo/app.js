@@ -174,8 +174,11 @@ function sorted(list) {
   const i = (o) => opts().indexOf(o);
   if (S.f.sort === 'loved') return list.sort((a, b) => score(b) - score(a) || i(a) - i(b));
   if (S.f.sort === 'price' && isHost()) return list.sort((a, b) => (top(a.price?.w) || 1e9) - (top(b.price?.w) || 1e9));
-  return list;
+  return list.sort((a, b) => mix(a.id) - mix(b.id));
 }
+// "Suggested" is a fresh shuffle each visit, steady while you stay
+const SEED = Math.random() * 1e9 | 0;
+function mix(id) { let h = SEED; for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 2654435761); return (h ^ (h >>> 15)) >>> 0; }
 const visible = () => sorted(opts().filter((o) => matches(o)));
 const activeCount = () => !!S.f.stay + S.f.kind.length + S.f.where.length + S.f.tags.length + (S.f.show !== 'all') + (isHost() && S.f.max ? 1 : 0);
 function setFilter(fn) {
@@ -526,13 +529,14 @@ function fitAll(list = visible(), animate = true) {
   if (!glMap || !list.length) return syncList();
   glMap.fitBounds(boundsOf(list), { padding: padding(), maxZoom: 10, duration: animate && !REDUCED.matches ? 700 : 0 });
 }
-// where the map starts: the region of the place you're on, or else the one with the most places,
+// where the map starts: the region of the place you're on, or else a region picked for this visit,
 // instead of the whole world squeezed into a narrow map
 function homeList(list = visible()) {
   if (!list.length) return list;
   const cur = list.find((o) => o.id === (S.pane || S.sel));
   const n = {}; for (const o of list) n[o.region] = (n[o.region] || 0) + 1;
-  const reg = cur?.region ?? Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+  const big = Object.keys(n).filter((r) => n[r] >= 3), pool = big.length ? big : Object.keys(n);
+  const reg = cur?.region ?? (pool.includes(homeList.reg) ? homeList.reg : (homeList.reg = pool[SEED % pool.length]));
   return list.filter((o) => o.region === reg);
 }
 function fitHome(animate = true) {
