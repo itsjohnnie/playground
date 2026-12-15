@@ -968,7 +968,8 @@ function openDetail(id, keep) {
 // desktop: one place in the left pane, laid out like a listing: photos on top, then the story in
 // one readable column, with the answer buttons in a bar along the bottom of the pane
 function mosaic(o) {
-  const ps = pics(o), n = Math.min(ps.length >= 5 ? 5 : ps.length >= 3 ? 3 : 1, ps.length);
+  // half the width is one main photo; the other half is three smaller ones (one wide, two below)
+  const ps = pics(o), n = Math.min(ps.length >= 4 ? 4 : ps.length >= 3 ? 3 : 1, ps.length);
   return `<div class="mosaic m${n}">${ps.slice(0, n).map((p, i) => `<button class="mo" data-photo="${i}" data-oid="${esc(o.id)}" aria-label="${tx('Open photo')} ${i + 1}"><img src="${esc(i ? p.m || p.src : p.src)}"${p.set ? ` srcset="${esc(p.set)}" sizes="${i ? '(min-width: 960px) 16vw, 50vw' : '(min-width: 960px) 34vw, 100vw'}"` : ''} alt="${i ? '' : esc(o.caption || o.name)}" decoding="async"></button>`).join('')}
     ${ps.length > 1 ? `<button class="btn sm allph" data-photo="0" data-oid="${esc(o.id)}">${icon('grid', 16)} ${isEs() ? `Ver las ${ps.length} fotos` : `Show all ${ps.length} photos`}</button>` : ''}</div>`;
 }
