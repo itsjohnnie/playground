@@ -526,15 +526,23 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .mode-map .main { position: relative; inset: auto; overflow: hidden; padding: 0; z-index: auto; }
   .mode-map .fbar { position: static; background: var(--bg); border-bottom: 1px solid var(--line); padding-bottom: 12px; }
   .mode-map .chip:not([aria-pressed="true"]) { box-shadow: inset 0 0 0 1px var(--line); }
-  .split { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .split { height: 100%; display: grid; grid-template-columns: minmax(0, var(--split, 50%)) minmax(0, 1fr); }
+  /* the divider: a wide invisible grip over the line, which thickens and takes the accent while you hold it */
+  .splitbar { position: absolute; left: -7px; top: 0; bottom: 0; width: 14px; z-index: 5; cursor: col-resize; touch-action: none; }
+  .splitbar::after { content: ''; position: absolute; left: 6px; top: 0; bottom: 0; width: 2px; background: var(--acc); opacity: 0; transition: opacity .2s ease; }
+  .splitbar:hover::after, .split.sizing .splitbar::after, .kbd .splitbar:focus-visible::after { opacity: 1; }
+  .split.sizing { user-select: none; cursor: col-resize; }
+  .split.sizing .lp, .split.sizing .mapslot { pointer-events: none; }
   .lp { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; container-type: inline-size; scrollbar-gutter: stable; }
-  .mapcol { position: relative; overflow: hidden; border-left: 1px solid var(--line); }
+  .mapcol { position: relative; border-left: 1px solid var(--line); }
+  .mapcol > .mapslot { overflow: hidden; }
   .mapctl { left: auto; right: 16px; bottom: 28px; top: auto; align-items: flex-end; }
   .mapcol .mapctl { flex-direction: column; }
   .lphead { position: sticky; top: 0; z-index: var(--z-sticky); display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 24px 12px; background: var(--bg); }
   .lphead > div { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
   .lphead h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
-  .lgrid { padding: 4px 24px 40px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 26px 18px; }
+  /* as many columns as fit: two on a laptop, three once the list is wide enough (a big screen, or the divider dragged right) */
+  .lp .lgrid { padding: 4px 24px 40px; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 26px 18px; }
   .lp .empty { padding-top: 48px; }
   .pane { padding: 14px 24px 48px; animation: pane-in .3s var(--ease) both; }
   @keyframes pane-in { from { opacity: 0; transform: translateY(6px); } }
