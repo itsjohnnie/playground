@@ -54,7 +54,7 @@ const ES = {
   'Previous photo': 'Foto anterior', 'Next photo': 'Foto siguiente', 'Zoom in': 'Acercar', 'Zoom out': 'Alejar', 'Show all': 'Ver todo',
   'You love it': 'Te encanta', 'Love it': 'Me encanta', Close: 'Cerrar', 'Your room': 'Tu habitación', 'Who likes it': 'A quién le gusta', 'Nobody yet': 'A nadie todavía',
   'With flights': 'Con vuelos', 'Without flights': 'Sin vuelos', 'What it has': 'Qué tiene', 'The catch': 'Inconvenientes', 'Pros and cons': 'Pros y contras', 'Why it works': 'A favor', 'Watch out': 'En contra', 'Where everyone sleeps': 'Dónde duerme cada uno',
-  'Search the web': 'Buscar en internet', 'Not for us': 'No, gracias', 'Closed then': 'Cerrado en esas fechas', Closed: 'Cerrado', 'No rate yet': 'Sin tarifa aún', 'Checked rate': 'Tarifa verificada', 'Published rate': 'Tarifa publicada', 'Rough estimate': 'Estimación aproximada', without: 'sin', 'Per night': 'Por noche', 'One place for everyone': 'Un solo lugar para todos', 'With entry-level rooms': 'Con habitaciones básicas', 'Good to know': 'A tener en cuenta', 'Where this comes from': 'De dónde sale', Priced: 'Cotizado', 'Ask for a quote': 'Pedir cotización', 'with flights': 'con vuelos', 'without flights': 'sin vuelos', 'Price and availability': 'Precio y disponibilidad', Source: 'Fuente', solid: 'firme', fair: 'razonable', rough: 'aproximado', Dates: 'Fechas', 'For all eleven, ten nights. Flights are an estimate.': 'Para los once, diez noches. Los vuelos son una estimación.', 'Change your answer': 'Cambiar tu respuesta', Sort: 'Ordenar', 'You love this. Tap to undo': 'Te encanta. Toca para deshacer', 'You passed': 'Lo descartaste',
+  'Search the web': 'Buscar en internet', 'Not for us': 'No, gracias', 'Link copied': 'Enlace copiado', 'Share this place': 'Compartir este lugar', 'Closed then': 'Cerrado en esas fechas', Closed: 'Cerrado', 'No rate yet': 'Sin tarifa aún', 'Checked rate': 'Tarifa verificada', 'Published rate': 'Tarifa publicada', 'Rough estimate': 'Estimación aproximada', without: 'sin', 'Per night': 'Por noche', 'One place for everyone': 'Un solo lugar para todos', 'With entry-level rooms': 'Con habitaciones básicas', 'Good to know': 'A tener en cuenta', 'Where this comes from': 'De dónde sale', Priced: 'Cotizado', 'Ask for a quote': 'Pedir cotización', 'with flights': 'con vuelos', 'without flights': 'sin vuelos', 'Price and availability': 'Precio y disponibilidad', Source: 'Fuente', solid: 'firme', fair: 'razonable', rough: 'aproximado', Dates: 'Fechas', 'For all eleven, ten nights. Flights are an estimate.': 'Para los once, diez noches. Los vuelos son una estimación.', 'Change your answer': 'Cambiar tu respuesta', Sort: 'Ordenar', 'You love this. Tap to undo': 'Te encanta. Toca para deshacer', 'You passed': 'Lo descartaste',
   Has: 'Tiene', Yes: 'Sí', Pass: 'Paso', 'Go again': 'Empezar de nuevo', 'Back to the last one': 'Volver al anterior', 'More about this place': 'Más sobre este lugar',
   'Most loved so far': 'El más votado por ahora', 'Who has answered': 'Quién ha respondido', 'Places with answers': 'Lugares con respuestas', 'No answers yet': 'Aún no hay respuestas', 'Go one by one': 'Verlos uno a uno',
   'Type of stay': 'Tipo de alojamiento', 'The map didn’t load. Check your connection and try again.': 'El mapa no cargó. Revisa tu conexión y vuelve a intentarlo.', 'Try again': 'Reintentar', 'Nothing in this part of the map': 'No hay nada en esta parte del mapa', 'Zoom out or move the map.': 'Aleja el mapa o muévelo.', 'All places': 'Todos los lugares', 'Open photo': 'Abrir foto', 'What do you think?': '¿Qué te parece?', 'Kind of place': 'Tipo de lugar', Where: 'Dónde', 'Must have': 'Tiene que tener', Show: 'Mostrar', 'Price with flights': 'Precio con vuelos', 'Highest price': 'Precio máximo', 'Any price': 'Cualquier precio', 'None match': 'Ninguno coincide',
@@ -248,6 +248,33 @@ const loadBoard = async () => {
 const savedBoard = (k) => { try { const c = JSON.parse(localStorage.getItem(BOARD_STORE)); return c?.k === k ? c.b : null; } catch { return null; } };
 const sendVote = (oid, v) => rpc('trip27_vote', { p_key: S.key, p_option: oid, p_vote: v });
 
+// ── a link to one place ──────────────────────────────
+// The address bar carries the open place as #p=<id>, so it can be shared and Back closes it.
+// The link people share never has a household key in it: each person opens it as themselves.
+const placeInUrl = () => (location.hash.match(/[#&]p=([\w-]+)/) || location.search.match(/[?&]p=([\w-]+)/))?.[1] || null;
+const placeUrl = (id) => `${location.origin}${location.pathname}?p=${encodeURIComponent(id)}`;
+const openPlace = (id) => (S.mode === 'map' && DESK.matches ? openPane(id) : openDetail(id));
+function markPlace(id) {
+  const want = id ? `#p=${id}` : '', cur = placeInUrl() ? location.hash : '';
+  if (want === cur) return;
+  // opening adds a history step (so Back closes the place); closing just clears the hash
+  if (id && !cur) history.pushState(null, '', `${location.pathname}${location.search}${want}`);
+  else history.replaceState(null, '', `${location.pathname}${location.search}${want}`);
+}
+addEventListener('popstate', () => {
+  const id = placeInUrl(), open = S.pane || S.open;
+  if (id === open || !S.board) return;
+  if (id && byId(id)) return openPlace(id);
+  if (S.open) $('#detail').close(); else if (S.pane) closePane();
+});
+async function sharePlace(id, b) {
+  const o = byId(id), url = placeUrl(id); if (!o) return;
+  if (navigator.share && !DESK.matches) { try { await navigator.share({ title: o.name, url }); } catch { /* cancelled */ } return; }
+  try { await navigator.clipboard.writeText(url); toast(tx('Link copied'), 'check'); }
+  catch { prompt(tx('Copy this link'), url); }
+}
+const shareBtn = (o) => `<button class="iconbtn shr" data-shareplace="${esc(o.id)}" aria-label="${tx('Share this place')}" title="${tx('Share this place')}">${icon('share', 18)}</button>`;
+
 // ── boot ─────────────────────────────────────────────
 // A key from the link is only kept once the person confirms the household is theirs,
 // so opening someone else's link by mistake doesn't quietly answer for them.
@@ -356,6 +383,7 @@ async function boot2() {
 async function start() {
   // the household link stays in the address bar, and the manifest carries it too, so "Add to Home Screen"
   // saves an app that opens as this household (iOS gives saved apps their own, empty storage)
+  const linked = placeInUrl();
   if (!location.search.includes(S.key)) history.replaceState(null, '', `${location.pathname}?k=${S.key}`);
   applyIcon();
   watchForUpdates();
@@ -365,6 +393,7 @@ async function start() {
   S.sel = visible()[0]?.id || opts()[0]?.id;
   resetDeck();
   render();
+  if (linked && byId(linked)) openPlace(linked);
   setInterval(refresh, 30000);
   addEventListener('focus', refresh);
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && refresh());
@@ -812,7 +841,7 @@ function scrollToCard(id) {
 function openPane(id) {
   const o = byId(id), sp = $('.split'); if (!o || !sp) return;
   if (!S.pane) S.listY = $('#lp').scrollTop;
-  S.pane = id; S.sel = id;
+  S.pane = id; S.sel = id; markPlace(id);
   sp.classList.add('has-sel');
   const lp = $('#lp'); lp.innerHTML = paneDetail(o); lp.scrollTop = 0; fitAct(lp);
   drawPins(); hot(null);
@@ -820,7 +849,7 @@ function openPane(id) {
   if (glMap) glMap.getZoom() < 2.5 || !near(o) ? fitHome() : reveal(o);
 }
 function closePane() {
-  const sp = $('.split'); S.pane = null;
+  const sp = $('.split'); S.pane = null; markPlace(null);
   if (!sp) return render();
   sp.classList.remove('has-sel');
   const lp = $('#lp'); listKey = ''; lp.innerHTML = listPane(); lp.scrollTop = S.listY || 0; fitAct(lp);
@@ -864,7 +893,7 @@ function detail(o, inDialog = false) {
     ${gallery(o, 'hero')}
     <div class="in">
       <p class="where">${icon('pin', 15, 2)} ${esc(where(o))}${o.kind ? ` <span class="kind">${esc(tx(KIND[o.kind] || ''))}</span>` : ''}</p>
-      <h2>${esc(o.name)}</h2>
+      <div class="hrow"><h2>${esc(o.name)}</h2>${shareBtn(o)}</div>
       <p class="line">${esc(o.line)}</p>
       ${o.info?.about ? `<p class="about">${esc(o.info.about)}</p>` : ''}
       ${quick(o)}
@@ -898,7 +927,7 @@ addEventListener('resize', () => fitAct());
 function openDetail(id, keep) {
   const d = $('#detail'), o = byId(id); if (!o) return;
   const y = keep ? d.scrollTop : 0, gx = keep ? d.querySelector('.gal')?.scrollLeft : 0;
-  S.open = id;
+  S.open = id; markPlace(id);
   d.innerHTML = detail(o, true);
   if (!d.open) { d.showModal(); d.focus({ preventScroll: true }); }
   fillGal(d);
@@ -917,7 +946,7 @@ function paneDetail(o) {
   const mv = myVote(o.id), p = o.price, ys = yesFrom(o);
   return `<article class="pane">
     <div class="pbar"><button class="btn sm" data-unsel>${icon('back', 17, 2)} ${tx('All places')}</button></div>
-    <header class="phead"><h2>${esc(o.name)}</h2><p class="where">${icon('pin', 15, 2)} ${esc(where(o))}${o.kind ? ` <span class="kind">${esc(tx(KIND[o.kind] || ''))}</span>` : ''}${stayOf(o) === 'rental' ? ' <span class="kind">Airbnb</span>' : ''}</p></header>
+    <header class="phead"><div class="hrow"><h2>${esc(o.name)}</h2>${shareBtn(o)}</div><p class="where">${icon('pin', 15, 2)} ${esc(where(o))}${o.kind ? ` <span class="kind">${esc(tx(KIND[o.kind] || ''))}</span>` : ''}${stayOf(o) === 'rental' ? ' <span class="kind">Airbnb</span>' : ''}</p></header>
     ${mosaic(o)}
     <div class="pmain">
       <p class="line">${esc(o.line)}</p>
@@ -1223,6 +1252,7 @@ document.addEventListener('click', async (e) => {
   if (ds.mode) { $('#filters').close(); $('#detail').close(); return go(ds.mode); }
   if (ds.invite !== undefined) return invite();
   if (ds.season) { localStorage.setItem(SEASON_STORE, ds.season); S.board = shown(S.raw); listKey = ''; render({ keepScroll: true }); if (S.pane) openPane(S.pane); return; }
+  if (ds.shareplace) return sharePlace(ds.shareplace, t);
   if (ds.lang) return setLang(ds.lang);
   if (ds.fav) return setFav(ds.fav);
   if (ds.appicon) { localStorage.setItem(ICON_STORE, ds.appicon); applyIcon(); return render({ keepScroll: true }); }
@@ -1260,7 +1290,7 @@ document.addEventListener('change', (e) => {
   const s = e.target.closest('[data-sort]'); if (!s) return;
   setFilter((f) => { f.sort = s.value; });
 });
-$('#detail').addEventListener('close', () => { S.open = null; });
+$('#detail').addEventListener('close', () => { S.open = null; markPlace(null); });
 // phone sheets close with a downward drag from the top, like a native sheet: past a quarter of
 // the way, or a quick flick. Sideways swipes stay with the photos; scrolled sheets scroll first.
 function dragToClose(d) {
