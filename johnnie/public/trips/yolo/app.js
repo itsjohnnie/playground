@@ -855,7 +855,14 @@ function syncList() {
   const lp = $('#lp'); if (!lp) return;
   const key = inView().map((o) => o.id).join();
   if (key === listKey) return;
-  listKey = key; lp.innerHTML = listPane(); lp.scrollTop = 0; fitAct(lp);
+  listKey = key;
+  // Cards that are staying keep their own elements (and their loaded photos), so the list changes without a flash;
+  // only the cards that are new come in, with a soft fade.
+  const t = document.createElement('template'); t.innerHTML = listPane();
+  const old = new Map([...lp.querySelectorAll('[data-card]')].map((e) => [e.dataset.card, e])), fresh = [];
+  for (const n of t.content.querySelectorAll('[data-card]')) { const o = old.get(n.dataset.card); if (o) n.replaceWith(o); else fresh.push(n); }
+  lp.replaceChildren(t.content); lp.scrollTop = 0; fitAct(lp);
+  if (old.size && !REDUCED.matches) fresh.slice(0, 12).forEach((n, i) => n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 360, delay: Math.min(i, 8) * 24, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' }));
 }
 
 function spread(items, minD, iters = 120) {
