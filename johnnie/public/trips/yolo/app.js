@@ -1107,7 +1107,7 @@ function flip(card, d) {
   const o = byId(card.dataset.id), ps = pics(o), cur = S.pi[o.id] || 0, at = Math.max(0, Math.min(ps.length - 1, cur + d));
   if (at === cur) return;
   S.pi[o.id] = at;
-  const im = card.querySelector('.cph img'); im.classList.add('ld'); im.src = ps[at].src; if (im.complete) im.classList.remove('ld');
+  const im = card.querySelector('.cph img'); im.src = ps[at].src; im.classList.toggle('ld', !im.complete && !seen.has(im.src));
   card.querySelectorAll('.bars i').forEach((b, i) => b.classList.toggle('on', i === at));
 }
 
@@ -1409,8 +1409,14 @@ document.addEventListener('pointerover', (e) => {
 addEventListener('keydown', (e) => { if (e.key === 'Tab') document.documentElement.classList.add('kbd'); }, true);
 addEventListener('pointerdown', () => document.documentElement.classList.remove('kbd'), true);
 // a photo that isn't ready shows a soft shimmer, then fades in when it arrives
-const fadeIns = (root) => root.querySelectorAll?.('img:not(.ld)').forEach((im) => { if (!im.complete) im.classList.add('ld'); });
-const loaded = (e) => { const c = e.target.classList; if (!c || e.target.tagName !== 'IMG') return; c.toggle('bad', e.type === 'error'); if (c.contains('ld')) { c.remove('ld'); if (e.type === 'load') c.add('fi'); } };
+// A photo that has already loaded once comes straight from the browser's cache, so it gets no shimmer and
+// no fade: it is simply there. Only a photo still on its way after a moment shows the shimmer.
+const seen = new Set();
+const fadeIns = (root) => root.querySelectorAll?.('img:not(.ld)').forEach((im) => {
+  if (im.complete || seen.has(im.src) || im._w) return;
+  im._w = setTimeout(() => { im._w = 0; if (!im.complete && im.isConnected) im.classList.add('ld'); }, 150);
+});
+const loaded = (e) => { const c = e.target.classList; if (!c || e.target.tagName !== 'IMG') return; if (e.type === 'load') seen.add(e.target.src); c.toggle('bad', e.type === 'error'); if (c.contains('ld')) { c.remove('ld'); if (e.type === 'load') c.add('fi'); } };
 document.addEventListener('load', loaded, true); document.addEventListener('error', loaded, true);
 new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) n.tagName === 'IMG' ? fadeIns(n.parentNode) : fadeIns(n); }).observe(document.body, { childList: true, subtree: true });
 // Left/Right flip the photo slider: the one in an open dialog, else the one under the pointer or the place pane's
