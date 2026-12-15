@@ -236,6 +236,17 @@ svg.i { flex: none; display: block; }
 .sheet h3 { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; margin: 44px 0 16px; }
 .sheet h3 svg { color: var(--soft); }
 .catch { font-size: 15px; line-height: 1.45; }
+.pcs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.pc { padding: 16px 18px 6px; border-radius: 16px; background: var(--fill); }
+.pc h4 { font-size: 13.5px; font-weight: 700; margin-bottom: 4px; }
+.pc.pro h4 { color: var(--acc-ink); }
+.pc.con h4 { color: var(--soft); }
+.pc ul { list-style: none; }
+.pc li { display: grid; grid-template-columns: 16px 1fr; gap: 10px; align-items: start; padding: 9px 0; font-size: 14.5px; line-height: 1.4; }
+.pc li + li { border-top: 1px solid var(--line); }
+.pc li svg { margin-top: 2px; }
+.pc.pro li svg { color: var(--acc-ink); }
+.pc.con li svg { color: var(--heart); }
 .units { list-style: none; }
 .units li { display: grid; grid-template-columns: 28px auto 1fr; align-items: center; gap: 12px; padding: 13px 0; border-top: 1px solid var(--line); font-size: 14.5px; }
 .units b { font-weight: 600; }
