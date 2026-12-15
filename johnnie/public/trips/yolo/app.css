@@ -13,7 +13,8 @@
   --fill: oklch(0.21 0.01 250 / 0.06);
   --heart: oklch(0.6 0.17 38);
   --on-heart: oklch(0.99 0 0);
-  --acc: var(--love); --on-acc: var(--on-love); --acc-ink: var(--love-ink);
+  --acc: var(--tint); --on-acc: var(--on-tint); --acc-ink: var(--tint-ink);
+  --love: oklch(0.85 0.165 90); --on-love: oklch(0.25 0.05 85); --love-ink: oklch(0.56 0.12 80);
   --shade: oklch(0.3 0.02 250 / 0.07);
   /* light shadows: a hairline plus a wide, faint lift */
   --lift: 0 0 0 1px oklch(0.3 0.02 250 / 0.05), 0 1px 2px oklch(0.3 0.02 250 / 0.04), 0 8px 24px -6px oklch(0.3 0.02 250 / 0.1);
@@ -105,17 +106,18 @@ svg.i { flex: none; display: block; }
 .chip i { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--acc); color: var(--on-acc); font-size: 11px; font-weight: 700; display: grid; place-items: center; }
 .faces { display: flex; gap: 3px; }
 .face { width: 25px; height: 25px; border-radius: 50%; display: grid; place-items: center; font-size: 9.5px; font-weight: 700; }
-/* the favourite (star) colour: teal by default, or red, green or yellow from Settings.
-   --love fills with --on-love text on it; --love-ink is the colour for a star or label on the page. */
-:root, :root[data-fav="teal"], .fav i[data-c="teal"] { --love: oklch(0.46 0.085 195); --on-love: oklch(0.99 0 0); --love-ink: oklch(0.46 0.085 195); }
-:root[data-fav="red"], .fav i[data-c="red"] { --love: oklch(0.52 0.19 27); --on-love: oklch(0.99 0 0); --love-ink: oklch(0.52 0.19 27); }
-:root[data-fav="green"], .fav i[data-c="green"] { --love: oklch(0.48 0.13 148); --on-love: oklch(0.99 0 0); --love-ink: oklch(0.48 0.13 148); }
-:root[data-fav="yellow"], .fav i[data-c="yellow"] { --love: oklch(0.86 0.16 92); --on-love: oklch(0.24 0.05 85); --love-ink: oklch(0.52 0.11 82); }
+/* the app colour: teal by default, or red, green or yellow from Settings. --tint fills with --on-tint text on it;
+   --tint-ink is the colour for a label on the page. A favourite's star is always yellow (--love), as a like's heart is always orange. */
+:root, :root[data-fav="teal"], .fav i[data-c="teal"] { --tint: oklch(0.46 0.085 195); --on-tint: oklch(0.99 0 0); --tint-ink: oklch(0.46 0.085 195); }
+:root[data-fav="red"], .fav i[data-c="red"] { --tint: oklch(0.52 0.19 27); --on-tint: oklch(0.99 0 0); --tint-ink: oklch(0.52 0.19 27); }
+:root[data-fav="green"], .fav i[data-c="green"] { --tint: oklch(0.48 0.13 148); --on-tint: oklch(0.99 0 0); --tint-ink: oklch(0.48 0.13 148); }
+:root[data-fav="yellow"], .fav i[data-c="yellow"] { --tint: oklch(0.86 0.16 92); --on-tint: oklch(0.24 0.05 85); --tint-ink: oklch(0.52 0.11 82); }
 @media (prefers-color-scheme: dark) {
-  :root, :root[data-fav="teal"], .fav i[data-c="teal"] { --love: oklch(0.53 0.09 195); --love-ink: oklch(0.8 0.1 190); }
-  :root[data-fav="red"], .fav i[data-c="red"] { --love: oklch(0.56 0.19 27); --love-ink: oklch(0.76 0.14 25); }
-  :root[data-fav="green"], .fav i[data-c="green"] { --love: oklch(0.53 0.13 148); --love-ink: oklch(0.8 0.15 148); }
-  :root[data-fav="yellow"], .fav i[data-c="yellow"] { --love-ink: oklch(0.88 0.15 95); }
+  :root { --love-ink: oklch(0.87 0.15 93); }
+  :root, :root[data-fav="teal"], .fav i[data-c="teal"] { --tint: oklch(0.53 0.09 195); --tint-ink: oklch(0.8 0.1 190); }
+  :root[data-fav="red"], .fav i[data-c="red"] { --tint: oklch(0.56 0.19 27); --tint-ink: oklch(0.76 0.14 25); }
+  :root[data-fav="green"], .fav i[data-c="green"] { --tint: oklch(0.53 0.13 148); --tint-ink: oklch(0.8 0.15 148); }
+  :root[data-fav="yellow"], .fav i[data-c="yellow"] { --tint-ink: oklch(0.88 0.15 95); }
 }
 .face.yes { background: var(--heart); color: var(--on-heart); }
 .face.love { background: var(--love); color: var(--on-love); }
@@ -418,7 +420,7 @@ img.fi { animation: img-in .35s var(--ease); }
 .favs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .fav { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 12px 4px 10px; border-radius: 16px; font-size: 13px; font-weight: 600; box-shadow: inset 0 0 0 1px var(--line); transition: transform .16s var(--ease), box-shadow .2s ease, background-color .2s ease; }
 .fav:active { transform: scale(.97); }
-.fav i { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--love); color: var(--on-love); }
+.fav i { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--tint); color: var(--on-tint); }
 .fav i svg { fill: currentColor; }
 .fav span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fav[aria-pressed="true"] { background: var(--fill); box-shadow: inset 0 0 0 1.5px var(--ink); }
@@ -429,7 +431,7 @@ img.fi { animation: img-in .35s var(--ease); }
 .aicon span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .aicon:active { transform: scale(.95); }
 .aicon[aria-pressed="true"] { color: var(--ink); }
-.aicon[aria-pressed="true"] img { box-shadow: 0 0 0 2.5px var(--card), 0 0 0 5px var(--acc); }
+.aicon[aria-pressed="true"] img { box-shadow: 0 0 0 2.5px var(--card), 0 0 0 4px var(--ink); }
 .steps { display: flex; flex-direction: column; gap: 12px; counter-reset: s; }
 .steps li { display: flex; align-items: center; gap: 10px; font-size: 15px; }
 .steps li::before { counter-increment: s; content: counter(s); flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); font-size: 12.5px; font-weight: 700; }
