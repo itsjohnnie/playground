@@ -54,7 +54,7 @@ const ES = {
   'Previous photo': 'Foto anterior', 'Next photo': 'Foto siguiente', 'Zoom in': 'Acercar', 'Zoom out': 'Alejar', 'Show all': 'Ver todo',
   'You love it': 'Te encanta', 'Love it': 'Me encanta', Close: 'Cerrar', 'Your room': 'Tu habitación', 'Who likes it': 'A quién le gusta', 'Nobody yet': 'A nadie todavía',
   'With flights': 'Con vuelos', 'Without flights': 'Sin vuelos', 'What it has': 'Qué tiene', 'The catch': 'Inconvenientes', 'Pros and cons': 'Pros y contras', 'Why it works': 'A favor', 'Watch out': 'En contra', 'Where everyone sleeps': 'Dónde duerme cada uno',
-  'Search the web': 'Buscar en internet', 'Not for us': 'No, gracias', 'Link copied': 'Enlace copiado', 'Share this place': 'Compartir este lugar', 'Closed then': 'Cerrado en esas fechas', Closed: 'Cerrado', 'No rate yet': 'Sin tarifa aún', 'Checked rate': 'Tarifa verificada', 'Published rate': 'Tarifa publicada', 'Rough estimate': 'Estimación aproximada', without: 'sin', 'Per night': 'Por noche', 'One place for everyone': 'Un solo lugar para todos', 'With entry-level rooms': 'Con habitaciones básicas', 'Good to know': 'A tener en cuenta', 'Where this comes from': 'De dónde sale', Priced: 'Cotizado', 'Ask for a quote': 'Pedir cotización', 'with flights': 'con vuelos', 'without flights': 'sin vuelos', 'Price and availability': 'Precio y disponibilidad', Source: 'Fuente', solid: 'firme', fair: 'razonable', rough: 'aproximado', Dates: 'Fechas', 'For all eleven, ten nights. Flights are an estimate.': 'Para los once, diez noches. Los vuelos son una estimación.', 'Change your answer': 'Cambiar tu respuesta', Sort: 'Ordenar', 'You love this. Tap to undo': 'Te encanta. Toca para deshacer', 'You passed': 'Lo descartaste',
+  'Search the web': 'Buscar en internet', 'Not for us': 'No, gracias', 'Photo credits': 'Créditos de las fotos', 'Link copied': 'Enlace copiado', 'Share this place': 'Compartir este lugar', 'Closed then': 'Cerrado en esas fechas', Closed: 'Cerrado', 'No rate yet': 'Sin tarifa aún', 'Checked rate': 'Tarifa verificada', 'Published rate': 'Tarifa publicada', 'Rough estimate': 'Estimación aproximada', without: 'sin', 'Per night': 'Por noche', 'One place for everyone': 'Un solo lugar para todos', 'With entry-level rooms': 'Con habitaciones básicas', 'Good to know': 'A tener en cuenta', 'Where this comes from': 'De dónde sale', Priced: 'Cotizado', 'Ask for a quote': 'Pedir cotización', 'with flights': 'con vuelos', 'without flights': 'sin vuelos', 'Price and availability': 'Precio y disponibilidad', Source: 'Fuente', solid: 'firme', fair: 'razonable', rough: 'aproximado', Dates: 'Fechas', 'For all eleven, ten nights. Flights are an estimate.': 'Para los once, diez noches. Los vuelos son una estimación.', 'Change your answer': 'Cambiar tu respuesta', Sort: 'Ordenar', 'You love this. Tap to undo': 'Te encanta. Toca para deshacer', 'You passed': 'Lo descartaste',
   Has: 'Tiene', Yes: 'Sí', Pass: 'Paso', 'Go again': 'Empezar de nuevo', 'Back to the last one': 'Volver al anterior', 'More about this place': 'Más sobre este lugar',
   'Most loved so far': 'El más votado por ahora', 'Who has answered': 'Quién ha respondido', 'Places with answers': 'Lugares con respuestas', 'No answers yet': 'Aún no hay respuestas', 'Go one by one': 'Verlos uno a uno',
   'Type of stay': 'Tipo de alojamiento', 'The map didn’t load. Check your connection and try again.': 'El mapa no cargó. Revisa tu conexión y vuelve a intentarlo.', 'Try again': 'Reintentar', 'Nothing in this part of the map': 'No hay nada en esta parte del mapa', 'Zoom out or move the map.': 'Aleja el mapa o muévelo.', 'All places': 'Todos los lugares', 'Open photo': 'Abrir foto', 'What do you think?': '¿Qué te parece?', 'Kind of place': 'Tipo de lugar', Where: 'Dónde', 'Must have': 'Tiene que tener', Show: 'Mostrar', 'Price with flights': 'Precio con vuelos', 'Highest price': 'Precio máximo', 'Any price': 'Cualquier precio', 'None match': 'Ninguno coincide',
@@ -500,20 +500,27 @@ function render({ keepScroll } = {}) {
 function gallery(o, cls = '', { sizes = '100vw', eager = true } = {}) {
   const ps = pics(o);
   // only the first two photos are in the page; the rest are filled in when someone touches the gallery
-  const fig = (p, i) => `<img src="${esc(p.m || p.src)}"${p.set ? ` srcset="${esc(p.set)}" sizes="${sizes}"` : ''} alt="${i ? '' : esc(o.caption || o.name)}" loading="${i || !eager ? 'lazy' : 'eager'}" decoding="async">${p.by ? `<figcaption>${esc(p.by)}</figcaption>` : ''}`;
+  const fig = (p, i) => `<img src="${esc(p.m || p.src)}"${p.set ? ` srcset="${esc(p.set)}" sizes="${sizes}"` : ''} alt="${i ? '' : esc(o.caption || o.name)}" loading="${i || !eager ? 'lazy' : 'eager'}" decoding="async">`;
   return `<div class="galw ${cls}" data-at="start" data-gid="${esc(o.id)}"><div class="gal">${ps.map((p, i) => i < 2 ? `<figure>${fig(p, i)}</figure>` : `<figure data-later="${esc(fig(p, i))}"></figure>`).join('')}</div>
     ${ps.length > 1 ? `<span class="gn" aria-hidden="true">1 / ${ps.length}</span><button class="ga prev" data-gal="-1" aria-label="${tx('Previous photo')}">${icon('back', 20, 2)}</button><button class="ga next" data-gal="1" aria-label="${tx('Next photo')}">${icon('chevron', 20, 2)}</button>` : ''}</div>`;
+}
+// where photo i sits when centred, and which photo is centred now (sliders are full width; the viewer shows neighbours)
+const galLeft = (g, i) => { const c = g.children[i]; return c ? c.offsetLeft - (g.clientWidth - c.offsetWidth) / 2 : 0; };
+function galAt(g) {
+  const mid = g.scrollLeft + g.clientWidth / 2; let best = 0, bd = Infinity;
+  for (let i = 0; i < g.children.length; i++) { const c = g.children[i], d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = i; } }
+  return best;
 }
 // quick presses add up: each one steps from the photo the slider is heading to, not from where the glide is now
 function galGo(g, d) {
   const n = g.children.length, w = g.clientWidth; if (!w) return;
-  const from = g._to != null ? g._to : Math.round(g.scrollLeft / w), to = ((from + d) % n + n) % n, wrap = Math.abs(to - from) !== Math.abs(d);
+  const from = g._to != null ? g._to : galAt(g), to = ((from + d) % n + n) % n, wrap = Math.abs(to - from) !== Math.abs(d);
   g._to = to; clearTimeout(g._tt); g._tt = setTimeout(() => { g._to = null; }, 700);
-  if (!wrap || REDUCED.matches) return g.scrollTo({ left: w * to, behavior: REDUCED.matches ? 'auto' : 'smooth' });
+  if (!wrap || REDUCED.matches) return g.scrollTo({ left: galLeft(g, to), behavior: REDUCED.matches ? 'auto' : 'smooth' });
   // Past either end it loops. Sliding back through every photo would be silly, so the last photo
   // slips out the way you were going and the first one slips in from the other side.
   const ease = 'cubic-bezier(0.23, 1, 0.32, 1)', out = g.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-d * 36}px)` }], { duration: 120, easing: 'ease-in', fill: 'forwards' });
-  out.finished.then(() => { g.scrollTo({ left: w * to, behavior: 'auto' }); out.cancel(); g.animate([{ opacity: 0, transform: `translateX(${d * 36}px)` }, { opacity: 1, transform: 'none' }], { duration: 260, easing: ease }); }).catch(() => g.scrollTo({ left: w * to, behavior: 'auto' }));
+  out.finished.then(() => { g.scrollTo({ left: galLeft(g, to), behavior: 'auto' }); out.cancel(); g.animate([{ opacity: 0, transform: `translateX(${d * 36}px)` }, { opacity: 1, transform: 'none' }], { duration: 260, easing: ease }); }).catch(() => g.scrollTo({ left: galLeft(g, to), behavior: 'auto' }));
 }
 const fillGal = (g) => g?.querySelectorAll('figure[data-later]').forEach((f) => { f.innerHTML = f.dataset.later; f.removeAttribute('data-later'); });
 document.addEventListener('pointerdown', (e) => fillGal(e.target.closest?.('.galw')), true);
@@ -521,7 +528,8 @@ document.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse')
 document.addEventListener('scroll', (e) => {
   const g = e.target; if (!(g instanceof Element) || !g.classList.contains('gal')) return;
   fillGal(g);
-  const i = Math.round(g.scrollLeft / g.clientWidth), n = g.children.length, w = g.parentElement;
+  const i = galAt(g), n = g.children.length, w = g.parentElement;
+  if (w.classList.contains('lb')) for (let k = 0; k < n; k++) g.children[k].classList.toggle('cur', k === i);
   const t = w.querySelector('.gn'); if (t) t.textContent = `${i + 1} / ${n}`;
   w.dataset.at = i === 0 ? 'start' : i === n - 1 ? 'end' : '';
 }, true);
@@ -998,7 +1006,7 @@ function openPhotos(id, at = 0) {
   const d = $('#photos'), o = byId(id); if (!o) return;
   d.innerHTML = `<button class="iconbtn close" data-close aria-label="${tx('Close')}">${icon('x', 20, 2)}</button>${gallery(o, 'lb', { sizes: '100vw', eager: true })}`;
   { d.showModal(); d.focus({ preventScroll: true }); }
-  const g = d.querySelector('.gal'); g.scrollLeft = g.clientWidth * at;
+  const g = d.querySelector('.gal'); fillGal(d); g.scrollLeft = galLeft(g, at);
   g.dispatchEvent(new Event('scroll'));
 }
 // one place as a card in a grid (explore, and the desktop list beside the map)
@@ -1173,6 +1181,12 @@ function homeCard() {
     <ol class="steps">${steps.map((t) => `<li>${t}</li>`).join('')}</ol>
     <p class="hint">${es ? 'Se abre directo con tu familia y se actualiza solo. No hace falta volver a agregarlo.' : 'It opens straight to your household and updates itself. You never need to add it again.'}</p></div>`;
 }
+// Photo credits live here, at the bottom of Settings, rather than on every photo.
+function creditsCard() {
+  const rows = opts().map((o) => [o.name, [...new Set((o.photos || []).map((p) => p.by).filter(Boolean))].join(', ')]).filter((r) => r[1]).sort((a, b) => a[0].localeCompare(b[0]));
+  if (!rows.length) return '';
+  return `<details class="card credits"><summary>${tx('Photo credits')}</summary><p class="hint">${isEs() ? 'Las fotos pertenecen a sus autores y se muestran solo para planear este viaje.' : 'Photos belong to their owners and are shown only to plan this trip.'}</p><ul>${rows.map(([n, by]) => `<li><b>${esc(n)}</b><span>${esc(by)}</span></li>`).join('')}</ul></details>`;
+}
 function settingsView() {
   const opt = (l, label, sub) => `<button class="lang" data-lang="${l}" aria-pressed="${LANG === l}"><span><b>${label}</b><small>${sub}</small></span>${LANG === l ? icon('check', 20, 2.4) : ''}</button>`;
   return `<section class="settings">
@@ -1187,6 +1201,7 @@ function settingsView() {
     <div class="card"><h2>${icon('users', 19)} ${pair(me())}</h2>
       <p class="hint">${isEs() ? 'Lo que respondas aquí cuenta para toda tu familia.' : 'What you answer here counts for your whole household.'}</p>
       ${isHost() ? `<button class="btn" data-invite>${icon('share', 17)} ${tx('Links for everyone')}</button>` : ''}</div>
+    ${creditsCard()}
   </section>`;
 }
 
@@ -1265,6 +1280,10 @@ document.addEventListener('click', async (e) => {
   const dlg = e.target.closest('dialog');
   if (dlg && e.target === dlg) return dlg.close(); // tap on the backdrop
   const t = e.target.closest('button, [data-sel], [data-open]');
+  // in the photo viewer a dimmed neighbour takes you to it, and the dark around the photos closes the viewer
+  const side = !t && e.target.closest('#photos .lb figure:not(.cur)');
+  if (side) { const g = side.parentElement; return galGo(g, [...g.children].indexOf(side) - galAt(g)); }
+  if (!t && e.target.closest('#photos') && !e.target.closest('figure')) return $('#photos').close();
   // a card's photo opens the place, like its title does
   const pic = !t && !S.dragging && e.target.closest('.xc:not(.shut) .galw')?.closest('[data-card]');
   if (pic) return S.mode === 'map' && DESK.matches ? openPane(pic.dataset.card) : openDetail(pic.dataset.card);
