@@ -10,6 +10,7 @@ const MODE_STORE = 'trip27.mode';
 const FILTER_STORE = 'trip27.filters';
 const DESK = matchMedia('(min-width: 960px)');
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
+const FINE = matchMedia('(hover: hover) and (pointer: fine)');
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
@@ -1392,6 +1393,9 @@ function spark(b, v) {
 // everything is already in place underneath, so nothing waits on it and a hidden tab just skips it.
 const ARRIVED = new Set();
 function arrive(again) { // `again`: the content just changed under a filter, so what is now on screen eases in
+  // Phones skip this. Animating a card makes the browser hold its whole photo strip (twenty photos wide) as one
+  // layer, and two dozen of those at once ran iPhones out of memory: Safari reloaded the page until it gave up.
+  if (!FINE.matches) return;
   if (!again && ARRIVED.has(S.mode)) return; // once a view has come in, it is in: coming back to it does not replay
   ARRIVED.add(S.mode);
   if (REDUCED.matches || document.hidden) return;
