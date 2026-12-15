@@ -501,8 +501,8 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .mo:hover img { filter: brightness(.92); }
   .allph { position: absolute; right: 14px; bottom: 14px; background: var(--card); box-shadow: var(--lift-hi); }
   .pmain { max-width: none; }
-  .pmain .line { font-size: 19px; font-weight: 600; line-height: 1.35; letter-spacing: -0.01em; margin-bottom: 12px; text-wrap: pretty; }
-  .pmain .about { font-size: 16px; line-height: 1.6; color: var(--soft); max-width: 68ch; margin-bottom: 18px; text-wrap: pretty; }
+  .pmain .line { font-size: 19px; font-weight: 600; line-height: 1.35; letter-spacing: -0.01em; margin-bottom: 12px; max-width: none; text-wrap: pretty; }
+  .pmain .about { font-size: 16px; line-height: 1.6; color: var(--soft); max-width: none; margin-bottom: 18px; text-wrap: pretty; }
   .pmain .rows { margin: 4px 0 18px; }
   .pmain .qas { margin-top: 18px; }
   .pmain h3 { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; margin: 32px 0 12px; padding-top: 28px; border-top: 1px solid var(--line); }
