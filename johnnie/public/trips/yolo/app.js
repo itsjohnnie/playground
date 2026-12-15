@@ -54,7 +54,7 @@ const ES = {
   'Previous photo': 'Foto anterior', 'Next photo': 'Foto siguiente', 'Zoom in': 'Acercar', 'Zoom out': 'Alejar', 'Show all': 'Ver todo',
   'You love it': 'Te encanta', 'Love it': 'Me encanta', Close: 'Cerrar', 'Your room': 'Tu habitación', 'Who likes it': 'A quién le gusta', 'Nobody yet': 'A nadie todavía',
   'With flights': 'Con vuelos', 'Without flights': 'Sin vuelos', 'What it has': 'Qué tiene', 'The catch': 'Inconvenientes', 'Pros and cons': 'Pros y contras', 'Why it works': 'A favor', 'Watch out': 'En contra', 'Where everyone sleeps': 'Dónde duerme cada uno',
-  'Search the web': 'Buscar en internet', 'Not for us': 'No, gracias', Sort: 'Ordenar', 'You love this. Tap to undo': 'Te encanta. Toca para deshacer', 'You passed': 'Lo descartaste',
+  'Search the web': 'Buscar en internet', 'Not for us': 'No, gracias', 'Change your answer': 'Cambiar tu respuesta', Sort: 'Ordenar', 'You love this. Tap to undo': 'Te encanta. Toca para deshacer', 'You passed': 'Lo descartaste',
   Has: 'Tiene', Yes: 'Sí', Pass: 'Paso', 'Go again': 'Empezar de nuevo', 'Back to the last one': 'Volver al anterior', 'More about this place': 'Más sobre este lugar',
   'Most loved so far': 'El más votado por ahora', 'Who has answered': 'Quién ha respondido', 'Places with answers': 'Lugares con respuestas', 'No answers yet': 'Aún no hay respuestas', 'Go one by one': 'Verlos uno a uno',
   'Type of stay': 'Tipo de alojamiento', 'The map didn’t load. Check your connection and try again.': 'El mapa no cargó. Revisa tu conexión y vuelve a intentarlo.', 'Try again': 'Reintentar', 'Nothing in this part of the map': 'No hay nada en esta parte del mapa', 'Zoom out or move the map.': 'Aleja el mapa o muévelo.', 'All places': 'Todos los lugares', 'Open photo': 'Abrir foto', 'What do you think?': '¿Qué te parece?', 'Kind of place': 'Tipo de lugar', Where: 'Dónde', 'Must have': 'Tiene que tener', Show: 'Mostrar', 'Price with flights': 'Precio con vuelos', 'Highest price': 'Precio máximo', 'Any price': 'Cualquier precio', 'None match': 'Ninguno coincide',
@@ -771,6 +771,13 @@ function closePane() {
 
 // ── one place in full ────────────────────────────────
 // what's good and what to watch, side by side; places without a list keep their one-line catch
+// once you've answered, the bar shrinks to your answer and a ⋯ that opens all three again
+const ACT = { no: ['x', 'Not for us', 'No'], yes: ['heart', 'Like it', null], love: ['star', 'Love it', null] };
+function acts(o, mv) {
+  if (!mv || !ACT[mv] || S.actOpen === o.id) return `<div class="act"><button class="no" data-vote="no" data-oid="${esc(o.id)}" aria-pressed="${mv === 'no'}">${icon('x', 20, 2)}<span class="long">${tx('Not for us')}</span><span class="short">No</span></button><button class="yes" data-vote="yes" data-oid="${esc(o.id)}" aria-pressed="${mv === 'yes'}">${icon('heart', 20, 2)}<span class="long">${tx('Like it')}</span><span class="short">${isEs() ? 'Sí' : 'Yes'}</span></button><button class="love" data-vote="love" data-oid="${esc(o.id)}" aria-pressed="${mv === 'love'}">${icon('star', 20, 2)}<span class="long">${tx('Love it')}</span><span class="short">${isEs() ? 'Recontra' : 'Super'}</span></button></div>`;
+  const [ic, long, short] = ACT[mv], sh = short || (mv === 'yes' ? (isEs() ? 'Sí' : 'Yes') : (isEs() ? 'Recontra' : 'Super'));
+  return `<div class="act one"><button class="${mv}" data-actmore="${esc(o.id)}" aria-pressed="true" aria-label="${esc(tx(long))}. ${tx('Change your answer')}">${icon(ic, 20, 2)}<span class="long">${tx(long)}</span><span class="short">${sh}</span></button><button class="more" data-actmore="${esc(o.id)}" aria-label="${tx('Change your answer')}">${icon('dots', 20, 2.4)}</button></div>`;
+}
 function prosCons(o) {
   const pros = o.info?.pros || [], cons = o.info?.cons?.length ? o.info.cons : o.catch ? [o.catch] : [];
   if (!pros.length) return cons.length ? `<h3>${icon('alert', 17)} ${tx('The catch')}</h3><p class="catch">${esc(cons.join(' '))}</p>` : '';
@@ -812,7 +819,7 @@ function detail(o, inDialog = false) {
       ${practical(o)}
       ${safe(o.info?.site) ? '' : `<a class="ext" href="${lookUp(o)}" target="_blank" rel="noopener noreferrer">${icon('search', 17)} ${tx('Search the web')}</a>`}
     </div>
-    <div class="act"><button class="no" data-vote="no" data-oid="${esc(o.id)}" aria-pressed="${mv === 'no'}">${icon('x', 20, 2)}<span class="long">${tx('Not for us')}</span><span class="short">No</span></button><button class="yes" data-vote="yes" data-oid="${esc(o.id)}" aria-pressed="${mv === 'yes'}">${icon('heart', 20, 2)}<span class="long">${tx('Like it')}</span><span class="short">${isEs() ? 'Sí' : 'Yes'}</span></button><button class="love" data-vote="love" data-oid="${esc(o.id)}" aria-pressed="${mv === 'love'}">${icon('star', 20, 2)}<span class="long">${tx('Love it')}</span><span class="short">${isEs() ? 'Recontra' : 'Super'}</span></button></div>
+    ${acts(o, mv)}
   </article>`;
 }
 
@@ -867,7 +874,7 @@ function paneDetail(o) {
       ${safe(o.info?.site) ? '' : `<a class="ext" href="${lookUp(o)}" target="_blank" rel="noopener noreferrer">${icon('search', 17)} ${tx('Search the web')}</a>`}
     </div>
     <div class="pact"><span class="pq">${tx('What do you think?')}</span>
-      <div class="act"><button class="no" data-vote="no" data-oid="${esc(o.id)}" aria-pressed="${mv === 'no'}">${icon('x', 20, 2)}<span class="long">${tx('Not for us')}</span><span class="short">No</span></button><button class="yes" data-vote="yes" data-oid="${esc(o.id)}" aria-pressed="${mv === 'yes'}">${icon('heart', 20, 2)}<span class="long">${tx('Like it')}</span><span class="short">${isEs() ? 'Sí' : 'Yes'}</span></button><button class="love" data-vote="love" data-oid="${esc(o.id)}" aria-pressed="${mv === 'love'}">${icon('star', 20, 2)}<span class="long">${tx('Love it')}</span><span class="short">${isEs() ? 'Recontra' : 'Super'}</span></button></div>
+      ${acts(o, mv)}
     </div>
   </article>`;
 }
@@ -1151,7 +1158,8 @@ document.addEventListener('click', async (e) => {
   if (ds.open) return S.mode === 'map' && DESK.matches ? openPane(ds.open) : openDetail(ds.open);
   if (ds.info !== undefined) { const id = S.deckIds[S.deckAt]; if (id) openDetail(id); return; }
   if (ds.like) { const v = await setVote(ds.like, myVote(ds.like) === 'love' ? 'love' : 'yes'); render({ keepScroll: true }); saved(v); return; }
-  if (ds.vote) { const v = await setVote(ds.oid, ds.vote); render({ keepScroll: true }); saved(v); return; }
+  if (ds.actmore) { S.actOpen = ds.actmore; render({ keepScroll: true }); document.querySelector(`.act [data-vote][data-oid="${CSS.escape(ds.actmore)}"][aria-pressed="true"]`)?.focus({ preventScroll: true }); return; }
+  if (ds.vote) { S.actOpen = null; const v = await setVote(ds.oid, ds.vote); render({ keepScroll: true }); saved(v); return; }
   if (ds.swipe) return decide(ds.swipe);
   if (ds.back !== undefined) { S.deckAt = Math.max(0, S.deckAt - 1); render(); return; }
   if (ds.again !== undefined) { S.deckIds = visible().map((o) => o.id); S.deckAt = 0; render(); return; }
