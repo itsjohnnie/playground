@@ -214,7 +214,6 @@ svg.i { flex: none; display: block; }
 @media (hover: hover) and (pointer: fine) {
   .ga { display: grid; }
   .galw:hover .ga { opacity: 1; }
-  .galw[data-at="start"] .ga.prev, .galw[data-at="end"] .ga.next { opacity: 0; pointer-events: none; }
 }
 
 /* ── one place (sheet) ─────────────────────────────── */

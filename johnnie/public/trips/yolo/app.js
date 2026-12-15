@@ -446,9 +446,10 @@ function gallery(o, cls = '', { sizes = '100vw', eager = true } = {}) {
 // quick presses add up: each one steps from the photo the slider is heading to, not from where the glide is now
 function galGo(g, d) {
   const n = g.children.length, w = g.clientWidth; if (!w) return;
-  const from = g._to != null ? g._to : Math.round(g.scrollLeft / w), to = Math.max(0, Math.min(n - 1, from + d));
+  const from = g._to != null ? g._to : Math.round(g.scrollLeft / w), to = ((from + d) % n + n) % n, wrap = Math.abs(to - from) !== Math.abs(d);
   g._to = to; clearTimeout(g._tt); g._tt = setTimeout(() => { g._to = null; }, 700);
-  g.scrollTo({ left: w * to, behavior: REDUCED.matches ? 'auto' : 'smooth' });
+  // past either end it loops; that jump is instant rather than a slide back through every photo
+  g.scrollTo({ left: w * to, behavior: REDUCED.matches || wrap ? 'auto' : 'smooth' });
 }
 const fillGal = (g) => g?.querySelectorAll('figure[data-later]').forEach((f) => { f.innerHTML = f.dataset.later; f.removeAttribute('data-later'); });
 document.addEventListener('pointerdown', (e) => fillGal(e.target.closest?.('.galw')), true);
