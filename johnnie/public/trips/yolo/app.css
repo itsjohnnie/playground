@@ -649,10 +649,11 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .qas { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 6px; }
   .qa { flex: none; flex-direction: row; gap: 8px; padding: 10px 18px; border-radius: 999px; font-size: 14px; }
   #detail .act { padding: 14px 32px 20px; }
-  /* in the place dialog the answers are compact pills in the middle, as beside the map: choosing one never stretches it */
-  #detail .act { justify-content: center; gap: 6px; }
-  #detail .act button { flex: none; flex-direction: row; gap: 8px; min-width: 132px; padding: 11px 20px; border-radius: 999px; font-size: 14px; }
-  #detail .act.one .more { min-width: 0; width: auto; padding: 11px 14px; background: none; }
+  /* in the place dialog the answers float as one pill over the page, as beside the map: no strip across the bottom */
+  #detail .act { width: max-content; max-width: calc(100% - 32px); margin: 28px auto 18px; bottom: 18px; gap: 4px; padding: 5px; border: 0; border-radius: 999px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 10px 28px -6px oklch(0 0 0 / .45); }
+  #detail .act button { flex: none; flex-direction: row; gap: 8px; padding: 10px 18px; border-radius: 999px; font-size: 14px; }
+  #detail .act .no:not([aria-pressed="true"]) { background: none; }
+  #detail .act.one .more { width: auto; padding: 10px 13px; background: none; }
   #detail .act.one .more:hover { background: var(--fill); color: var(--ink); }
   .fa { bottom: -24px; margin: 24px -24px -24px; padding: 14px 24px 20px; }
   #toast { bottom: 96px; }
@@ -686,6 +687,10 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 ::view-transition-group(act), ::view-transition-group(act-no), ::view-transition-group(act-yes), ::view-transition-group(act-love), ::view-transition-group(act-more) {
   animation-duration: .36s; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
 ::view-transition-old(act), ::view-transition-new(act) { height: 100%; }
+/* a button that widens or narrows is cropped to its moving box, never stretched: it changes in width, not in height */
+::view-transition-group(act-no), ::view-transition-group(act-yes), ::view-transition-group(act-love), ::view-transition-group(act-more) { overflow: clip; border-radius: 18px; }
+@media (min-width: 960px) { ::view-transition-group(act-no), ::view-transition-group(act-yes), ::view-transition-group(act-love), ::view-transition-group(act-more) { border-radius: 999px; } }
+::view-transition-old(act-no), ::view-transition-new(act-no), ::view-transition-old(act-yes), ::view-transition-new(act-yes), ::view-transition-old(act-love), ::view-transition-new(act-love), ::view-transition-old(act-more), ::view-transition-new(act-more) { width: 100%; height: 100%; object-fit: none; object-position: center; }
 ::view-transition-new(act-no):only-child, ::view-transition-new(act-yes):only-child, ::view-transition-new(act-love):only-child, ::view-transition-new(act-more):only-child { animation: bud-in .42s var(--ease) both; }
 ::view-transition-old(act-no):only-child, ::view-transition-old(act-yes):only-child, ::view-transition-old(act-love):only-child, ::view-transition-old(act-more):only-child { animation: bud-out .18s ease both; }
 @keyframes bud-in { from { opacity: 0; transform: scale(.5); filter: blur(4px); } 60% { opacity: 1; } }
