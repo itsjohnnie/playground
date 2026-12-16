@@ -911,3 +911,10 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 @media (hover: none) {
   .xc { content-visibility: auto; contain-intrinsic-size: auto 440px; }
 }
+/* in the place dialog, a narrow price card stacks each label above its value; beside the map the two columns stay */
+.sea { container-type: inline-size; }
+@container (max-width: 360px) {
+  #detail .sea dl { grid-template-columns: minmax(0, 1fr); }
+  #detail .sea dt { padding-bottom: 0; font-size: 12.5px; }
+  #detail .sea dd { border-top: 0; padding-top: 2px; }
+}
