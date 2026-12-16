@@ -636,7 +636,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .main > .answers .lft, .main > .answers .ins { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
   /* the side columns stay in view while the list scrolls: a short one holds at the top, a tall one scrolls until its
      last card is on screen and holds there (--stick is set from the column's height in app.js) */
-  .main > .answers .lft, .main > .answers .ins { align-self: start; position: sticky; top: var(--stick, 0px); }
+  .main > .answers .lft, .main > .answers .ins { align-self: start; position: sticky; top: var(--stick, 22px); }
   .main > .answers .lft { grid-column: 1; grid-row: 1; }
   .main > .answers .list { grid-column: 2; grid-row: 1; }
   .main > .answers .ins { grid-column: 3; grid-row: 1; }

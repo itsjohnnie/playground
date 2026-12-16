@@ -50,8 +50,8 @@ const ES = {
   Website: 'Web', Call: 'Llamar', Email: 'Correo',
   'Getting there': 'Cómo llegar', 'Late June': 'A finales de junio', Phone: 'Teléfono', Address: 'Dirección',
   'Good to know': 'Conviene saber', 'Useful links': 'Enlaces útiles', 'Only you see this': 'Solo lo ves tú',
-  Views: 'Vistas', Host: 'Anfitrión', Links: 'Enlaces', Filters: 'Filtros', Clear: 'Borrar', 'Links for everyone': 'Enlaces para todos',
-  'Nothing matches': 'No hay coincidencias', 'Try fewer filters.': 'Prueba con menos filtros.', 'Clear filters': 'Borrar filtros',
+  Views: 'Vistas', Host: 'Anfitrión', Links: 'Enlaces', Filters: 'Filtros', Clear: 'Quitar', 'Links for everyone': 'Enlaces para todos',
+  'Nothing matches': 'No hay coincidencias', 'Try fewer filters.': 'Prueba con menos filtros.', 'Clear filters': 'Quitar filtros',
   'Previous photo': 'Foto anterior', 'Next photo': 'Foto siguiente', 'Zoom in': 'Acercar', 'Zoom out': 'Alejar', 'Show all': 'Ver todo',
   'You love it': 'Te encanta', 'Love it': 'Me encanta', Close: 'Cerrar', 'Your room': 'Tu habitación', 'Who likes it': 'A quién le gusta', 'Nobody yet': 'A nadie todavía',
   'With flights': 'Con vuelos', 'Without flights': 'Sin vuelos', 'What it has': 'Qué tiene', 'The catch': 'Inconvenientes', 'Pros and cons': 'Pros y contras', 'Why it works': 'A favor', 'Watch out': 'En contra', 'Where everyone sleeps': 'Dónde duerme cada uno',
@@ -491,7 +491,7 @@ function fbar() {
       <span class="sep" aria-hidden="true"></span>
       ${QUICK.map((t) => chip(S.f.tags.includes(t), `data-tag="${t}"`, tx(TAG[t]))).join('')}
     </div>
-    <div class="fend"><span class="count">${vis === opts().length ? places(vis) : `${vis} ${isEs() ? 'de' : 'of'} ${opts().length}`}</span>${n ? `<button class="link" data-clear>${tx('Clear')}</button>` : ''}
+    <div class="fend"><span class="count">${vis === opts().length ? places(vis) : `${vis} ${isEs() ? 'de' : 'of'} ${opts().length}`}</span>${n ? `<button class="link" data-clear>${tx('Clear filters')}</button>` : ''}
       ${isHost() ? `<button class="iconbtn ph-only" data-invite aria-label="${tx('Links for everyone')}">${icon('share', 20)}</button>` : `<span class="av ph-only" title="${pair(me())}">${ini(me())}</span>`}</div>
   </div>`;
 }
@@ -1240,7 +1240,8 @@ const sideWatch = typeof ResizeObserver === 'function' ? new ResizeObserver(() =
 function stickSides() {
   const main = document.querySelector('.main'); if (!main) return;
   for (const el of main.querySelectorAll(':scope > .answers > .lft, :scope > .answers > .ins')) {
-    el.style.setProperty('--stick', `${Math.min(0, main.clientHeight - el.offsetHeight - 32)}px`);
+    const pad = parseFloat(getComputedStyle(el.parentElement).paddingTop) || 22; // the same gap as at the top of the page
+    el.style.setProperty('--stick', `${Math.min(pad, main.clientHeight - el.offsetHeight - 32)}px`);
     sideWatch?.observe(el);
   }
 }
