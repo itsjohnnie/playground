@@ -634,8 +634,9 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   /* three columns on a wide screen: who answered, every place with an answer, and what it adds up to */
   .main > .answers { display: grid; grid-template-columns: minmax(290px, 0.72fr) minmax(0, 1.8fr) minmax(300px, 0.9fr); align-items: start; max-width: none; }
   .main > .answers .lft, .main > .answers .ins { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
-  /* the side columns ride along at the bottom of the window and finish level with the list */
-  .main > .answers .lft, .main > .answers .ins { align-self: end; position: sticky; bottom: 0; }
+  /* the side columns stay in view while the list scrolls: a short one holds at the top, a tall one scrolls until its
+     last card is on screen and holds there (--stick is set from the column's height in app.js) */
+  .main > .answers .lft, .main > .answers .ins { align-self: start; position: sticky; top: var(--stick, 0px); }
   .main > .answers .lft { grid-column: 1; grid-row: 1; }
   .main > .answers .list { grid-column: 2; grid-row: 1; }
   .main > .answers .ins { grid-column: 3; grid-row: 1; }

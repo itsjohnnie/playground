@@ -529,6 +529,7 @@ function render({ keepScroll } = {}) {
   });
   if ($('#detail').open && S.open) openDetail(S.open, true);
   fitAct();
+  if (S.mode === 'answers') stickSides();
 }
 
 // ── gallery ──────────────────────────────────────────
@@ -1233,6 +1234,17 @@ function both(o) {
   const one = (k, l) => { const d = ss[k]; return `<span><small>${l}</small>${!d ? '–' : d.open === false ? tx('Closed') : d.w ? money(d.w, true) : (isEs() ? 'Pedir' : 'Ask')}</span>`; };
   return one('summer', 'Jun–Jul') + one('winter', isEs() ? 'Dic–Ene' : 'Dec–Jan');
 }
+// Answers on a wide screen: where each side column holds while the list scrolls. A column shorter than the window
+// holds at the top; a taller one is let up until its bottom reaches the window's bottom.
+const sideWatch = typeof ResizeObserver === 'function' ? new ResizeObserver(() => stickSides()) : null;
+function stickSides() {
+  const main = document.querySelector('.main'); if (!main) return;
+  for (const el of main.querySelectorAll(':scope > .answers > .lft, :scope > .answers > .ins')) {
+    el.style.setProperty('--stick', `${Math.min(0, main.clientHeight - el.offsetHeight - 32)}px`);
+    sideWatch?.observe(el);
+  }
+}
+addEventListener('resize', stickSides, { passive: true });
 function answersView(compact) {
   const host = isHost(), i = (o) => opts().indexOf(o);
   const any = (o) => hh().some((h) => vote(h.id, o.id));
