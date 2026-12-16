@@ -172,6 +172,8 @@ function quick(o) {
 }
 // how each household flies there, as a boarding pass: the way in comes with the place (info.way)
 const wayMins = (m) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`);
+const LOGO_FILE = { AZ: 'AZ2' }; // a re-made logo keeps its airline code and gets a new file name
+const logoFile = (c) => encodeURIComponent(LOGO_FILE[c] || c || '');
 const WAY_ICON = { car: 'car', boat: 'ship', ferry: 'ship', train: 'route' };
 function wayThere(o, who = me().id) {
   const w = o.info?.way, es = isEs();
@@ -186,12 +188,18 @@ function wayThere(o, who = me().id) {
       <div class="bpmid"><span class="bpt">${r.total_mins ? wayMins(r.total_mins) : ''}</span><i>${icon('plane', 16, 2)}</i><span class="bps">${stops.length ? `${stops.length} ${es ? (stops.length === 1 ? 'escala' : 'escalas') : (stops.length === 1 ? 'stop' : 'stops')} · ${stops.map(esc).join(', ')}` : (es ? 'Directo' : 'Nonstop')}</span></div>
       <div class="bpe r"><b>${esc(to)}</b><span>${esc((to === w.arrive?.code && w.arrive?.city) || '')}</span></div>
     </div>` : '';
-  const rows = legs.map((l) => `<li><span class="al">${esc(l.al || '')}<picture><source media="(prefers-color-scheme: dark)" srcset="${STORE}airlines/${encodeURIComponent(l.al || '')}-nt.webp"><img src="${STORE}airlines/${encodeURIComponent(l.al || '')}.webp" alt="" loading="lazy"></picture></span><span class="lg"><b>${esc(l.airline || l.al || '')}</b><small>${esc(l.from)} ${es ? 'a' : 'to'} ${esc(l.to)}</small></span><span class="d">${l.mins ? wayMins(l.mins) : ''}</span></li>`).join('')
+  const rows = legs.map((l) => `<li><span class="al">${esc(l.al || '')}<picture><source media="(prefers-color-scheme: dark)" srcset="${STORE}airlines/${logoFile(l.al)}-nt.webp"><img src="${STORE}airlines/${logoFile(l.al)}.webp" alt="" loading="lazy"></picture></span><span class="lg"><b>${esc(l.airline || l.al || '')}</b><small>${esc(l.from)} ${es ? 'a' : 'to'} ${esc(l.to)}</small></span><span class="d">${l.mins ? wayMins(l.mins) : ''}</span></li>`).join('')
     + (tr ? `<li class="tr"><span class="al">${icon(WAY_ICON[w.transfer.mode] || 'plane', 19)}</span><span class="lg"><b>${esc(tr[0].toUpperCase() + tr.slice(1))}</b><small>${esc(o.name)}</small></span></li>` : '');
   return `<section class="way" data-wayof="${esc(o.id)}"><h3>${icon('plane', 17)} ${es ? 'Cómo llego' : 'How to get there'}</h3>
     <div class="wseg seg" role="group" aria-label="${es ? 'Desde dónde' : 'From where'}" style="--i:${order.findIndex((x) => x.id === h.id)}"><i class="wpill" aria-hidden="true"></i>${order.map((x) => `<button data-way="${esc(x.id)}" aria-pressed="${x.id === h.id}"><b>${esc(w.routes[x.id]?.legs?.[0]?.from || x.a)}</b><span>${esc(x.home === 'Buenos Aires' ? 'Bs. As.' : x.home || '')}</span></button>`).join('')}</div>
     <div class="wbody"><div class="bp${legs.length ? '' : ' flat'}">${top}<ol class="bplegs">${rows}</ol>${note ? `<p class="bpnote">${esc(note)}</p>` : ''}</div>
     <p class="fine">${es ? `La ruta habitual hoy para ${pair(h)}. Los horarios de 2027 todavía no se publican.` : `The usual route today for ${pair(h)}. Schedules for 2027 aren’t out yet.`}</p></div></section>`;
+}
+// the long description: four lines to start with, and the rest on request
+function aboutBlock(o) {
+  const t = o.info?.about; if (!t) return '';
+  const long = t.length > 330;
+  return `<div class="aboutw"><p class="about${long ? ' clamp' : ''}">${esc(t)}</p>${long ? `<button class="link aboutmore" data-aboutmore aria-expanded="false"><span class="a">${isEs() ? 'Leer más' : 'Read more'}</span><span class="b">${isEs() ? 'Leer menos' : 'Show less'}</span></button>` : ''}</div>`;
 }
 function practical(o) {
   const i = o.info || {}, links = (i.links || []).filter((l) => safe(l.url) && l.label).slice(0, 5);
@@ -1008,7 +1016,7 @@ function detail(o, inDialog = false) {
       <p class="where">${icon('pin', 15, 2)} ${esc(where(o))}${o.kind ? ` <span class="kind">${esc(tx(KIND[o.kind] || ''))}</span>` : ''}</p>
       <div class="hrow"><h2>${esc(o.name)}</h2>${shareBtn(o)}</div>
       <p class="line">${esc(o.line)}</p>
-      ${o.info?.about ? `<p class="about">${esc(o.info.about)}</p>` : ''}
+      ${aboutBlock(o)}
       ${quick(o)}
       <div class="rows">
         ${hasUnits(o) ? row('bed', tx('Your room'), esc(o.units?.[me().id] || '')) : ''}
@@ -1065,7 +1073,7 @@ function paneDetail(o) {
     ${mosaic(o)}
     <div class="pmain">
       <p class="line">${esc(o.line)}</p>
-      ${o.info?.about ? `<p class="about">${esc(o.info.about)}</p>` : ''}
+      ${aboutBlock(o)}
       <div class="rows">
         ${row('users', tx('Who likes it'), ys.length ? `<span class="faces">${ys.map((h) => `<span class="face ${vote(h.id, o.id)}" data-tip="${pair(h)}">${ini(h)}</span>`).join('')}</span>` : tx('Nobody yet'))}
         ${hasUnits(o) ? row('bed', tx('Your room'), esc(o.units?.[me().id] || '')) : ''}
@@ -1431,6 +1439,7 @@ document.addEventListener('click', async (e) => {
   if (pic) return S.mode === 'map' && DESK.matches ? openPane(pic.dataset.card) : openDetail(pic.dataset.card);
   if (!t || S.dragging || t.disabled) return;
   const ds = t.dataset;
+  if (ds.aboutmore !== undefined) { const open = t.getAttribute('aria-expanded') !== 'true'; t.setAttribute('aria-expanded', open); t.previousElementSibling.classList.toggle('clamp', !open); return; }
   if (ds.minimore !== undefined) { const open = t.getAttribute('aria-expanded') !== 'true'; t.setAttribute('aria-expanded', open); t.previousElementSibling.classList.toggle('open', open); return; }
   if (ds.way) { // the pill slides to the new origin and the pass swaps underneath it
     const w = t.closest('.way'), o = byId(w.dataset.wayof);
