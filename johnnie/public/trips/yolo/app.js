@@ -1414,7 +1414,7 @@ const go = (mode) => { document.getElementById('toast').hidden = true; S.mode = 
   const from = document.querySelector('.tabpill')?.getBoundingClientRect();
   render(); scrollTo(0, 0);
   const pill = document.querySelector('.tabpill'), to = pill?.getBoundingClientRect();
-  if (from?.width && to?.width && !REDUCED.matches) pill.animate([{ transform: `translateX(${from.left - to.left}px) scaleX(${from.width / to.width})` }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(0.3, 1.25, 0.5, 1)' });
+  if (from?.width && to?.width && !REDUCED.matches) pill.animate([{ transform: `translateX(${from.left - to.left}px) scaleX(${from.width / to.width})` }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
   arrive();
 };
 document.addEventListener('click', async (e) => {
@@ -1454,7 +1454,7 @@ document.addEventListener('click', async (e) => {
       const r = to.getBoundingClientRect(), s = seg.getBoundingClientRect(), pill = document.createElement('i');
       pill.className = 'segpill'; pill.style.cssText = `left:${r.left - s.left}px;top:${r.top - s.top}px;width:${r.width}px;height:${r.height}px`;
       seg.append(pill); to.classList.add('sliding');
-      pill.animate([{ transform: `translateX(${from.left - r.left}px) scaleX(${from.width / r.width})` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(0.3, 1.2, 0.5, 1)' })
+      pill.animate([{ transform: `translateX(${from.left - r.left}px) scaleX(${from.width / r.width})` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
         .finished.catch(() => {}).then(() => { pill.remove(); to.classList.remove('sliding'); });
     }
     return;
