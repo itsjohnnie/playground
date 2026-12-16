@@ -1254,7 +1254,7 @@ function answersView(compact) {
   </div>`;
   return `<section class="answers">
     <div class="lft">
-    ${!compact && leadN ? `<button class="lead card" data-open="${esc(lead.id)}"><img src="${esc(thumb(lead))}" alt=""><span><span class="k">${tx('Most loved so far')}</span><b>${esc(lead.name)}</b><span class="n">${isEs() ? `A ${leadN} de ${hh().length} familias les gusta` : `${leadN} of ${hh().length} households like it`}${lovesFrom(lead).length ? ` · ${lovesFrom(lead).length} ${isEs() ? (lovesFrom(lead).length === 1 ? 'favorito' : 'favoritos') : (lovesFrom(lead).length === 1 ? 'favorite' : 'favorites')}` : ''}</span></span></button>` : ''}
+    ${!compact && leadN ? `<button class="lead card" data-open="${esc(lead.id)}"><img src="${esc(thumb(lead))}" alt=""><span><span class="k">${tx('Most loved so far')}</span><b>${esc(lead.name)}</b><span class="n">${isEs() ? `A ${leadN} de ${hh().length} les gusta` : `${leadN} of ${hh().length} like it`}${lovesFrom(lead).length ? ` · ${lovesFrom(lead).length} ${isEs() ? (lovesFrom(lead).length === 1 ? 'favorito' : 'favoritos') : (lovesFrom(lead).length === 1 ? 'favorite' : 'favorites')}` : ''}</span></span></button>` : ''}
     ${!compact ? `<div class="card people"><h2>${tx('Who has answered')}</h2><ul>${people}</ul></div>` : ''}
     ${leftExtra}</div>
     <div class="card list"><div class="sh"><h2>${tx(rows.length ? 'Places with answers' : 'No answers yet')}</h2>${host ? onlyYou() : ''}</div>
