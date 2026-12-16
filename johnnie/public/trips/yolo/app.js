@@ -172,8 +172,8 @@ function quick(o) {
 }
 // how each household flies there, as a boarding pass: the way in comes with the place (info.way)
 const wayMins = (m) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`);
-const LOGO_FILE = { AZ: 'AZ2' }; // a re-made logo keeps its airline code and gets a new file name
-const logoFile = (c) => encodeURIComponent(LOGO_FILE[c] || c || '');
+// airline marks, all framed alike: <code>-a.webp for a white tile, <code>-b.webp for a dark one
+const logoFile = (c) => encodeURIComponent(c || '');
 const WAY_ICON = { car: 'car', boat: 'ship', ferry: 'ship', train: 'route' };
 function wayThere(o, who = me().id) {
   const w = o.info?.way, es = isEs();
@@ -188,7 +188,7 @@ function wayThere(o, who = me().id) {
       <div class="bpmid"><span class="bpt">${r.total_mins ? wayMins(r.total_mins) : ''}</span><i>${icon('plane', 16, 2)}</i><span class="bps">${stops.length ? `${stops.length} ${es ? (stops.length === 1 ? 'escala' : 'escalas') : (stops.length === 1 ? 'stop' : 'stops')} · ${stops.map(esc).join(', ')}` : (es ? 'Directo' : 'Nonstop')}</span></div>
       <div class="bpe r"><b>${esc(to)}</b><span>${esc((to === w.arrive?.code && w.arrive?.city) || '')}</span></div>
     </div>` : '';
-  const rows = legs.map((l) => `<li><span class="al">${esc(l.al || '')}<picture><source media="(prefers-color-scheme: dark)" srcset="${STORE}airlines/${logoFile(l.al)}-nt.webp"><img src="${STORE}airlines/${logoFile(l.al)}.webp" alt="" loading="lazy"></picture></span><span class="lg"><b>${esc(l.airline || l.al || '')}</b><small>${esc(l.from)} ${es ? 'a' : 'to'} ${esc(l.to)}</small></span><span class="d">${l.mins ? wayMins(l.mins) : ''}</span></li>`).join('')
+  const rows = legs.map((l) => `<li><span class="al">${esc(l.al || '')}<picture><source media="(prefers-color-scheme: dark)" srcset="${STORE}airlines/${logoFile(l.al)}-b.webp"><img src="${STORE}airlines/${logoFile(l.al)}-a.webp" alt="" loading="lazy"></picture></span><span class="lg"><b>${esc(l.airline || l.al || '')}</b><small>${esc(l.from)} ${es ? 'a' : 'to'} ${esc(l.to)}</small></span><span class="d">${l.mins ? wayMins(l.mins) : ''}</span></li>`).join('')
     + (tr ? `<li class="tr"><span class="al">${icon(WAY_ICON[w.transfer.mode] || 'plane', 19)}</span><span class="lg"><b>${esc(tr[0].toUpperCase() + tr.slice(1))}</b><small>${esc(o.name)}</small></span></li>` : '');
   return `<section class="way" data-wayof="${esc(o.id)}"><h3>${icon('plane', 17)} ${es ? 'Cómo llego' : 'How to get there'}</h3>
     <div class="wseg seg" role="group" aria-label="${es ? 'Desde dónde' : 'From where'}" style="--i:${order.findIndex((x) => x.id === h.id)}"><i class="wpill" aria-hidden="true"></i>${order.map((x) => `<button data-way="${esc(x.id)}" aria-pressed="${x.id === h.id}"><b>${esc(w.routes[x.id]?.legs?.[0]?.from || x.a)}</b><span>${esc(x.home === 'Buenos Aires' ? 'Bs. As.' : x.home || '')}</span></button>`).join('')}</div>
