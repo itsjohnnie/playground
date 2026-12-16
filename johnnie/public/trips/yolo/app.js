@@ -1000,7 +1000,7 @@ function hasIcons(o) {
   if (on.spa === 'yes') put('sparkles', 'Spa');
   const r = o.info?.way?.routes?.[me().id];
   if (r?.total_mins) { const n = Math.max(0, (r.legs?.length || 1) - 1); put('clock', `${wayMins(r.total_mins)} ${es ? 'de viaje' : 'of travel'} · ${n ? `${n} ${es ? (n === 1 ? 'escala' : 'escalas') : (n === 1 ? 'stop' : 'stops')}` : (es ? 'directo' : 'nonstop')}`); }
-  return out.join('');
+  return (out.length > 7 ? [...out.slice(0, 6), out[out.length - 1]] : out).join(''); // one line: the travel time, last, always stays
 }
 const row = (ic, label, value) => `<div class="row">${icon(ic, 20)}<span class="k">${label}</span><span class="v">${value}</span></div>`;
 const hasUnits = (o) => Object.keys(o.units || {}).length > 0;
@@ -1142,7 +1142,7 @@ function cardHTML(o, cls) {
       <p class="line">${esc(o.line)}</p>
       <div class="rows">
         ${hasUnits(o) ? row('bed', tx('Your room'), esc(o.units?.[me().id] || '')) : ''}
-        ${row('sparkles', tx('Has'), `<span class="hastx">${esc((o.tags || []).filter((t) => TAG[t]).slice(0, 3).map((t) => tx(TAG[t])).join(', '))}</span><span class="hasic">${hasIcons(o)}</span>`)}
+        ${row('check', tx('Has'), `<span class="hastx">${esc((o.tags || []).filter((t) => TAG[t]).slice(0, 3).map((t) => tx(TAG[t])).join(', '))}</span><span class="hasic">${hasIcons(o)}</span>`)}
         ${o.price ? row('plane', `${tx('With flights')} ${icon('lock', 12, 2)}`, priceTag(o.price)) : ''}
         ${lk.length ? row('users', tx('Who likes it'), lk.join(', ')) : ''}
       </div>
