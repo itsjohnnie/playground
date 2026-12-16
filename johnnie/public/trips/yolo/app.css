@@ -249,13 +249,12 @@ svg.i { flex: none; display: block; }
 .sheet h3 svg { color: var(--soft); }
 .catch { font-size: 15px; line-height: 1.45; }
 .pcs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-.pc { padding: 16px 18px 6px; border-radius: 16px; background: var(--fill); }
-.pc h4 { font-size: 13.5px; font-weight: 700; margin-bottom: 4px; }
+.pc { padding: 16px 18px 12px; border-radius: 16px; background: var(--fill); }
+.pc h4 { font-size: 13.5px; font-weight: 700; margin-bottom: 6px; }
 .pc.pro h4 { color: var(--acc-ink); }
 .pc.con h4 { color: var(--soft); }
 .pc ul { list-style: none; }
-.pc li { display: grid; grid-template-columns: 16px 1fr; gap: 10px; align-items: start; padding: 9px 0; font-size: 14.5px; line-height: 1.4; }
-.pc li + li { border-top: 1px solid var(--line); }
+.pc li { display: grid; grid-template-columns: 16px 1fr; gap: 10px; align-items: start; padding: 5px 0; font-size: 14.5px; line-height: 1.4; }
 .pc li svg { margin-top: 2px; }
 .pc.pro li svg { color: var(--acc-ink); }
 .pc.con li svg { color: var(--warn); }
@@ -334,6 +333,7 @@ img.fi { animation: img-in .35s var(--ease); }
 .like.on svg { fill: currentColor; }
 .like.love { background: var(--love); color: var(--on-love); }
 .xi { display: block; width: 100%; text-align: left; padding: 16px 4px 0; }
+.xi .where, .xi b, .xi .tags { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* one line each: a long one is cut at the card's edge */
 .xi .where { font-size: 13px; }
 .xi b { display: block; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; margin-top: 5px; }
 .xi .tags { display: block; font-size: 13.5px; color: var(--soft); margin-top: 6px; }
@@ -706,8 +706,8 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .sea details { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; }
 .sea summary { cursor: pointer; font-weight: 600; color: var(--soft); list-style: none; }
 .sea summary::-webkit-details-marker { display: none; }
-.sea summary::after { content: '+'; float: right; font-weight: 500; transition: rotate .28s var(--ease); }
-.sea details[open] summary::after { rotate: 45deg; }
+.sea summary::after { content: ''; float: right; width: 18px; height: 18px; margin-top: 1px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; transition: rotate .28s var(--ease); }
+.sea details[open] summary::after { rotate: 180deg; }
 .sea details p { margin-top: 8px; line-height: 1.45; color: var(--soft); }
 .sea details a { color: var(--acc-ink); font-weight: 600; }
 .fine { font-size: 12.5px; line-height: 1.4; color: var(--soft); margin-top: 6px; }
@@ -721,8 +721,8 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 /* photo credits, tucked at the bottom of Settings */
 .credits summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--soft); list-style: none; }
 .credits summary::-webkit-details-marker { display: none; }
-.credits summary::after { content: '+'; float: right; font-weight: 500; transition: rotate .28s var(--ease); }
-.credits[open] summary::after { rotate: 45deg; }
+.credits summary::after { content: ''; float: right; width: 18px; height: 18px; margin-top: 1px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; transition: rotate .28s var(--ease); }
+.credits[open] summary::after { rotate: 180deg; }
 .credits ul { margin-top: 10px; display: grid; gap: 6px; font-size: 13px; }
 .credits li { display: flex; justify-content: space-between; gap: 16px; }
 .credits li b { font-weight: 600; }
