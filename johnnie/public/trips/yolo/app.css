@@ -643,6 +643,11 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   #detail .grab.ongal { display: none; }
   #detail .sheet .in { padding: 22px 32px 4px; }
   #detail .act { padding: 14px 32px 20px; }
+  /* in the place dialog the answers are compact pills in the middle, as beside the map: choosing one never stretches it */
+  #detail .act { justify-content: center; gap: 6px; }
+  #detail .act button { flex: none; flex-direction: row; gap: 8px; min-width: 132px; padding: 11px 20px; border-radius: 999px; font-size: 14px; }
+  #detail .act.one .more { min-width: 0; width: auto; padding: 11px 14px; background: none; }
+  #detail .act.one .more:hover { background: var(--fill); color: var(--ink); }
   .fa { bottom: -24px; margin: 24px -24px -24px; padding: 14px 24px 20px; }
   #toast { bottom: 96px; }
 }
@@ -666,14 +671,14 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 @keyframes draw { from { stroke-dashoffset: 24; } }
 @media (prefers-reduced-motion: reduce) { .pop .i, .done .big, .done .big .i path { animation: none; } }
 
-/* The answer bar is liquid: it stretches open to offer all three and pulls back around your answer,
-   with a little overshoot, and the other answers bud out of it. Nothing else on the page takes part. */
+/* The answer bar opens to offer all three and closes around your answer, easing out with no overshoot (a spring
+   pushed the buttons past the bar's edge); the other answers bud out of it. Nothing else on the page takes part. */
 .act { view-transition-name: act; }
 .act > .no { view-transition-name: act-no; } .act > .yes { view-transition-name: act-yes; } .act > .love { view-transition-name: act-love; }
 .act > .more { view-transition-name: act-more; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 ::view-transition-group(act), ::view-transition-group(act-no), ::view-transition-group(act-yes), ::view-transition-group(act-love), ::view-transition-group(act-more) {
-  animation-duration: .52s; animation-timing-function: linear(0, .22 6%, .62 15%, .93 25%, 1.07 34%, 1.085 40%, 1.04 52%, 1.005 66%, .995 78%, 1); }
+  animation-duration: .36s; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
 ::view-transition-old(act), ::view-transition-new(act) { height: 100%; }
 ::view-transition-new(act-no):only-child, ::view-transition-new(act-yes):only-child, ::view-transition-new(act-love):only-child, ::view-transition-new(act-more):only-child { animation: bud-in .42s var(--ease) both; }
 ::view-transition-old(act-no):only-child, ::view-transition-old(act-yes):only-child, ::view-transition-old(act-love):only-child, ::view-transition-old(act-more):only-child { animation: bud-out .18s ease both; }
@@ -766,7 +771,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .wseg button b { font-size: 15px; font-weight: 700; letter-spacing: 0; }
 .wseg button span { font-size: 12px; font-weight: 500; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .wseg { position: relative; }
-.wseg .wpill { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px - 9px) / 4); border-radius: 14px; background: var(--card); box-shadow: 0 0 0 1px var(--line); transform: translateX(calc(var(--i, 0) * (100% + 3px))); transition: transform .32s cubic-bezier(0.3, 1.2, 0.5, 1); }
+.wseg .wpill { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px - 9px) / 4); border-radius: 14px; background: var(--card); box-shadow: 0 0 0 1px var(--line); transform: translateX(calc(var(--i, 0) * (100% + 3px))); transition: transform .32s cubic-bezier(0.22, 1, 0.36, 1); }
 .wseg button { position: relative; transition: color .2s ease; }
 .wseg button[aria-pressed="true"] { color: var(--ink); background: none; box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .wseg .wpill { transition: none; } }
