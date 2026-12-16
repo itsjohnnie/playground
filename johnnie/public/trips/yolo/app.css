@@ -809,10 +809,10 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .bplegs li { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 14px; padding: 13px 0; font-size: 14.5px; }
 .bplegs li + li { border-top: 1px solid var(--line); }
 .al { position: relative; width: 40px; height: 40px; border-radius: 10px; background: #fff; color: oklch(0.4 0.01 250); display: grid; place-items: center; font-size: 12px; font-weight: 700; overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
-.al img { position: absolute; inset: 4px; width: 32px; height: 32px; object-fit: contain; background: #fff; }
+.al img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; }
 @media (prefers-color-scheme: dark) {
   .al { background: color-mix(in oklch, var(--card), white 7%); color: var(--soft); box-shadow: 0 0 0 1px var(--line); }
-  .al img { background: none; border-radius: 7px; }
+  .al img { background: none; }
   .tr .al { background: none; }
 }
 .al img.bad { display: none; }
