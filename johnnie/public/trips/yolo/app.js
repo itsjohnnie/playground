@@ -479,8 +479,11 @@ const TK_CARD = 3.3, TK_HOLD = 750; // the card comes in as the jet leaves the f
 const leftAll = () => opts().filter((o) => !myVote(o.id)).length;
 let tkTimers = [];
 function tkBuild() {
-  const d = $('#takeoff');
-  if (!d.firstChild) d.innerHTML = `<div class="tk-film"><video muted playsinline preload="auto" poster="takeoff/poster.jpg" disablepictureinpicture aria-hidden="true"><source src="takeoff/takeoff.mp4" type="video/mp4"><source src="takeoff/takeoff.webm" type="video/webm"></video></div><div class="tk-scrim"></div><div class="tk-card"></div>`;
+  // one clip per screen shape, and only that one is ever fetched: portrait for phones, landscape for wide screens
+  const d = $('#takeoff'), wide = innerWidth >= innerHeight, f = wide ? 'wide' : 'takeoff';
+  if (d.open || d.dataset.clip === f) return d;
+  d.dataset.clip = f;
+  d.innerHTML = `<div class="tk-film"><video muted playsinline preload="auto" poster="takeoff/${f}.jpg" disablepictureinpicture aria-hidden="true"><source src="takeoff/${f}.mp4" type="video/mp4"><source src="takeoff/${f}.webm" type="video/webm"></video></div><div class="tk-scrim"></div><div class="tk-card"></div>`;
   return d;
 }
 $('#takeoff').addEventListener('close', (e) => { tkTimers.forEach(clearTimeout); tkTimers = []; e.target.querySelector('video')?.pause(); e.target.className = ''; });
