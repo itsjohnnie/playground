@@ -929,8 +929,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .tk-film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .tk-film::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 80% at 50% 46%, transparent 52%, oklch(0.1 0.02 255 / .55) 100%), linear-gradient(oklch(0.1 0.02 255 / .35), transparent 16%); }
 #takeoff.film .tk-film { opacity: 1; transition: opacity .28s ease-out; }
-#takeoff.film.out .tk-film { opacity: 0; transition: opacity 1.3s cubic-bezier(.4, 0, .6, 1); }
-.tk-scrim { position: absolute; inset: 0; background: oklch(0.1 0.025 250 / .5); opacity: 0; transition: opacity .7s ease-out; pointer-events: none; }
+.tk-scrim { position: absolute; inset: 0; background: linear-gradient(oklch(0.1 0.03 250 / .55), oklch(0.1 0.03 250 / .3)); opacity: 0; transition: opacity .7s ease-out; pointer-events: none; }
 #takeoff.card .tk-scrim { opacity: 1; }
 .tk-card { position: relative; width: min(340px, 88vw); background: var(--card); color: var(--ink); border-radius: 28px; padding: 30px 26px 24px; text-align: center; box-shadow: 0 0 0 1px var(--line), 0 30px 60px -20px oklch(0 0 0 / .8); opacity: 0; visibility: hidden; transform: translateY(26px) scale(.965); transition: opacity .42s ease-out, transform .75s var(--ease), visibility 0s .42s; }
 #takeoff.card .tk-card { opacity: 1; visibility: visible; transform: none; transition: opacity .42s ease-out, transform .75s var(--ease); }
@@ -946,3 +945,22 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .tk-card .btn { margin-top: 20px; padding: 13px 24px; }
 #takeoff.card .tk-card .btn:active { transform: scale(.97); transition: transform .12s ease-out; }
 #takeoff.still .tk-card, #takeoff.still .tk-card > * { transform: none; transition: opacity .4s ease; transition-delay: 0s; }
+/* once the jet is gone: stars come out and a few clouds drift across the dusk */
+.tk-sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 1.6s ease-out .3s; }
+#takeoff.card .tk-sky { opacity: 1; }
+#takeoff.still .tk-sky { background: linear-gradient(oklch(0.16 0.04 250), oklch(0.27 0.07 245) 62%, oklch(0.45 0.09 40)); transition: opacity .4s ease; }
+.tk-sky .st { position: absolute; left: 0; top: 0; border-radius: 50%; animation: tk-twinkle 4.6s ease-in-out infinite alternate; }
+.tk-sky .s1 { width: 1.5px; height: 1.5px; }
+.tk-sky .s2 { width: 2px; height: 2px; animation-duration: 3.4s; animation-delay: -1.7s; }
+.tk-sky .s3 { width: 3px; height: 3px; filter: drop-shadow(0 0 3px oklch(0.95 0.03 240 / .9)); animation-duration: 2.6s; animation-delay: -.9s; }
+@keyframes tk-twinkle { from { opacity: .45; } to { opacity: 1; } }
+.tk-sky .cl { position: absolute; left: -10%; width: 70%; height: 18%; border-radius: 50%; background: radial-gradient(closest-side, oklch(0.62 0.07 250 / .34), oklch(0.62 0.07 250 / .12) 55%, transparent); animation: tk-drift 90s linear infinite alternate; }
+.tk-sky .cl.a { top: 58%; }
+.tk-sky .cl.b { top: 70%; left: 38%; width: 80%; height: 15%; background: radial-gradient(closest-side, oklch(0.7 0.1 40 / .3), oklch(0.7 0.1 40 / .1) 55%, transparent); animation-duration: 120s; animation-direction: alternate-reverse; }
+.tk-sky .cl.c { top: 44%; left: 46%; width: 52%; height: 11%; opacity: .7; animation-duration: 150s; }
+@keyframes tk-drift { from { transform: translateX(-6%); } to { transform: translateX(14%); } }
+/* one shooting star, a moment after the card settles */
+.tk-sky .shoot { position: absolute; left: 68%; top: 14%; width: 130px; height: 1.5px; border-radius: 2px; background: linear-gradient(90deg, oklch(1 0 0 / .9), transparent); transform: rotate(-24deg) translateX(0); opacity: 0; }
+#takeoff.card .tk-sky .shoot { animation: tk-shoot .9s cubic-bezier(.3, .6, .4, 1) 2.2s 1 both; }
+@keyframes tk-shoot { 0% { opacity: 0; transform: rotate(-24deg) translateX(60px) scaleX(.3); } 20% { opacity: 1; } 100% { opacity: 0; transform: rotate(-24deg) translateX(-260px) scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .tk-sky .st, .tk-sky .cl, #takeoff.card .tk-sky .shoot { animation: none; } }

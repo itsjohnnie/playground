@@ -475,15 +475,21 @@ async function setVote(oid, v) {
 // ── the takeoff: plays once a household has answered its last place ──
 // A short rendered clip (a jet rolls and lifts off at dusk) that hands over to the all-done card.
 // The clip is fetched a few answers ahead; if it cannot play, the card simply appears.
-const TK_CARD = 3.3, TK_HOLD = 750; // the card comes in as the jet leaves the frame; the sky holds a moment after the clip ends
+const TK_CARD = 3.3; // seconds into the clip: the card comes in as the jet leaves the frame
 const leftAll = () => opts().filter((o) => !myVote(o.id)).length;
 let tkTimers = [];
+// the sky behind the all-done card: three layers of stars that twinkle out of step, thicker toward the top
+function tkStars() {
+  let r = 27; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  const layer = (n, a) => Array.from({ length: n }, () => `${(rnd() * 100).toFixed(1)}vw ${(rnd() ** 1.6 * 72).toFixed(1)}vh 0 0 oklch(0.97 0.02 ${rnd() < 0.3 ? 80 : 240} / ${(a * (0.55 + rnd() * 0.45)).toFixed(2)})`).join(',');
+  return `<i class="st s1" style="box-shadow:${layer(46, 0.7)}"></i><i class="st s2" style="box-shadow:${layer(26, 0.9)}"></i><i class="st s3" style="box-shadow:${layer(9, 1)}"></i>`;
+}
 function tkBuild() {
   // one clip per screen shape, and only that one is ever fetched: portrait for phones, landscape for wide screens
   const d = $('#takeoff'), wide = innerWidth >= innerHeight, f = wide ? 'wide' : 'takeoff';
   if (d.open || d.dataset.clip === f) return d;
   d.dataset.clip = f;
-  d.innerHTML = `<div class="tk-film"><video muted playsinline preload="auto" poster="takeoff/${f}.jpg" disablepictureinpicture aria-hidden="true"><source src="takeoff/${f}.mp4" type="video/mp4"><source src="takeoff/${f}.webm" type="video/webm"></video></div><div class="tk-scrim"></div><div class="tk-card"></div>`;
+  d.innerHTML = `<div class="tk-film"><video muted playsinline preload="auto" poster="takeoff/${f}.jpg" disablepictureinpicture aria-hidden="true"><source src="takeoff/${f}.mp4" type="video/mp4"><source src="takeoff/${f}.webm" type="video/webm"></video></div><div class="tk-scrim"></div><div class="tk-sky" aria-hidden="true">${tkStars()}<i class="cl a"></i><i class="cl b"></i><i class="cl c"></i><i class="shoot"></i></div><div class="tk-card"></div>`;
   return d;
 }
 $('#takeoff').addEventListener('close', (e) => { tkTimers.forEach(clearTimeout); tkTimers = []; e.target.querySelector('video')?.pause(); e.target.className = ''; });
@@ -498,7 +504,7 @@ function takeoff() {
   let shown = false, ended = false;
   const later = (fn, ms) => tkTimers.push(setTimeout(fn, ms));
   const show = () => { if (shown) return; shown = true; d.classList.add('card'); $('.btn', card).focus({ preventScroll: true }); };
-  const finish = () => { if (ended) return; ended = true; show(); later(() => d.classList.add('out'), TK_HOLD); };
+  const finish = () => { if (ended) return; ended = true; show(); }; // the clip rests on its last frame, the sky, behind the card
   if (REDUCED.matches) { d.classList.add('still'); return show(); }
   d.classList.add('film');
   const watch = () => { if (!d.open || ended) return; if (v.currentTime >= TK_CARD) show(); if (!v.ended) requestAnimationFrame(watch); };
