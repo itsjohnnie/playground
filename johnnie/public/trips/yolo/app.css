@@ -919,3 +919,31 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   #detail .sea dt { padding-bottom: 0; font-size: 12.5px; }
   #detail .sea dd { border-top: 0; padding-top: 2px; }
 }
+
+/* ── the takeoff: the all-done moment ─────────────────── */
+#takeoff { position: fixed; inset: 0; width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; overflow: hidden; transform: none !important; opacity: 1 !important; transition: none; }
+#takeoff[open] { display: grid; place-items: center; }
+#takeoff::backdrop { background: oklch(0.08 0.02 255 / .8); }
+/* the clip is portrait: full-bleed on a phone, a rounded panel on a wide screen */
+.tk-film { position: absolute; top: 0; bottom: 0; left: 50%; width: min(100vw, 100dvh * 540 / 1052); translate: -50% 0; overflow: hidden; background: #06121c; opacity: 0; }
+.tk-film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.tk-film::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 80% at 50% 46%, transparent 52%, oklch(0.1 0.02 255 / .55) 100%), linear-gradient(oklch(0.1 0.02 255 / .35), transparent 16%); }
+@media (min-aspect-ratio: 3/4) { .tk-film { top: 50%; bottom: auto; height: min(92dvh, 880px); width: auto; aspect-ratio: 540 / 1052; translate: -50% -50%; border-radius: 34px; box-shadow: 0 40px 90px -30px oklch(0 0 0 / .7); } }
+#takeoff.film .tk-film { opacity: 1; transition: opacity .28s ease-out; }
+#takeoff.film.out .tk-film { opacity: 0; transition: opacity 1.3s cubic-bezier(.4, 0, .6, 1); }
+.tk-scrim { position: absolute; inset: 0; background: oklch(0.1 0.025 250 / .5); opacity: 0; transition: opacity .7s ease-out; pointer-events: none; }
+#takeoff.card .tk-scrim { opacity: 1; }
+.tk-card { position: relative; width: min(340px, 88vw); background: var(--card); color: var(--ink); border-radius: 28px; padding: 30px 26px 24px; text-align: center; box-shadow: 0 0 0 1px var(--line), 0 30px 60px -20px oklch(0 0 0 / .8); opacity: 0; visibility: hidden; transform: translateY(26px) scale(.965); transition: opacity .42s ease-out, transform .75s var(--ease), visibility 0s .42s; }
+#takeoff.card .tk-card { opacity: 1; visibility: visible; transform: none; transition: opacity .42s ease-out, transform .75s var(--ease); }
+.tk-card > * { opacity: 0; transform: translateY(8px); transition: opacity .4s ease-out, transform .55s var(--ease); }
+#takeoff.card .tk-card > * { opacity: 1; transform: none; }
+#takeoff.card .tk-card > :nth-child(1) { transition-delay: .06s; }
+#takeoff.card .tk-card > :nth-child(2) { transition-delay: .16s; }
+#takeoff.card .tk-card > :nth-child(3) { transition-delay: .24s; }
+#takeoff.card .tk-card > :nth-child(4) { transition-delay: .34s; }
+.tk-card .ring { width: 72px; height: 72px; border-radius: 50%; margin: 0 auto; display: grid; place-items: center; background: var(--acc); color: var(--on-acc); }
+.tk-card h2 { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; margin: 16px 0 6px; text-wrap: balance; }
+.tk-card p { font-size: 15.5px; line-height: 1.45; color: var(--soft); text-wrap: balance; }
+.tk-card .btn { margin-top: 20px; padding: 13px 24px; }
+#takeoff.card .tk-card .btn:active { transform: scale(.97); transition: transform .12s ease-out; }
+#takeoff.still .tk-card, #takeoff.still .tk-card > * { transform: none; transition: opacity .4s ease; transition-delay: 0s; }

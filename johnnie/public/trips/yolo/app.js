@@ -423,6 +423,7 @@ async function start() {
   // the household link stays in the address bar, and the manifest carries it too, so "Add to Home Screen"
   // saves an app that opens as this household (iOS gives saved apps their own, empty storage)
   const linked = placeInUrl();
+  const preview = /[?&]takeoff\b/.test(location.search); // add &takeoff to a link to watch the all-done moment
   if (!location.search.includes(S.key)) history.replaceState(null, '', `${location.pathname}?k=${S.key}`);
   applyIcon();
   watchForUpdates();
@@ -437,6 +438,7 @@ async function start() {
   addEventListener('focus', refresh);
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && refresh());
   DESK.addEventListener('change', () => render());
+  if (preview) setTimeout(takeoff, 900);
 }
 
 async function refresh() {
@@ -457,13 +459,50 @@ async function setVote(oid, v) {
   S.board.votes[me().id] = { ...(S.board.votes[me().id] || {}) };
   if (v) S.board.votes[me().id][oid] = v; else delete S.board.votes[me().id][oid];
   S.busy = true;
-  try { await sendVote(oid, v); }
+  const left = leftAll() + (v && !prev ? 1 : 0); // how many were unanswered before this one
+  try {
+    await sendVote(oid, v);
+    if (v && left > 0) { const now = leftAll(); if (!now) setTimeout(takeoff, 240); else if (now <= 3) tkBuild(); }
+  }
   catch {
     if (prev) S.board.votes[me().id][oid] = prev; else delete S.board.votes[me().id][oid];
     toast(tx('That didn’t save. Check your connection.'));
     render({ keepScroll: true });
   } finally { S.busy = false; }
   return v;
+}
+
+// ── the takeoff: plays once a household has answered its last place ──
+// A short rendered clip (a jet rolls and lifts off at dusk) that hands over to the all-done card.
+// The clip is fetched a few answers ahead; if it cannot play, the card simply appears.
+const TK_CARD = 3.3, TK_HOLD = 750; // the card comes in as the jet leaves the frame; the sky holds a moment after the clip ends
+const leftAll = () => opts().filter((o) => !myVote(o.id)).length;
+let tkTimers = [];
+function tkBuild() {
+  const d = $('#takeoff');
+  if (!d.firstChild) d.innerHTML = `<div class="tk-film"><video muted playsinline preload="auto" poster="takeoff/poster.jpg" disablepictureinpicture aria-hidden="true"><source src="takeoff/takeoff.mp4" type="video/mp4"><source src="takeoff/takeoff.webm" type="video/webm"></video></div><div class="tk-scrim"></div><div class="tk-card"></div>`;
+  return d;
+}
+$('#takeoff').addEventListener('close', (e) => { tkTimers.forEach(clearTimeout); tkTimers = []; e.target.querySelector('video')?.pause(); e.target.className = ''; });
+// a tap outside the card closes it, once the card is there
+$('#takeoff').addEventListener('click', (e) => { const d = e.currentTarget; if (d.classList.contains('card') && !e.target.closest('.tk-card')) d.close(); });
+function takeoff() {
+  const d = tkBuild(); if (d.open) return;
+  const n = opts().length, yes = opts().filter((o) => likes(myVote(o.id))).length, card = $('.tk-card', d), film = $('.tk-film', d), v = $('video', d);
+  card.innerHTML = `<span class="ring">${icon('check', 34, 2.4)}</span><h2 id="takeoff-h">${isEs() ? `Ya viste los ${n}` : `That’s all ${n}`}</h2><p>${isEs() ? `${yes ? `Te gustaron ${yes}. ` : ''}Ya todos pueden ver tus respuestas.` : `${yes ? `You said yes to ${yes}. ` : ''}Everyone can see your answers now.`}</p><button class="btn go" data-mode="answers">${isEs() ? 'Ver las respuestas' : 'See the answers'}</button>`;
+  d.className = '';
+  d.showModal();
+  let shown = false, ended = false;
+  const later = (fn, ms) => tkTimers.push(setTimeout(fn, ms));
+  const show = () => { if (shown) return; shown = true; d.classList.add('card'); $('.btn', card).focus({ preventScroll: true }); };
+  const finish = () => { if (ended) return; ended = true; show(); later(() => d.classList.add('out'), TK_HOLD); };
+  if (REDUCED.matches) { d.classList.add('still'); return show(); }
+  d.classList.add('film');
+  const watch = () => { if (!d.open || ended) return; if (v.currentTime >= TK_CARD) show(); if (!v.ended) requestAnimationFrame(watch); };
+  v.onended = finish; v.onerror = finish;
+  try { v.currentTime = 0; } catch { /* not loaded yet */ }
+  const p = v.play(); if (p) p.then(() => requestAnimationFrame(watch)).catch(finish);
+  later(show, (TK_CARD + 0.7) * 1000); later(finish, 6400); // never leave anyone without the card if the clip stalls
 }
 
 // ── chrome ───────────────────────────────────────────
@@ -1466,7 +1505,7 @@ document.addEventListener('click', async (e) => {
     return;
   }
   if (ds.close !== undefined || ds.closeDetail !== undefined) return t.closest('dialog')?.close();
-  if (ds.mode) { $('#filters').close(); $('#detail').close(); return go(ds.mode); }
+  if (ds.mode) { $('#filters').close(); $('#detail').close(); $('#takeoff').close(); return go(ds.mode); }
   if (ds.invite !== undefined) return invite();
   if (ds.season) { // the pill slides across to the other dates while everything re-prices underneath
     const from = t.closest('.seg')?.querySelector('[aria-pressed="true"]')?.getBoundingClientRect();
