@@ -7,9 +7,9 @@ import { matchupHistory, type TeamRecord } from '@/utils/scoring'
  *
  * Renders nothing at all for a pairing with no past, so a fresh
  * line-up costs the team builder no space. When they have met, the
- * head-to-head leads and the last few results sit under it; when they
- * haven't but one side has played together as that exact group, that
- * group's own record is the next most useful thing to know.
+ * head-to-head leads and the last few results sit under it. Either way
+ * each side's record as that exact group, against anyone, closes the
+ * card.
  */
 
 // Enough to show a streak without turning the builder into Historial.
@@ -70,6 +70,13 @@ export function MatchupHistory({
                 </span>
               </div>
             ))}
+          </div>
+
+          {/* Each pair's record against everyone, not just each other —
+              tonight's 3–4 tells you more about a pair than one 30–29. */}
+          <div className="grid grid-cols-2 gap-2">
+            <UnitRecord name={nameA} rec={h.teamA} />
+            <UnitRecord name={nameB} rec={h.teamB} />
           </div>
         </>
       ) : (
