@@ -7,10 +7,13 @@ import { Chip } from '@/components/ui/Chip'
 import { Screen, staggerItem } from '@/components/ui/Screen'
 import { cn } from '@/lib/utils'
 import { useEdgeSwipeBack } from '@/hooks/useEdgeSwipeBack'
-import type { Player } from '@/types/game'
+import { MatchupHistory } from '@/components/ui/MatchupHistory'
+import type { Match, Player } from '@/types/game'
 
 interface NewMatchScreenProps {
   roster: Player[]
+  /** Every match in the mesa, to tell whether these teams have met. */
+  matches: Match[]
   defaultTeamNames: [string, string]
   onAddPlayer: (name: string) => Player
   onBack: () => void
@@ -24,7 +27,7 @@ interface NewMatchScreenProps {
 type Step = 'pick' | 'split'
 type Tone = 'a' | 'b'
 
-export function NewMatchScreen({ roster, defaultTeamNames, onAddPlayer, onBack, onStart }: NewMatchScreenProps) {
+export function NewMatchScreen({ roster, matches, defaultTeamNames, onAddPlayer, onBack, onStart }: NewMatchScreenProps) {
   const [step, setStep] = useState<Step>('pick')
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [adding, setAdding] = useState(false)
@@ -260,6 +263,7 @@ export function NewMatchScreen({ roster, defaultTeamNames, onAddPlayer, onBack, 
             key="seats"
             players={selectedPlayers}
             defaultTeamNames={defaultTeamNames}
+            matches={matches}
             onStart={onStart}
           />
         ) : (
@@ -307,6 +311,18 @@ export function NewMatchScreen({ roster, defaultTeamNames, onAddPlayer, onBack, 
               />
             </div>
 
+            {/* Only once both sides are full: a half-made team can't
+                have a history, and matching on it would flicker. */}
+            {isReady && (
+              <MatchupHistory
+                teamA={teamA}
+                teamB={teamB}
+                nameA={nameA.trim() || defaultTeamNames[0]}
+                nameB={nameB.trim() || defaultTeamNames[1]}
+                matches={matches}
+              />
+            )}
+
             <div className="mt-auto flex flex-col gap-2">
               <div className="grid grid-cols-2 gap-2">
                 <Button variant="soft" size="lg" onClick={evenSplit}>
@@ -347,6 +363,7 @@ export function NewMatchScreen({ roster, defaultTeamNames, onAddPlayer, onBack, 
 interface SeatPickerProps {
   players: Player[]                // exactly 6, already selected in step 1
   defaultTeamNames: [string, string]
+  matches: Match[]
   onStart: (
     teamA: { name: string; playerIds: string[] },
     teamB: { name: string; playerIds: string[] },
@@ -354,7 +371,7 @@ interface SeatPickerProps {
   ) => void
 }
 
-function SeatPicker({ players, defaultTeamNames, onStart }: SeatPickerProps) {
+function SeatPicker({ players, defaultTeamNames, matches, onStart }: SeatPickerProps) {
   // null in a slot = empty seat. Length 6, clockwise around the table.
   const [seats, setSeats] = useState<(string | null)[]>(() => [null, null, null, null, null, null])
   const seatRefs = useRef<Array<HTMLDivElement | null>>([null, null, null, null, null, null])
@@ -571,6 +588,16 @@ function SeatPicker({ players, defaultTeamNames, onStart }: SeatPickerProps) {
           )}
         </div>
       </div>
+
+      {allSeated && (
+        <MatchupHistory
+          teamA={[seats[0]!, seats[2]!, seats[4]!]}
+          teamB={[seats[1]!, seats[3]!, seats[5]!]}
+          nameA={defaultTeamNames[0]}
+          nameB={defaultTeamNames[1]}
+          matches={matches}
+        />
+      )}
 
       <div className="mt-auto flex flex-col gap-2">
         <Button variant="soft" size="lg" onClick={shuffle}>

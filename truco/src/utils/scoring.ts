@@ -265,6 +265,91 @@ export function seasonProgress(roster: Player[], matches: Match[]): SeasonProgre
   return { timeline, series, max }
 }
 
+// ─── Revancha (have these teams met before?) ─────────────────
+//
+// Shown while the teams are being made: if the exact two line-ups on
+// screen have played each other before, how that has gone. A team is
+// a set of people, not a name — every team in this app is called
+// "Nosotros" or "Ellos", so names would match everything — and not a
+// side either: whoever was Team B last week may well be Team A
+// tonight. So meetings are found by comparing the two sets of players
+// in either orientation, and each result is turned round to read from
+// tonight's sides.
+
+export interface Meeting {
+  id: string
+  /** When it was played. */
+  at: number
+  /** Scores and winner from tonight's orientation: A is tonight's A. */
+  scoreA: number
+  scoreB: number
+  winner: 'A' | 'B'
+}
+
+export interface TeamRecord {
+  matches: number
+  wins: number
+}
+
+export interface MatchupHistory {
+  /** These exact two teams against each other, newest first. */
+  meetings: Meeting[]
+  winsA: number
+  winsB: number
+  /** Each line-up's record as a unit, against anybody. */
+  teamA: TeamRecord
+  teamB: TeamRecord
+}
+
+function sameSet(a: string[], b: string[]): boolean {
+  if (a.length !== b.length) return false
+  const s = new Set(a)
+  return b.every((id) => s.has(id))
+}
+
+export function matchupHistory(aIds: string[], bIds: string[], matches: Match[]): MatchupHistory {
+  const meetings: Meeting[] = []
+  const teamA: TeamRecord = { matches: 0, wins: 0 }
+  const teamB: TeamRecord = { matches: 0, wins: 0 }
+  if (aIds.length === 0 || bIds.length === 0) {
+    return { meetings, winsA: 0, winsB: 0, teamA, teamB }
+  }
+
+  for (const m of matches) {
+    if (m.winner === null || m.abandoned) continue
+    const pa = m.teamA.playerIds
+    const pb = m.teamB.playerIds
+
+    // Each line-up as a unit, on whichever side it sat.
+    for (const [ids, rec] of [[aIds, teamA], [bIds, teamB]] as const) {
+      if (sameSet(ids, pa)) { rec.matches++; if (m.winner === 'A') rec.wins++ }
+      else if (sameSet(ids, pb)) { rec.matches++; if (m.winner === 'B') rec.wins++ }
+    }
+
+    // The two of them against each other, either way round.
+    const straight = sameSet(aIds, pa) && sameSet(bIds, pb)
+    const flipped = sameSet(aIds, pb) && sameSet(bIds, pa)
+    if (!straight && !flipped) continue
+    const winner: 'A' | 'B' = straight ? m.winner : m.winner === 'A' ? 'B' : 'A'
+    meetings.push({
+      id: m.id,
+      at: m.finishedAt ?? m.startedAt,
+      scoreA: straight ? m.scoreA : m.scoreB,
+      scoreB: straight ? m.scoreB : m.scoreA,
+      winner,
+    })
+  }
+
+  meetings.sort((x, y) => y.at - x.at)
+  return {
+    meetings,
+    winsA: meetings.filter((x) => x.winner === 'A').length,
+    winsB: meetings.filter((x) => x.winner === 'B').length,
+    teamA,
+    teamB,
+  }
+}
+
 // ─── Compañeros (who you win with) ───────────────────────────
 //
 // The other half of Duelos. A duel is the player across the table

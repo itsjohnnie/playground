@@ -173,6 +173,7 @@ export default function App() {
         <NewMatchScreen
           key="new"
           roster={store.activeRoster}
+          matches={store.state.matches}
           defaultTeamNames={['Nosotros', 'Ellos']}
           onAddPlayer={store.addPlayer}
           onBack={() => setRoute('home')}
