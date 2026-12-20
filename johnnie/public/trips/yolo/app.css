@@ -308,7 +308,10 @@ svg.i { flex: none; display: block; }
 .xhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 4px 18px; }
 .xhead h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
 .sortsel { position: relative; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--soft); }
-.sortsel select { appearance: none; color: var(--ink); padding: 6px 2px; }
+/* the label is plain text sized to the chosen option, so it sits flush right; the real select lies invisibly over it */
+.sortsel > span { color: var(--ink); padding: 6px 2px; white-space: nowrap; }
+.sortsel select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; appearance: none; cursor: pointer; font-size: 16px; }
+.sortsel:has(select:focus-visible) { outline: 2px solid var(--acc); outline-offset: 4px; border-radius: 8px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 40px 20px; }
 .xc { position: relative; }
 .xc .galw::after { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; box-shadow: inset 0 0 0 3px var(--acc); opacity: 0; pointer-events: none; transition: opacity .45s var(--ease); }

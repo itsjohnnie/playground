@@ -960,7 +960,7 @@ function listPane() {
   listKey = list.map((o) => o.id).join();
   const head = `<div class="lphead"><div><h2>${part ? (isEs() ? `${list.length} ${list.length === 1 ? 'lugar' : 'lugares'} en esta zona` : `${list.length} ${list.length === 1 ? 'place' : 'places'} in this area`) : places(all.length)}</h2>
       ${part ? `<button class="link" data-world>${isEs() ? `Ver los ${all.length}` : `Show all ${all.length}`}</button>` : ''}</div>
-    <label class="sortsel">${icon('sort', 16)}<select data-sort aria-label="${tx('Sort')}">${SORTS.filter(([k]) => !k.startsWith('price') || host).map(([k, l]) => `<option value="${k}" ${S.f.sort === k ? 'selected' : ''}>${tx(l)}</option>`).join('')}</select></label></div>`;
+    <label class="sortsel">${icon('sort', 16)}<span>${tx((SORTS.find(([k]) => k === S.f.sort) || SORTS[0])[1])}</span><select data-sort aria-label="${tx('Sort')}">${SORTS.filter(([k]) => !k.startsWith('price') || host).map(([k, l]) => `<option value="${k}" ${S.f.sort === k ? 'selected' : ''}>${tx(l)}</option>`).join('')}</select></label></div>`;
   if (!list.length) return `${head}<div class="empty"><span class="big">${icon('map', 26)}</span><h2>${tx('Nothing in this part of the map')}</h2><p>${tx('Zoom out or move the map.')}</p><button class="btn" data-world>${icon('globe', 17)} ${tx('Show all')}</button></div>`;
   return `${head}<div class="grid lgrid">${list.map((o, i) => xcard(o, i < 6, '(min-width: 1500px) 300px, (min-width: 960px) 27vw, 100vw')).join('')}</div>`;
 }
@@ -1176,7 +1176,7 @@ function xcard(o, eager, sizes) {
 function explore(vis) {
   const host = isHost();
   return `<section class="explore"><div class="xhead"><h2>${places(vis.length)}</h2>
-      <label class="sortsel">${icon('sort', 16)}<select data-sort aria-label="${tx('Sort')}">${SORTS.filter(([k]) => !k.startsWith('price') || host).map(([k, l]) => `<option value="${k}" ${S.f.sort === k ? 'selected' : ''}>${tx(l)}</option>`).join('')}</select></label></div>
+      <label class="sortsel">${icon('sort', 16)}<span>${tx((SORTS.find(([k]) => k === S.f.sort) || SORTS[0])[1])}</span><select data-sort aria-label="${tx('Sort')}">${SORTS.filter(([k]) => !k.startsWith('price') || host).map(([k, l]) => `<option value="${k}" ${S.f.sort === k ? 'selected' : ''}>${tx(l)}</option>`).join('')}</select></label></div>
     <div class="grid">${vis.map((o, i) => xcard(o, i < 6, '(min-width: 960px) 30vw, 100vw')).join('')}</div></section>`;
 }
 
