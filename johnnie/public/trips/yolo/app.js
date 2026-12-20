@@ -22,7 +22,7 @@ const STAYS = [['hotel', 'Hotel'], ['rental', 'Airbnb']];
 const stayOf = (o) => ((o.tags || []).includes('rental') ? 'rental' : 'hotel');
 const QUICK = ['white_sand', 'calm_water', 'kids_club'];
 const SHOW = [['all', 'Everything'], ['todo', 'Not answered'], ['ours', 'We said yes'], ['loved', 'Anyone said yes']];
-const SORTS = [['suggested', 'Suggested'], ['loved', 'Most loved'], ['price', 'Lowest price'], ['pricehi', 'Highest price'], ['az', 'A to Z']];
+const SORTS = [['suggested', 'Suggested'], ['loved', 'Most loved'], ['near', 'Closest to us'], ['far', 'Farthest from us'], ['price', 'Lowest price'], ['pricehi', 'Highest price'], ['az', 'A to Z']];
 const KIND = Object.fromEntries(KINDS), TAG = Object.fromEntries(TAGS);
 const ON = { restaurant: 'Restaurant', chef: 'Chef', nanny: 'Nanny', spa: 'Spa' };
 const MODES = ['map', 'explore', 'swipe', 'answers', 'settings'];
@@ -44,7 +44,7 @@ const ES = {
   Beach: 'Playa', Lake: 'Lago', Countryside: 'Campo', Coast: 'Costa', Mountains: 'Montaña',
   'White sand': 'Arena blanca', 'Calm water': 'Agua tranquila', 'Kids club': 'Club infantil', Babysitting: 'Niñera', Pool: 'Piscina', 'Whole house': 'Casa entera', 'All-inclusive': 'Todo incluido',
   Everything: 'Todos', 'Not answered': 'Sin responder', 'We said yes': 'Nos gustan', 'Anyone said yes': 'Le gustan a alguien',
-  Suggested: 'Sugeridos', 'Most loved': 'Más votados', 'Lowest price': 'Más baratos', 'Highest price': 'Más caros', 'A to Z': 'De la A a la Z',
+  Suggested: 'Sugeridos', 'Most loved': 'Más votados', 'Closest to us': 'Más cerca de nosotros', 'Farthest from us': 'Más lejos de nosotros', 'Lowest price': 'Más baratos', 'Highest price': 'Más caros', 'A to Z': 'De la A a la Z',
   Restaurant: 'Restaurante', Chef: 'Chef', Nanny: 'Niñera', Spa: 'Spa',
   Map: 'Mapa', Explore: 'Explorar', 'One by one': 'Uno a uno', Answers: 'Respuestas', Settings: 'Ajustes',
   Website: 'Web', Call: 'Llamar', Email: 'Correo',
@@ -227,8 +227,14 @@ function matches(o, f = S.f) {
   if (isHost() && f.max && o.price && (!o.price.w || top(o.price.w) > f.max)) return false;
   return true;
 }
+// door to door from this household's home airport, in minutes: what "close" means here
+const tripMins = (o) => o.info?.way?.routes?.[me().id]?.total_mins || 0;
+// shown on cards while the list is sorted by it, so the order explains itself
+const tripTag = (o) => ((S.f.sort === 'near' || S.f.sort === 'far') && tripMins(o) ? `${wayMins(tripMins(o))} ${isEs() ? 'de viaje' : 'away'}` : '');
 function sorted(list) {
   const i = (o) => opts().indexOf(o);
+  if (S.f.sort === 'near') return list.sort((a, b) => (tripMins(a) || 1e9) - (tripMins(b) || 1e9) || i(a) - i(b));
+  if (S.f.sort === 'far') return list.sort((a, b) => tripMins(b) - tripMins(a) || i(a) - i(b));
   if (S.f.sort === 'loved') return list.sort((a, b) => score(b) - score(a) || i(a) - i(b));
   // by name; generic ones ("A villa in…") file under the place, not under A
   if (S.f.sort === 'az') { const k = (o) => o.name.replace(/^(A|An|The)\s+/i, ''); return list.sort((a, b) => k(a).localeCompare(k(b), LANG || 'en', { sensitivity: 'base' })); }
@@ -962,7 +968,7 @@ function listPane() {
 // phone: the places as cards over the bottom of the map; the middle one is the selected place
 function peek(vis) {
   return `<div class="peek"><div class="rail-row" role="list">${vis.map((o) => {
-    const mv = myVote(o.id), tags = [KIND[o.kind], stayOf(o) === 'rental' ? 'Airbnb' : '', ...(o.tags || []).filter((t) => QUICK.includes(t)).map((t) => TAG[t])].map(tx).filter(Boolean).slice(0, 2).join(' · ');
+    const mv = myVote(o.id), tags = [tripTag(o), ...[KIND[o.kind], stayOf(o) === 'rental' ? 'Airbnb' : '', ...(o.tags || []).filter((t) => QUICK.includes(t)).map((t) => TAG[t])].map(tx)].filter(Boolean).slice(0, 2).join(' · ');
     return `<div role="listitem" class="pk" data-pk="${esc(o.id)}" aria-current="${o.id === S.sel}"><button class="pkb" data-pick="${esc(o.id)}"><img src="${esc(thumb(o))}" alt="" loading="lazy"><span class="pkt"><span class="pkw">${esc(o.island)}</span><b>${esc(o.name)}</b><span class="pkg">${esc(tags)}</span></span></button><button class="pklike${mv === 'love' ? ' love' : ''}" data-like="${esc(o.id)}" aria-pressed="${likes(mv)}" aria-label="${tx(mv === 'love' ? 'You love it' : mv === 'yes' ? 'You like it' : 'Like it')}">${icon(mv === 'love' ? 'star' : 'heart', 18, 2.2)}</button></div>`;
   }).join('')}</div></div>`;
 }
@@ -1161,7 +1167,7 @@ function xcard(o, eager, sizes) {
     ${shut ? `<div class="galw"><img src="${esc(p0.m || p0.src)}" alt="${esc(o.caption || o.name)}" loading="lazy" decoding="async"></div>` : gallery(o, '', { sizes, eager })}
     <button class="like${likes(mv) ? ' on' : ''}${mv === 'love' ? ' love' : ''}" data-like="${esc(o.id)}" aria-pressed="${likes(mv)}" aria-label="${tx(mv === 'love' ? 'You love this. Tap to undo' : mv === 'yes' ? 'You like this. Tap to undo' : 'Like it')}">${icon(mv === 'love' ? 'star' : 'heart', 20, 2.2)}</button>
     <button class="xi" ${shut ? 'disabled' : `data-open="${esc(o.id)}"`}><span class="where">${esc(where(o))}</span><b>${esc(o.name)}</b>
-      <span class="tags">${[KIND[o.kind], stayOf(o) === 'rental' ? 'Airbnb' : '', ...(o.tags || []).filter((t) => QUICK.includes(t)).map((t) => TAG[t])].filter(Boolean).map(tx).join(' · ')}</span>
+      <span class="tags">${[tripTag(o), ...[KIND[o.kind], stayOf(o) === 'rental' ? 'Airbnb' : '', ...(o.tags || []).filter((t) => QUICK.includes(t)).map((t) => TAG[t])].filter(Boolean).map(tx)].filter(Boolean).join(' · ')}</span>
       <span class="meta">${ys.length ? `<span class="faces">${ys.map((h) => `<span class="face ${vote(h.id, o.id)}" data-tip="${pair(h)}">${ini(h)}</span>`).join('')}</span>` : ''}${mv === 'no' ? `<span class="pass">${tx('You passed')}</span>` : ''}${host && o.price ? `<span class="pr${o.price.closed ? ' off' : ''}">${icon('lock', 12, 2)} ${priceTag(o.price)}</span>` : ''}</span></button>
   </article>`;
 }
