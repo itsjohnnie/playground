@@ -55,7 +55,7 @@ const ES = {
   'Previous photo': 'Foto anterior', 'Next photo': 'Foto siguiente', 'Zoom in': 'Acercar', 'Zoom out': 'Alejar', 'Show all': 'Ver todo',
   'You love it': 'Te encanta', 'Love it': 'Me encanta', Close: 'Cerrar', 'Your room': 'Tu habitación', 'Who likes it': 'A quién le gusta', 'Nobody yet': 'A nadie todavía',
   'With flights': 'Con vuelos', 'Without flights': 'Sin vuelos', 'What it has': 'Qué tiene', 'The catch': 'Inconvenientes', 'Pros and cons': 'Pros y contras', 'Why it works': 'A favor', 'Watch out': 'En contra', 'Where everyone sleeps': 'Dónde duerme cada uno',
-  'Search the web': 'Buscar en internet', 'Not for us': 'No, gracias', 'Photo credits': 'Créditos de las fotos', 'Link copied': 'Enlace copiado', 'Share this place': 'Compartir este lugar', 'Closed then': 'Cerrado en esas fechas', Closed: 'Cerrado', 'No rate yet': 'Sin tarifa aún', 'Checked rate': 'Tarifa verificada', 'Published rate': 'Tarifa publicada', 'Rough estimate': 'Estimación aproximada', without: 'sin', 'Per night': 'Por noche', Rooms: 'Habitaciones', 'Entry rooms': 'Hab. básicas', 'One place for everyone': 'Un solo lugar para todos', 'With entry-level rooms': 'Con habitaciones básicas', 'Good to know': 'A tener en cuenta', 'Where this comes from': 'De dónde sale', Priced: 'Cotizado', 'Ask for a quote': 'Pedir cotización', 'with flights': 'con vuelos', 'without flights': 'sin vuelos', 'Price and availability': 'Precio y disponibilidad', Source: 'Fuente', solid: 'firme', fair: 'razonable', rough: 'aproximado', Dates: 'Fechas', 'For all eleven, ten nights. Flights are an estimate.': 'Para los once, diez noches. Los vuelos son una estimación.', 'Change your answer': 'Cambiar tu respuesta', Sort: 'Ordenar', 'You love this. Tap to undo': 'Te encanta. Toca para deshacer', 'You passed': 'Lo descartaste',
+  'Search the web': 'Buscar en internet', 'Not for us': 'No, gracias', 'Photo credits': 'Créditos de las fotos', 'Link copied': 'Enlace copiado', 'Share this place': 'Compartir este lugar', 'Closed then': 'Cerrado en esas fechas', Closed: 'Cerrado', 'No rate yet': 'Sin tarifa aún', 'Checked rate': 'Tarifa verificada', 'Published rate': 'Tarifa publicada', 'Rough estimate': 'Estimación aproximada', without: 'sin', 'Per night': 'Por noche', Rooms: 'Habitaciones', 'Entry rooms': 'Hab. básicas', 'One place for everyone': 'Un solo lugar para todos', 'With entry-level rooms': 'Con habitaciones básicas', 'Good to know': 'A tener en cuenta', 'Where this comes from': 'De dónde sale', Priced: 'Cotizado', 'Ask for a quote': 'Pedir cotización', 'with flights': 'con vuelos', 'without flights': 'sin vuelos', 'Price and availability': 'Precio y disponibilidad', Source: 'Fuente', solid: 'firme', fair: 'razonable', rough: 'aproximado', Dates: 'Fechas', 'For all eleven: 15 nights in July, 14 over New Year. Flights are an estimate.': 'Para los once: 15 noches en julio, 14 en Año Nuevo. Los vuelos son una estimación.', 'Partly bookable': 'Disponible en parte', 'Old dates, scaled': 'Fechas anteriores, ajustado', 'Not for the full dates': 'No para todas las fechas', Weather: 'El clima', 'Change your answer': 'Cambiar tu respuesta', Sort: 'Ordenar', 'You love this. Tap to undo': 'Te encanta. Toca para deshacer', 'You passed': 'Lo descartaste',
   Has: 'Tiene', Yes: 'Sí', Pass: 'Paso', 'Go again': 'Empezar de nuevo', 'Back to the last one': 'Volver al anterior', 'More about this place': 'Más sobre este lugar',
   'Most loved so far': 'El más votado por ahora', 'Who has answered': 'Quién ha respondido', 'Places with answers': 'Lugares con respuestas', 'No answers yet': 'Aún no hay respuestas', 'Go one by one': 'Verlos uno a uno',
   'Type of stay': 'Tipo de alojamiento', 'The map didn’t load. Check your connection and try again.': 'El mapa no cargó. Revisa tu conexión y vuelve a intentarlo.', 'Try again': 'Reintentar', 'Nothing in this part of the map': 'No hay nada en esta parte del mapa', 'Zoom out or move the map.': 'Aleja el mapa o muévelo.', 'All places': 'Todos los lugares', 'Open photo': 'Abrir foto', 'What do you think?': '¿Qué te parece?', 'Kind of place': 'Tipo de lugar', Where: 'Dónde', 'Must have': 'Tiene que tener', Show: 'Mostrar', 'Price with flights': 'Precio con vuelos', 'Highest price': 'Precio máximo', 'Any price': 'Cualquier precio', 'None match': 'Ninguno coincide',
@@ -109,15 +109,16 @@ const pic = (p) => (p.s ? { src: `${STORE}${p.s}.webp`, m: `${STORE}${p.s}-m.web
   : p.f ? { src: cms(p.f, 1280), m: cms(p.f, 960), th: cms(p.f, 330), set: `${cms(p.f, 330)} 330w, ${cms(p.f, 500)} 500w, ${cms(p.f, 960)} 960w, ${cms(p.f, 1280)} 1280w`, by: p.by, c: p.c } : p);
 const pics = (o) => (o.photos?.length ? o.photos.map(pic) : [{ src: `photos/${o.id}.jpg`, th: `thumbs/${o.id}.jpg` }]);
 const thumb = (o) => pics(o)[0].th || pics(o)[0].src;
-// Host only: the trip may be in June/July 2027 or over New Year 2027/28. The season picked in the
+// Host only: the trip may be 9–24 July 2027 or 27 December 2027–10 January 2028. The season picked in the
 // filter bar decides which checked price stands in for a place's price everywhere (cards, sort, max).
-const SEASON_STORE = 'trip27.season', SEASONS = [['summer', 'Jun–Jul 2027', 'Jun–Jul 2027'], ['winter', 'Dec–Jan 2027/28', 'Dic–Ene 2027/28']];
+const SEASON_STORE = 'trip27.season', SEASONS = [['summer', '9–24 Jul 2027', '9–24 Jul 2027'], ['winter', '27 Dec–10 Jan', '27 Dic–10 Ene']];
+const NIGHTS = { summer: 15, winter: 14 };
 const season = () => (localStorage.getItem(SEASON_STORE) === 'winter' ? 'winter' : 'summer');
 const seasonName = (k) => SEASONS.find((x) => x[0] === k)[isEs() ? 2 : 1];
 function seasonal(p) {
   const d = p.seasons?.[season()]; if (!d) return p;
   if (d.open === false) return { ...p, closed: true, w: null, wo: null };
-  return d.wo ? { ...p, w: d.w, wo: d.wo, wEst: true, woEst: d.conf !== 'high' } : { ...p, unknown: true, w: null, wo: null };
+  return d.wo ? { ...p, w: d.w || d.wo, wo: d.wo, wEst: true, woEst: d.conf !== 'high' } : { ...p, unknown: true, w: null, wo: null };
 }
 const priceTag = (p) => (p.closed ? tx('Closed then') : p.unknown ? tx('Ask for a quote') : money(p.w, p.wEst));
 // both seasons side by side, with what each number rests on
@@ -129,14 +130,15 @@ function seasonsBlock(p) {
   const cell = (k) => {
     const d = p.seasons[k]; if (!d) return '';
     const src = (d.src || []).map(safe).filter(Boolean).slice(0, 3), av = isEs() ? d.availEs || d.avail : d.avail;
-    const closed = d.open === false, tag = closed ? ['off', 'Closed'] : !d.wo ? ['ask', 'No rate yet'] : { high: ['ok', 'Checked rate'], medium: ['mid', 'Published rate'] }[d.conf] || ['ask', 'Rough estimate'];
+    const full = NIGHTS[k], of = (n) => (isEs() ? `${n} de ${full} noches` : `${n} of ${full} nights`);
+    const closed = d.open === false, tag = closed ? ['off', 'Closed'] : d.part ? ['mid', 'Partly bookable'] : !d.wo ? ['ask', 'No rate yet'] : d.scaled ? ['ask', 'Old dates, scaled'] : { high: ['ok', 'Checked rate'], medium: ['mid', 'Published rate'] }[d.conf] || ['ask', 'Rough estimate'];
     return `<div class="sea${k === season() ? ' on' : ''}"><div class="seah"><h4>${seasonName(k)}</h4><span class="stag ${tag[0]}">${tx(tag[1])}</span></div>
-      ${closed ? `<p class="big off">${tx('Closed then')}</p>` : d.wo ? `<p class="big">${money(d.w, true)} <small>${tx('with flights')}</small></p><p class="sub">${money(d.wo, d.conf !== 'high')} ${tx('without flights')}</p>` : `<p class="big off">${tx('Ask for a quote')}</p>`}
-      <dl>${d.nightly && !closed ? `<dt>${tx('Per night')}</dt><dd>${esc(cap(d.nightly))}</dd>` : ''}${(d.units || p.seasons.units) && !closed && d.wo ? `<dt>${tx('Rooms')}</dt><dd>${esc(cap((d.units || p.seasons.units).split(/[;(]/)[0].trim()))}</dd>` : ''}${d.base?.wo && !closed ? `<dt>${tx('Entry rooms')}</dt><dd>${money(d.base.w, true)} ${tx('with flights')}</dd>` : ''}</dl>
+      ${closed ? `<p class="big off">${tx('Closed then')}</p>` : d.wo ? `<p class="big">${d.w ? `${money(d.w, true)} <small>${tx('with flights')}</small>` : `${money(d.wo, true)} <small>${tx('without flights')}</small>`}</p>${d.w ? `<p class="sub">${money(d.wo, d.conf !== 'high')} ${tx('without flights')}${d.nights && d.nights < full ? ` · ${of(d.nights)}` : ''}</p>` : ''}` : d.part ? `<p class="big off">${tx('Not for the full dates')}</p><p class="sub">${money(d.part.wo, true)} ${tx('without flights')} · ${of(d.part.nights)}</p>` : `<p class="big off">${tx('Ask for a quote')}</p>`}
+      <dl>${d.nightly && !closed ? `<dt>${tx('Per night')}</dt><dd>${esc(cap(d.nightly))}</dd>` : ''}${(d.units || p.seasons.units) && !closed && (d.wo || d.part) ? `<dt>${tx('Rooms')}</dt><dd>${esc(cap((d.units || p.seasons.units).split(/[;(]/)[0].trim()))}</dd>` : ''}${d.base?.wo && !closed ? `<dt>${tx('Entry rooms')}</dt><dd>${money(d.base.w, true)} ${tx('with flights')}</dd>` : ''}</dl>
       ${av ? `<p class="note2">${esc(first(av))}.</p>` : ''}
       ${d.basis || src.length ? `<details><summary>${tx('Where this comes from')}</summary>${d.basis ? `<p>${esc(d.basis)}</p>` : ''}${src.length ? `<p>${src.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${tx('Source')} ${i + 1}</a>`).join(' · ')}</p>` : ''}</details>` : ''}</div>`;
   };
-  return `<h3>${icon('lock', 17)} ${tx('Price and availability')}</h3><div class="seas">${cell('summer')}${cell('winter')}</div>${p.seasons.alt ? `<p class="hostnote">${icon('users', 13, 2)} <span><b>${tx('One place for everyone')}:</b> ${esc(p.seasons.alt)}</span></p>` : ''}<p class="fine">${tx('For all eleven, ten nights. Flights are an estimate.')}</p>`;
+  return `<h3>${icon('lock', 17)} ${tx('Price and availability')}</h3><div class="seas">${cell('summer')}${cell('winter')}</div>${p.seasons.alt ? `<p class="hostnote">${icon('users', 13, 2)} <span><b>${tx('One place for everyone')}:</b> ${esc(p.seasons.alt)}</span></p>` : ''}<p class="fine">${tx('For all eleven: 15 nights in July, 14 over New Year. Flights are an estimate.')}</p>`;
 }
 const money = (r, est) => (r ? `${est ? '~' : ''}$${r[0]}${r[1] ? '–' + r[1] : ''}k` : '');
 const top = (r) => (r ? r[r.length - 1] : 0);
@@ -205,7 +207,7 @@ function practical(o) {
   const i = o.info || {}, links = (i.links || []).filter((l) => safe(l.url) && l.label).slice(0, 5);
   const facts = [
     i.airport && !i.way?.routes && `<li>${icon('plane', 17)}<span><b>${tx('Getting there')}</b>${esc(i.airport)}</span></li>`,
-    i.season && `<li>${icon('sun', 17)}<span><b>${tx('Late June')}</b>${esc(i.season)}</span></li>`,
+    i.season && `<li>${icon('sun', 17)}<span><b>${tx('Weather')}</b>${esc(i.season)}</span></li>`,
     i.phone && `<li>${icon('phone', 17)}<span><b>${tx('Phone')}</b><a href="tel:${esc(i.phone.replace(/[^+\d]/g, ''))}">${esc(i.phone)}</a></span></li>`,
     i.address && `<li>${icon('pin', 17)}<span><b>${tx('Address')}</b><a href="${esc(mapsUrl(o))}" target="_blank" rel="noopener noreferrer">${esc(i.address)}</a></span></li>`,
   ].filter(Boolean).join('');
@@ -1286,7 +1288,7 @@ async function decide(v) {
 function both(o) {
   const ss = o.price?.seasons; if (!ss) return '';
   const one = (k, l) => { const d = ss[k]; return `<span><small>${l}</small>${!d ? '–' : d.open === false ? tx('Closed') : d.w ? money(d.w, true) : (isEs() ? 'Pedir' : 'Ask')}</span>`; };
-  return one('summer', 'Jun–Jul') + one('winter', isEs() ? 'Dic–Ene' : 'Dec–Jan');
+  return one('summer', 'Jul') + one('winter', isEs() ? 'Dic–Ene' : 'Dec–Jan');
 }
 // Answers on a wide screen: where each side column holds while the list scrolls. A column shorter than the window
 // holds at the top; a taller one is let up until its bottom reaches the window's bottom.
