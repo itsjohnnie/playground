@@ -288,7 +288,7 @@ async function rpc(fn, args) {
 // the last board is kept on the device, so the app opens instantly and then refreshes
 const BOARD_STORE = 'trip27.board';
 const loadBoard = async () => {
-  const b = await rpc('trip27_board', { p_key: S.key });
+  const [b] = await Promise.all([rpc('trip27_board', { p_key: S.key }), loadTops()]);
   try { localStorage.setItem(BOARD_STORE, JSON.stringify({ k: S.key, b })); } catch { /* full: skip */ }
   return b;
 };
@@ -506,7 +506,7 @@ $('#takeoff').addEventListener('click', (e) => { const d = e.currentTarget; if (
 function takeoff() {
   const d = tkBuild(); if (d.open) return;
   const n = opts().length, yes = opts().filter((o) => likes(myVote(o.id))).length, card = $('.tk-card', d), film = $('.tk-film', d), v = $('video', d);
-  card.innerHTML = `<span class="ring">${icon('check', 34, 2.4)}</span><h2 id="takeoff-h">${isEs() ? `Ya viste los ${n}` : `That’s all ${n}`}</h2><p>${isEs() ? `${yes ? `Te gustaron ${yes}. ` : ''}Ya todos pueden ver tus respuestas.` : `${yes ? `You said yes to ${yes}. ` : ''}Everyone can see your answers now.`}</p><button class="btn go" data-mode="answers">${isEs() ? 'Ver las respuestas' : 'See the answers'}</button>`;
+  card.innerHTML = `<span class="ring">${icon('check', 34, 2.4)}</span><h2 id="takeoff-h">${isEs() ? `Ya viste los ${n}` : `That’s all ${n}`}</h2><p>${isEs() ? `${yes ? `Te gustaron ${yes}. ` : ''}Ya todos pueden ver tus respuestas.` : `${yes ? `You said yes to ${yes}. ` : ''}Everyone can see your answers now.`}</p>${yes > 1 ? `<button class="btn go" data-duel>${isEs() ? 'Elegir un ganador' : 'Pick your winner'}</button><button class="link" data-mode="answers">${isEs() ? 'Ver las respuestas' : 'See the answers'}</button>` : `<button class="btn go" data-mode="answers">${isEs() ? 'Ver las respuestas' : 'See the answers'}</button>`}`;
   d.className = '';
   d.showModal();
   let shown = false, ended = false;
@@ -1326,11 +1326,14 @@ function answersView(compact) {
     <div class="card c-regs"><h2>${isEs() ? 'Dónde están los me gusta' : 'Where the likes are'}</h2><ul class="regs">${byReg.map(([r, n, all]) => `<li><span>${esc(WHERE_ES[r] && isEs() ? WHERE_ES[r] : r)}</span><span class="rb"><i style="width:${n / top1 * 100}%"></i></span><b>${n}</b><small>${all} ${isEs() ? 'lugares' : 'places'}</small></li>`).join('')}</ul></div>
     ${host && pr.length ? `<div class="card c-budget"><div class="sh"><h2>${isEs() ? 'Presupuesto de lo que gusta' : 'Budget of what’s liked'}</h2>${onlyYou()}</div><p class="hint">${seasonName(season())}, ${tx('with flights')}</p><div class="stats in">${stat(`$${pr[0]}k`, isEs() ? 'el más barato' : 'cheapest')}${stat(`$${pr[Math.floor(pr.length / 2)]}k`, isEs() ? 'el del medio' : 'middle')}${stat(`$${pr[pr.length - 1]}k`, isEs() ? 'el más caro' : 'priciest')}${stat(liked.filter((o) => o.price?.closed).length, isEs() ? 'cerrados en esas fechas' : 'closed then')}</div></div>` : ''}`;
   const insights = compact ? '' : `<div class="ins">
+    ${duelCards().group}
     <div class="card c-short"><h2>${isEs() ? 'Lista corta' : 'Shortlist'}</h2><p class="hint">${isEs() ? 'Les gusta a dos familias o más y nadie dijo que no.' : 'Liked by two or more households, and nobody said no.'}</p>${mini(short, isEs() ? 'Todavía no hay ninguno.' : 'None yet.')}</div>
     <div class="card c-split"><h2>${isEs() ? 'Opiniones divididas' : 'Split opinions'}</h2><p class="hint">${isEs() ? 'A alguien le gusta y alguien dijo que no.' : 'Someone likes it and someone said no.'}</p>${mini(split, isEs() ? 'Ninguno por ahora.' : 'None so far.')}</div>
   </div>`;
+  const dc = compact ? { own: '', group: '' } : duelCards();
   return `<section class="answers">
     <div class="lft">
+    ${dc.own}
     ${!compact && leadN ? `<button class="lead card" data-open="${esc(lead.id)}"><img src="${esc(thumb(lead))}" alt=""><span><span class="k">${tx('Most loved so far')}</span><b>${esc(lead.name)}</b><span class="n">${isEs() ? `A ${leadN} de ${hh().length} les gusta` : `${leadN} of ${hh().length} like it`}${lovesFrom(lead).length ? ` · ${lovesFrom(lead).length} ${isEs() ? (lovesFrom(lead).length === 1 ? 'favorito' : 'favoritos') : (lovesFrom(lead).length === 1 ? 'favorite' : 'favorites')}` : ''}</span></span></button>` : ''}
     ${!compact ? `<div class="card people"><h2>${tx('Who has answered')}</h2><ul>${people}</ul></div>` : ''}
     ${leftExtra}</div>
@@ -1444,6 +1447,123 @@ function invite() {
   { d.showModal(); d.focus({ preventScroll: true }); }
 }
 
+
+// ── this or that ─────────────────────────────────────
+// After answering, a household narrows its likes to one: two places at a time, pick one, the other is out.
+// It is a seeded knockout over the 32 strongest likes (favourites first, then what the others like too), so it
+// takes at most 31 picks. Where each place got to is saved, and everyone's results add up to the group's finalists.
+const DUEL_STORE = 'trip27.duel', DUEL_MAX = 32;
+const loadTops = async () => { try { S.tops = await rpc('trip27_tops', { p_key: S.key }); } catch { S.tops = S.tops || {}; } };
+const duelPool = () => { const i = (o) => opts().indexOf(o);
+  return opts().filter((o) => likes(myVote(o.id))).sort((a, b) => (myVote(b.id) === 'love') - (myVote(a.id) === 'love') || score(b) - score(a) || i(a) - i(b)).slice(0, DUEL_MAX).map((o) => o.id); };
+const duelLoad = () => { try { const d = JSON.parse(localStorage.getItem(DUEL_STORE)); return d && d.k === S.key && d.ids.concat(d.next, ...d.out).every(byId) ? d : null; } catch { return null; } };
+const duelSave = (d) => { try { d ? localStorage.setItem(DUEL_STORE, JSON.stringify(d)) : localStorage.removeItem(DUEL_STORE); } catch { /* private mode */ } };
+// this round's pairs: the top seed sits out when the count is odd, then best meets worst
+const duelPairs = (d) => { const a = d.ids.slice(d.ids.length % 2), m = a.length; return Array.from({ length: m / 2 }, (_, k) => [a[k], a[m - 1 - k]]); };
+const duelRound = (m) => (isEs() ? (m <= 2 ? 'Final' : m <= 4 ? 'Semifinal' : m <= 8 ? 'Cuartos de final' : `Ronda de ${m}`) : (m <= 2 ? 'Final' : m <= 4 ? 'Semifinal' : m <= 8 ? 'Quarterfinal' : `Round of ${m}`));
+const duelRank = (d) => [d.ids[0], ...[...d.out].reverse().flat()];
+const TOP_PTS = (n) => (n === 0 ? 10 : n === 1 ? 7 : n < 4 ? 5 : n < 8 ? 3 : 1);
+// everyone's results added up: the group's finalists
+function finalists() {
+  const pts = new Map(), who = new Map();
+  for (const h of hh()) (S.tops?.[h.id]?.top || []).slice(0, 16).forEach((id, n) => { if (!byId(id)) return; pts.set(id, (pts.get(id) || 0) + TOP_PTS(n)); if (n < 8) who.set(id, [...(who.get(id) || []), h]); });
+  return [...pts].sort((a, b) => b[1] - a[1] || score(byId(b[0])) - score(byId(a[0]))).slice(0, 10).map(([id]) => ({ o: byId(id), who: who.get(id) || [] }));
+}
+function duelStart(fresh) {
+  let d = fresh ? null : duelLoad();
+  if (!d) { const ids = duelPool(); if (ids.length < 2) return toast(isEs() ? 'Necesitas al menos dos lugares que te gusten.' : 'You need at least two places you like.'); d = { k: S.key, ids, next: [], out: [], i: 0, n0: ids.length, seed: ids }; duelSave(d); }
+  S.duel = d; S.duelDone = false;
+  const dlg = $('#duel'); $('#takeoff').close(); const alt = new URLSearchParams(location.search).get('duel'); if (alt) dlg.dataset.alt = alt;
+  if (!dlg.open) dlg.showModal();
+  duelDraw();
+}
+function duelCard(o, side) {
+  const p = pics(o)[0], ys = yesFrom(o), t = tripMins(o), host = isHost();
+  return `<div class="dc" data-side="${side}"><button class="dpick" data-duelpick="${esc(o.id)}" aria-label="${isEs() ? 'Elegir' : 'Choose'} ${esc(o.name)}">
+      <img src="${esc(p.m || p.src)}" alt="" decoding="async">
+      <span class="dtx">${myVote(o.id) === 'love' ? `<span class="dfav">${icon('star', 13, 2.4)} ${tx('Favorite')}</span>` : ''}<b>${esc(o.name)}</b><span class="dwh">${esc(where(o))}</span><span class="dtags">${[KIND[o.kind], ...(o.tags || []).filter((t) => QUICK.includes(t)).map((t) => TAG[t])].filter(Boolean).map(tx).slice(0, 3).join(' · ')}</span>
+        <span class="dmeta">${t ? `<span>${icon('clock', 13, 2.2)} ${wayMins(t)}</span>` : ''}${ys.length ? `<span class="faces">${ys.map((h) => `<span class="face ${vote(h.id, o.id)}">${ini(h)}</span>`).join('')}</span>` : ''}${host && o.price ? `<span class="dpr">${icon('lock', 12, 2)} ${priceTag(o.price)}</span>` : ''}</span></span>
+    </button><span class="dbars" aria-hidden="true">${pics(o).slice(0, 5).map((_, n) => `<i${n ? '' : ' class="on"'}></i>`).join('')}</span><kbd class="dkey" aria-hidden="true">${side === 'a' ? '←' : '→'}</kbd><button class="dinfo" data-open="${esc(o.id)}" aria-label="${tx('More about this place')}">${icon('chevron', 18, 2.2)}</button></div>`;
+}
+function duelDraw(swap) {
+  const d = S.duel, dlg = $('#duel'); if (!d) return;
+  const close = `<button class="dx" data-close aria-label="${isEs() ? 'Cerrar' : 'Close'}">${icon('x', 20, 2.2)}</button>`;
+  if (d.ids.length === 1 && !d.next.length) {
+    const rank = duelRank(d).map(byId).filter(Boolean), w = rank[0], p = pics(w)[0];
+    dlg.innerHTML = `<div class="dw done">${close}<p class="dk">${isEs() ? 'El ganador' : 'Your winner'}</p>
+      <button class="dwin" data-open="${esc(w.id)}"><img src="${esc(p.m || p.src)}" alt=""><span><b>${esc(w.name)}</b><span>${esc(where(w))}</span></span></button>
+      ${rank.length > 1 ? `<p class="dk2">${isEs() ? 'Los que llegaron más lejos' : 'The ones that got furthest'}</p><ol class="drun">${rank.slice(1, 5).map((o, n) => `<li><button data-open="${esc(o.id)}"><i>${n + 2}</i><img src="${esc(thumb(o))}" alt="" loading="lazy"><span><b>${esc(o.name)}</b><small>${esc(where(o))}</small></span></button></li>`).join('')}</ol>` : ''}
+      <p class="dnote">${isEs() ? 'Guardado. Con los resultados de todos se arma la lista de finalistas.' : 'Saved. Everyone’s results add up to the group’s finalists.'}</p>
+      <div class="dact"><button class="btn" data-duelagain>${icon('undo', 18)} ${isEs() ? 'Jugar de nuevo' : 'Play again'}</button><button class="btn go" data-mode="answers">${isEs() ? 'Ver las respuestas' : 'See the answers'}</button></div></div>`;
+    return;
+  }
+  const pairs = duelPairs(d), [a, b] = pairs[d.i].map(byId), total = d.n0 - 1, made = total - (d.ids.length - 1 - d.i);
+  dlg.innerHTML = `<div class="dw">${close}<div class="dh"><b>${duelRound(d.ids.length)}</b><span>${d.i + 1} ${isEs() ? 'de' : 'of'} ${pairs.length}</span></div>
+    <div class="dprog"><i style="transform:scaleX(${(made / total).toFixed(3)})"></i></div>
+    <h2 id="duel-h">${isEs() ? '¿Cuál prefieres?' : 'Which would you rather?'}</h2>
+    <div class="dpair${swap ? ' in' : ''}" style="--s:50%">${duelCard(a, 'a')}<span class="dor" aria-hidden="true">${isEs() ? 'o' : 'or'}</span>${duelCard(b, 'b')}</div>
+    ${dlg.dataset.alt === 'z' ? `<div class="dtray"><small>${isEs() ? 'Siguen' : 'Still in'}</small>${[...(d.ids.length % 2 ? [d.ids[0]] : []), ...d.next].map((id) => `<img src="${esc(thumb(byId(id)))}" alt="">`).join('')}<i class="dslot"></i></div>` : ''}
+    <p class="dnote">${isEs() ? `Tus ${d.n0} favoritos, de dos en dos. Puedes cerrar y seguir después.` : `Your top ${d.n0} likes, two at a time. You can close this and carry on later.`}${d.i || d.out.length ? ` <button class="link" data-duelback>${isEs() ? 'Deshacer' : 'Undo'}</button>` : ''}</p></div>`;
+}
+let duelBusy = false;
+async function duelPick(id) {
+  const d = S.duel; if (!d || duelBusy) return;
+  const pair = duelPairs(d)[d.i]; if (!pair?.includes(id)) return;
+  const lost = pair.find((x) => x !== id), dlg = $('#duel');
+  d.hist = [...(d.hist || []).slice(-40), JSON.stringify({ ids: d.ids, next: d.next, out: d.out, i: d.i, r: d.r || 0 })];
+  if (!REDUCED.matches) { duelBusy = true; dlg.querySelector(`[data-duelpick="${CSS.escape(id)}"]`)?.closest('.dc').classList.add('won'); dlg.querySelector(`[data-duelpick="${CSS.escape(lost)}"]`)?.closest('.dc').classList.add('lost'); 
+    const alt = dlg.dataset.alt, wc = dlg.querySelector('.dc.won'), pairEl = dlg.querySelector('.dpair');
+    if (alt === 'y') pairEl.style.setProperty('--s', wc.dataset.side === 'a' ? '100%' : '0%'), pairEl.classList.add('snap');
+    if (alt === 'z') { const im = wc.querySelector('img'), a = im.getBoundingClientRect(), slot = dlg.querySelector('.dslot').getBoundingClientRect(), fly = im.cloneNode();
+      Object.assign(fly.style, { position: 'fixed', left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px`, objectFit: 'cover', borderRadius: '24px', zIndex: 5, pointerEvents: 'none' }); dlg.append(fly);
+      fly.animate([{ transform: 'none', borderRadius: '24px' }, { transform: `translate(${slot.left - a.left}px, ${slot.top - a.top}px) scale(${slot.width / a.width}, ${slot.height / a.height})`, borderRadius: '300px' }], { duration: 560, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'forwards' }); fly.style.transformOrigin = '0 0'; }
+    await new Promise((r) => setTimeout(r, alt === 'x' || alt === 'y' || alt === 'z' ? 640 : 420)); duelBusy = false; dlg.querySelectorAll(':scope > img').forEach((n) => n.remove()); }
+  d.next.push(id); (d.out[d.r || 0] = d.out[d.r || 0] || []).push(lost); d.i++;
+  if (d.i >= duelPairs(d).length) { // round over: the bye and the winners go on, in seed order
+    const on = [...(d.ids.length % 2 ? [d.ids[0]] : []), ...d.next].sort((x, y) => d.seed.indexOf(x) - d.seed.indexOf(y));
+    d.out[d.r || 0].sort((x, y) => d.seed.indexOf(x) - d.seed.indexOf(y));
+    d.ids = on; d.next = []; d.i = 0; d.r = (d.r || 0) + 1;
+  }
+  if (d.ids.length === 1) {
+    const rank = duelRank(d); S.tops = { ...(S.tops || {}), [me().id]: { top: rank.slice(0, 16), pool: d.n0 } };
+    rpc('trip27_top', { p_key: S.key, p_top: rank.slice(0, 16), p_pool: d.n0 }).catch(() => toast(tx('That didn’t save. Check your connection.')));
+    duelSave(null); duelDraw(); if (S.mode === 'answers') render({ keepScroll: true });
+    return;
+  }
+  duelSave(d); duelDraw(true);
+}
+function duelBack() { const d = S.duel, h = d?.hist?.pop(); if (!h) return; Object.assign(d, JSON.parse(h)); duelSave(d); duelDraw(true); }
+// hovering across a card flips through its photos (variant x)
+$('#duel').addEventListener('pointermove', (e) => {
+  const dlg = e.currentTarget; if (dlg.dataset.alt !== 'x' || e.pointerType === 'touch') return;
+  const c = e.target.closest('.dc'); if (!c) return;
+  const o = byId(c.querySelector('[data-duelpick]').dataset.duelpick), ps = pics(o).slice(0, 5), r = c.getBoundingClientRect(), n = Math.max(0, Math.min(ps.length - 1, Math.floor((e.clientX - r.left) / r.width * ps.length)));
+  if (c.dataset.n === String(n)) return; c.dataset.n = n;
+  c.querySelector('img').src = ps[n].m || ps[n].src; c.querySelectorAll('.dbars i').forEach((b, k) => b.classList.toggle('on', k === n));
+});
+// pulling the seam toward one side chooses it (variant y)
+$('#duel').addEventListener('pointerdown', (e) => {
+  const dlg = e.currentTarget, h = e.target.closest('.dor'); if (dlg.dataset.alt !== 'y' || !h || duelBusy) return;
+  const p = dlg.querySelector('.dpair'), r = p.getBoundingClientRect(), wide = matchMedia('(min-width: 760px)').matches; let v = 50;
+  h.setPointerCapture(e.pointerId); p.classList.add('drag');
+  const mv = (ev) => { v = Math.max(4, Math.min(96, wide ? (ev.clientX - r.left) / r.width * 100 : (ev.clientY - r.top) / r.height * 100)); p.style.setProperty('--s', `${v}%`); p.dataset.lean = v > 66 ? 'a' : v < 34 ? 'b' : ''; };
+  const up = () => { h.removeEventListener('pointermove', mv); p.classList.remove('drag'); const side = v > 66 ? 'a' : v < 34 ? 'b' : ''; p.dataset.lean = '';
+    if (side) duelPick(p.querySelector(`.dc[data-side="${side}"] [data-duelpick]`).dataset.duelpick); else { p.classList.add('snap'); p.style.setProperty('--s', '50%'); setTimeout(() => p.classList.remove('snap'), 400); } };
+  h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up, { once: true }); h.addEventListener('pointercancel', up, { once: true });
+});
+addEventListener('keydown', (e) => { const dlg = $('#duel'); if (!dlg.open || $('#detail').open || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+  const b = dlg.querySelector(`.dc[data-side="${e.key === 'ArrowLeft' ? 'a' : 'b'}"] [data-duelpick]`); if (b) { e.preventDefault(); duelPick(b.dataset.duelpick); } });
+// the Answers cards: your own this-or-that, and the group's finalists
+function duelCards() {
+  const mine = S.tops?.[me().id], w = mine && byId(mine.top[0]), pool = duelPool().length, going = duelLoad(), es = isEs();
+  const own = `<div class="card c-duel"><h2>${es ? 'Esto o aquello' : 'This or that'}</h2>${w ? `<button class="dmine" data-open="${esc(w.id)}"><img src="${esc(thumb(w))}" alt="" loading="lazy"><span><small>${es ? 'Tu ganador' : 'Your winner'}</small><b>${esc(w.name)}</b></span></button><button class="btn sm" data-duel="new">${icon('undo', 16)} ${es ? 'Jugar de nuevo' : 'Play again'}</button>`
+    : pool < 2 ? `<p class="hint">${es ? 'Cuando te gusten al menos dos lugares, aquí podrás elegir un ganador, de dos en dos.' : 'Once you like at least two places, you can pick a winner here, two at a time.'}</p>`
+    : `<p class="hint">${es ? `Reduce tus ${pool} favoritos a uno: te mostramos dos y eliges.` : `Narrow your top ${pool} likes down to one: we show two, you pick.`}</p><button class="btn go" data-duel>${going ? (es ? 'Continuar' : 'Carry on') : (es ? 'Empezar' : 'Start')}</button>`}</div>`;
+  const fin = finalists(), done = hh().filter((h) => S.tops?.[h.id]?.top?.length).length;
+  const group = fin.length ? `<div class="card c-fin"><h2>${es ? 'Finalistas del grupo' : 'The group’s finalists'}</h2><p class="hint">${es ? `Según el esto o aquello de ${done} de ${hh().length} familias.` : `From the this-or-that of ${done} of ${hh().length} households.`}</p><ol class="fin">${fin.map(({ o, who }, n) => `<li><button data-open="${esc(o.id)}"><i>${n + 1}</i><img src="${esc(thumb(o))}" alt="" loading="lazy"><span><b>${esc(o.name)}</b><small>${esc(o.island)}${isHost() && o.price ? ` · ${priceTag(o.price)}` : ''}</small></span><span class="faces">${who.map((h) => `<span class="face yes" data-tip="${pair(h)}">${ini(h)}</span>`).join('')}</span></button></li>`).join('')}</ol></div>` : '';
+  return { own, group };
+}
+
 // ── events ───────────────────────────────────────────
 const saved = (v) => { if (v === 'yes') toast(tx('Saved. Everyone can see you like it.'), 'check'); if (v === 'love') toast(tx('A favorite. Everyone can see you love it.'), 'check'); };
 // small celebrations: a like pops its heart; a love, or the vote that gets every family on board,
@@ -1522,7 +1642,7 @@ document.addEventListener('click', async (e) => {
     return;
   }
   if (ds.close !== undefined || ds.closeDetail !== undefined) return t.closest('dialog')?.close();
-  if (ds.mode) { $('#filters').close(); $('#detail').close(); $('#takeoff').close(); return go(ds.mode); }
+  if (ds.mode) { $('#filters').close(); $('#detail').close(); $('#takeoff').close(); $('#duel').close(); return go(ds.mode); }
   if (ds.invite !== undefined) return invite();
   if (ds.season) { // the pill slides across to the other dates while everything re-prices underneath
     const from = t.closest('.seg')?.querySelector('[aria-pressed="true"]')?.getBoundingClientRect();
@@ -1568,6 +1688,10 @@ document.addEventListener('click', async (e) => {
   if (ds.actmore) { S.actOpen = ds.actmore; await fluid(() => render({ keepScroll: true })); document.querySelector(`.act [data-vote][data-oid="${CSS.escape(ds.actmore)}"][aria-pressed="true"]`)?.focus({ preventScroll: true }); return; }
   if (ds.vote) { S.actOpen = null; const v = await setVote(ds.oid, ds.vote); await fluid(() => render({ keepScroll: true })); cheer(ds.oid, v); return; }
   if (ds.swipe) return decide(ds.swipe);
+  if (ds.duel !== undefined) return duelStart(ds.duel === 'new');
+  if (ds.duelagain !== undefined) return duelStart(true);
+  if (ds.duelpick) return duelPick(ds.duelpick);
+  if (ds.duelback !== undefined) return duelBack();
   if (ds.back !== undefined) { S.deckAt = Math.max(0, S.deckAt - 1); render(); return; }
   if (ds.again !== undefined) { S.deckIds = visible().map((o) => o.id); S.deckAt = 0; render(); return; }
 });
