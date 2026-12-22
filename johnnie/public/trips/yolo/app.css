@@ -14,7 +14,7 @@
   --warn: oklch(0.6 0.17 38);
   --heart: var(--tint); --on-heart: var(--on-tint); /* a like wears the app colour; a favourite's star is always yellow */
   --acc: var(--tint); --on-acc: var(--on-tint); --acc-ink: var(--tint-ink);
-  --love: oklch(0.85 0.165 90); --on-love: oklch(0.25 0.05 85); --love-ink: oklch(0.56 0.12 80);
+  --love: oklch(0.85 0.165 90); --on-love: oklch(0.25 0.05 85); --love-ink: oklch(0.53 0.115 78);
   --shade: oklch(0.3 0.02 250 / 0.07);
   /* light shadows: a hairline plus a wide, faint lift */
   --lift: 0 0 0 1px oklch(0.3 0.02 250 / 0.05), 0 1px 2px oklch(0.3 0.02 250 / 0.04), 0 8px 24px -6px oklch(0.3 0.02 250 / 0.1);
@@ -109,15 +109,15 @@ svg.i { flex: none; display: block; }
    hues picked by the host (teal, coral, blue, indigo), tuned to one weight: close in lightness, chroma to suit each, white text readable on all. --tint fills with --on-tint text on it;
    --tint-ink is the colour for a label on the page. A like's heart wears this colour too; a favourite's star is always yellow (--love). */
 :root, :root[data-fav="teal"], .fav i[data-c="teal"] { --tint: oklch(0.54 0.09 205); --on-tint: oklch(0.99 0 0); --tint-ink: oklch(0.46 0.085 205); }
-:root[data-fav="red"], .fav i[data-c="red"] { --tint: oklch(0.6 0.2 14); --on-tint: oklch(0.99 0 0); --tint-ink: oklch(0.52 0.19 14); }
-:root[data-fav="green"], .fav i[data-c="green"] { --tint: oklch(0.58 0.16 248); --on-tint: oklch(0.99 0 0); --tint-ink: oklch(0.5 0.15 248); }
+:root[data-fav="red"], .fav i[data-c="red"] { --tint: oklch(0.578 0.2 14); --on-tint: oklch(0.99 0 0); --tint-ink: oklch(0.52 0.19 14); }
+:root[data-fav="green"], .fav i[data-c="green"] { --tint: oklch(0.55 0.16 248); --on-tint: oklch(0.99 0 0); --tint-ink: oklch(0.5 0.15 248); }
 :root[data-fav="purple"], .fav i[data-c="purple"] { --tint: oklch(0.4 0.12 285); --on-tint: oklch(0.99 0 0); --tint-ink: oklch(0.4 0.12 285); }
 @media (prefers-color-scheme: dark) {
   :root { --love-ink: oklch(0.87 0.15 93); }
   /* on the dark page each fill is a step lighter, Indigo most of all, and the labels share one lightness */
-  :root, :root[data-fav="teal"], .fav i[data-c="teal"] { --tint: oklch(0.58 0.09 205); --tint-ink: oklch(0.8 0.08 205); }
-  :root[data-fav="red"], .fav i[data-c="red"] { --tint: oklch(0.63 0.19 14); --tint-ink: oklch(0.8 0.11 14); }
-  :root[data-fav="green"], .fav i[data-c="green"] { --tint: oklch(0.62 0.15 248); --tint-ink: oklch(0.8 0.1 248); }
+  :root, :root[data-fav="teal"], .fav i[data-c="teal"] { --tint: oklch(0.545 0.09 205); --tint-ink: oklch(0.8 0.08 205); }
+  :root[data-fav="red"], .fav i[data-c="red"] { --tint: oklch(0.58 0.19 14); --tint-ink: oklch(0.8 0.11 14); }
+  :root[data-fav="green"], .fav i[data-c="green"] { --tint: oklch(0.55 0.15 248); --tint-ink: oklch(0.8 0.1 248); }
   :root[data-fav="purple"], .fav i[data-c="purple"] { --tint: oklch(0.5 0.12 285); --tint-ink: oklch(0.8 0.09 285); }
 }
 .face.yes { background: var(--heart); color: var(--on-heart); }
@@ -266,7 +266,7 @@ svg.i { flex: none; display: block; }
 .units li.me .av { background: var(--acc); color: var(--on-acc); }
 .about { font-size: 15px; line-height: 1.62; margin-top: 16px; max-width: 68ch; color: var(--soft); text-wrap: pretty; }
 .about.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
-.aboutmore { display: inline-block; margin-top: 8px; font-size: 14px; font-weight: 600; color: var(--acc-ink); }
+.aboutmore { display: inline-block; margin-top: 2px; padding-block: 8px; font-size: 14px; font-weight: 600; color: var(--acc-ink); }
 .aboutmore .b, .aboutmore[aria-expanded="true"] .a { display: none; }
 .aboutmore[aria-expanded="true"] .b { display: inline; }
 .qas { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 10px; margin: 28px 0 4px; }
@@ -410,8 +410,8 @@ img.fi { animation: img-in .35s var(--ease); }
 .lead:active { transform: scale(.98); }
 .lead img { width: 64px; height: 64px; border-radius: 16px; object-fit: cover; }
 .lead .k { display: block; font-size: 13px; color: var(--soft); }
-.lead b { display: block; font-size: 19px; font-weight: 700; letter-spacing: -0.01em; margin: 1px 0; }
-.lead .n { display: block; font-size: 13.5px; color: var(--acc-ink); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lead b { display: block; text-wrap: balance; font-size: 19px; font-weight: 700; letter-spacing: -0.01em; margin: 1px 0; }
+.lead .n { display: block; font-size: 13.5px; color: var(--acc-ink); font-weight: 600; line-height: 1.3; text-wrap: pretty; }
 .lead > span { min-width: 0; }
 .answers h2 { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
 .answers .hint { font-size: 13.5px; line-height: 1.45; color: var(--soft); margin-bottom: 6px; text-wrap: pretty; }
@@ -723,7 +723,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 @keyframes bud-out { to { opacity: 0; transform: scale(.6); filter: blur(4px); } }
 /* host: which dates the prices are for */
 .seg { flex: none; display: inline-flex; padding: 3px; border-radius: 999px; background: var(--fill); }
-.seg button { display: inline-flex; align-items: center; gap: 5px; font-size: 13.5px; font-weight: 600; padding: 6px 12px; border-radius: 999px; color: var(--soft); white-space: nowrap; transition: background-color .2s ease, color .2s ease; }
+.seg button { display: inline-flex; align-items: center; gap: 5px; font-size: 13.5px; font-weight: 600; padding: 8px 12px; border-radius: 999px; color: var(--soft); white-space: nowrap; transition: background-color .2s ease, color .2s ease; }
 .seg button[aria-pressed="true"] { background: var(--card); color: var(--acc-ink); box-shadow: 0 0 0 1px var(--line); }
 .pr.off { color: var(--soft); font-weight: 600; }
 .seas { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 10px; }
@@ -738,7 +738,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .sea .big.off { font-size: 19px; color: var(--soft); }
 .sea .sub { font-size: 13.5px; color: var(--soft); margin-top: 4px; font-variant-numeric: tabular-nums; }
 /* facts as quiet label and value rows, so the total is what you read first */
-.sea dl { margin-top: 16px; display: grid; grid-template-columns: 76px minmax(0, 1fr); column-gap: 12px; flex: none; }
+.sea dl { margin-top: 16px; display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 12px; flex: none; }
 .sea dl:empty { display: none; }
 .sea dt, .sea dd { padding: 9px 0; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.4; margin: 0; }
 .sea dt { color: var(--soft); }
@@ -789,7 +789,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .mini small { font-size: 12.5px; color: var(--soft); }
 .regs { list-style: none; margin-top: 10px; display: grid; gap: 10px; }
 .regs li { display: grid; grid-template-columns: 96px 1fr 22px; align-items: center; gap: 10px; font-size: 13.5px; }
-.regs .rb { height: 8px; border-radius: 4px; background: var(--fill); overflow: hidden; }
+.regs .rb { display: block; place-items: normal; width: auto; box-shadow: none; height: 8px; border-radius: 4px; background: var(--fill); overflow: hidden; }
 .regs .rb i { display: block; height: 100%; border-radius: 4px; background: var(--acc); }
 .regs b { text-align: right; font-variant-numeric: tabular-nums; }
 .regs small { grid-column: 1 / -1; margin-top: -8px; font-size: 12px; color: var(--soft); }
@@ -1113,3 +1113,41 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .dmeta .dpr { margin-left: 0; } .dmeta { padding-right: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .dpair.in .dc, .dpair.in .dor, .dtitle, .ddone > *, .drun li, .dgrid.sm i, .dth.pop { animation: none; } .dc, .dph img, .dchk, .dprog i { transition: none; } }
+
+/* ── critique, round 1 ─────────────────────────────────── */
+/* a phone shows the whole Filters button, first in the row; the dates sit beside it */
+@media (max-width: 759px) {
+  .fscroll .fbtn { order: -1; padding: 0; width: 40px; height: 40px; justify-content: center; position: relative; }
+  .fscroll .fbtn > span { display: none; } .fscroll .fbtn > i { position: absolute; top: -3px; right: -3px; }
+  .fscroll { padding-block: 4px; } .fscroll .seg button { padding-inline: 9px; }
+}
+/* Answers: names are read in full */
+.people { container-type: inline-size; }
+.people li b { white-space: normal; overflow: visible; line-height: 1.2; }
+@container (max-width: 250px) { .people .dn { display: none; } }
+@media (min-width: 1000px) { .main > .answers .list .nm b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-wrap: balance; } }
+/* before the places arrive: the name and a quiet moving line, the same in either language */
+.boot.wait { position: fixed; inset: 0; max-width: none; padding: 0; display: grid; place-content: center; justify-items: center; gap: 18px; }
+.boot.wait b { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
+.boot.wait > i { width: 120px; height: 3px; border-radius: 3px; background: var(--fill); overflow: hidden; }
+.boot.wait > i::after { content: ''; display: block; width: 40%; height: 100%; border-radius: 3px; background: var(--acc); animation: boot-run 1.1s cubic-bezier(0.65, 0, 0.35, 1) infinite alternate; }
+.boot.wait span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@keyframes boot-run { to { transform: translateX(150%); } }
+@media (prefers-reduced-motion: reduce) { .boot.wait > i::after { animation: none; width: 100%; opacity: .5; } }
+/* no line left with a lone word: titles split evenly, running text avoids short last lines */
+h1, h2, h3, h4, .sheet b, .cap b { text-wrap: balance; }
+p, li, dd, .hint, .fine, .catch, small { text-wrap: pretty; }
+
+/* ── critique, round 2 ─────────────────────────────────── */
+.stats.in { padding: 0; }
+@media (max-width: 999px) {
+  /* Answers on a phone: the name gets the room. The faces are a touch smaller, the price has its own line, and the chevron goes, since the whole row opens the place */
+  .answers .list li button { grid-template-columns: 52px minmax(0, 1fr) auto; gap: 12px; }
+  .answers .list li button > svg:last-child { display: none; }
+  .answers .list .face { width: 23px; height: 23px; }
+  .answers .list .nm b, .answers .list .nm > span { white-space: normal; overflow: visible; text-wrap: balance; } .answers .list .nm .p1 { display: block; margin-top: 2px; white-space: nowrap; } .answers .list .nm .p1 i { display: none; }
+}
+@media (max-width: 759px) { .fscroll .seg { margin-right: 30px; } /* the next chip starts past the fade, so no sliver of it shows beside Share */ }
+@media (hover: none) { .lphead .link { padding-block: 8px; } }
+.nm .p1 i { font-style: normal; }
+.pc b, .peek b { text-wrap: balance; }

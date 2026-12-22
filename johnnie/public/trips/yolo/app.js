@@ -1220,7 +1220,7 @@ function deckView() {
   const answered = ids.filter((id) => myVote(id)).length;
   const head = `<div class="dhead"><span>${Math.min(at + 1, n)} ${isEs() ? 'de' : 'of'} ${n}</span><div class="prog"><i style="transform:scaleX(${n ? (answered / n).toFixed(3) : 0})"></i></div><span>${answeredN(answered)}</span></div>`;
   if (at >= n) {
-    const mine = ids.map(byId).filter((o) => likes(myVote(o.id)));
+    const mine = ids.map(byId).filter((o) => likes(myVote(o.id))).sort((x, y) => score(y) - score(x)); // the group's strongest first
     return `<section class="deck">${head}<div class="done"><span class="big">${icon('check', 28, 2)}</span><h2>${isEs() ? `Ya viste los ${n}` : `That’s all ${n}`}</h2><p>${isEs() ? (mine.length ? `Te gustaron ${mine.length}. Puedes cambiar cualquier respuesta más tarde.` : 'Todavía no te ha gustado ninguno. Empieza de nuevo o prueba otros filtros.') : (mine.length ? `You said yes to ${mine.length}. You can change any answer later.` : 'You didn’t say yes to any yet. Go again, or try other filters.')}</p>${mine.length ? `<ul>${mine.slice(0, 12).map((o) => `<li><img src="${esc(thumb(o))}" alt="">${esc(o.name)}<span>${yesFrom(o).length} ${isEs() ? 'de' : 'of'} ${hh().length}</span></li>`).join('')}</ul>` : ''}<div class="two"><button class="btn" data-again>${icon('undo', 18)} ${tx('Go again')}</button><button class="btn go" data-mode="answers">${icon('answers', 18)} ${tx('Answers')}</button></div></div></section>`;
   }
   const cards = ids.slice(at, at + 3).map((id, i) => cardHTML(byId(id), ['top', 'back', 'back2'][i])).reverse().join('');
@@ -1320,7 +1320,7 @@ function answersView(compact) {
   const face = (h, o) => { const v = vote(h.id, o.id); return `<span class="face ${v || 'q'}" data-tip="${pair(h)}: ${isEs() ? (v === 'love' ? 'favorito' : v === 'yes' ? 'les gusta' : v === 'no' ? 'no es para ellos' : 'aún no ha respondido') : (v === 'love' ? 'favorite' : v === 'yes' ? 'likes it' : v === 'no' ? 'not for us' : 'no answer yet')}">${v === 'love' ? icon('star', 12, 2.6) : v === 'yes' ? icon('heart', 12, 2.6) : v === 'no' ? icon('x', 12, 2.6) : ini(h)}</span>`; };
   const tally = (h) => { const t = { love: 0, yes: 0, no: 0 }; for (const o of opts()) { const v = vote(h.id, o.id); if (v) t[v]++; } return t; };
   const people = hh().map((h) => { const t = tally(h), n = t.love + t.yes + t.no, all = opts().length;
-    return `<li><span class="av sm">${ini(h)}</span><b>${pair(h)}</b><span>${n === all ? `${icon('check', 15, 2.4)} ${isEs() ? 'Terminado' : 'All done'}` : `${n} / ${all}`}</span>
+    return `<li><span class="av sm">${ini(h)}</span><b>${pair(h)}</b><span>${n === all ? `${icon('check', 15, 2.4)} <span class="dn">${isEs() ? 'Terminado' : 'All done'}</span>` : `${n} / ${all}`}</span>
       <span class="bar" role="img" aria-label="${isEs() ? `${t.love} favoritos, ${t.yes} me gusta, ${t.no} no` : `${t.love} favorites, ${t.yes} likes, ${t.no} no`}"><i class="love" style="width:${t.love / all * 100}%"></i><i class="yes" style="width:${t.yes / all * 100}%"></i><i class="no" style="width:${t.no / all * 100}%"></i></span>
       <span class="tl">${icon('star', 12, 2.4)} ${t.love} · ${icon('heart', 12, 2.4)} ${t.yes} · ${icon('x', 12, 2.4)} ${t.no}</span></li>`; }).join('');
   // what the answers add up to so far
@@ -1342,11 +1342,11 @@ function answersView(compact) {
   return `<section class="answers">
     <div class="lft">
     ${dc.own}
-    ${!compact && leadN ? `<button class="lead card" data-open="${esc(lead.id)}"><img src="${esc(thumb(lead))}" alt=""><span><span class="k">${tx('Most loved so far')}</span><b>${esc(lead.name)}</b><span class="n">${isEs() ? `A ${leadN} de ${hh().length} les gusta` : `${leadN} of ${hh().length} like it`}${lovesFrom(lead).length ? ` · ${lovesFrom(lead).length} ${isEs() ? (lovesFrom(lead).length === 1 ? 'favorito' : 'favoritos') : (lovesFrom(lead).length === 1 ? 'favorite' : 'favorites')}` : ''}</span></span></button>` : ''}
+    ${!compact && leadN ? `<button class="lead card" data-open="${esc(lead.id)}"><img src="${esc(thumb(lead))}" alt=""><span><span class="k">${tx('Most loved so far')}</span><b>${esc(lead.name)}</b><span class="n">${isEs() ? `A ${leadN} de ${hh().length} les gusta` : `${leadN} of ${hh().length} like it`}${lovesFrom(lead).length ? `, ${lovesFrom(lead).length}&nbsp;${isEs() ? (lovesFrom(lead).length === 1 ? 'favorito' : 'favoritos') : (lovesFrom(lead).length === 1 ? 'favorite' : 'favorites')}` : ''}</span></span></button>` : ''}
     ${!compact ? `<div class="card people"><h2>${tx('Who has answered')}</h2><ul>${people}</ul></div>` : ''}
     ${leftExtra}</div>
     <div class="card list"><div class="sh"><h2>${tx(rows.length ? 'Places with answers' : 'No answers yet')}</h2>${host ? onlyYou() : ''}</div>
-      ${rows.length ? `<ul>${rows.map((o) => `<li><button data-open="${esc(o.id)}" class="${compact && S.deckIds[S.deckAt] === o.id ? 'sel' : ''}"><img src="${esc(thumb(o))}" alt="" loading="lazy"><span class="nm"><b>${esc(o.name)}</b><span>${esc(o.island)}${host && o.price ? `<span class="p1"> · ${priceTag(o.price)}</span>` : ''}</span></span>${!compact && host ? `<span class="two">${both(o)}</span>` : ''}<span class="faces">${hh().map((h) => face(h, o)).join('')}</span>${icon('chevron', 18)}</button></li>`).join('')}</ul>` : ''}
+      ${rows.length ? `<ul>${rows.map((o) => `<li><button data-open="${esc(o.id)}" class="${compact && S.deckIds[S.deckAt] === o.id ? 'sel' : ''}"><img src="${esc(thumb(o))}" alt="" loading="lazy"><span class="nm"><b>${esc(o.name)}</b><span>${esc(o.island)}${host && o.price ? `<span class="p1"><i> · </i>${priceTag(o.price)}</span>` : ''}</span></span>${!compact && host ? `<span class="two">${both(o)}</span>` : ''}<span class="faces">${hh().map((h) => face(h, o)).join('')}</span>${icon('chevron', 18)}</button></li>`).join('')}</ul>` : ''}
       ${rest ? `<p class="rest">${isEs() ? `${rest === 1 ? 'Queda 1 lugar' : `Quedan ${rest} lugares`} sin respuestas.` : `${rest} other place${rest === 1 ? '' : 's'} with no answers yet.`} <button class="link" data-mode="swipe">${tx('Go one by one')}</button></p>` : ''}
     </div>
     ${insights}
