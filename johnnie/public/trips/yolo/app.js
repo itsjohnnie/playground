@@ -182,8 +182,11 @@ function placeMap(o) {
       <button class="pmtap" data-pmtoggle tabindex="-1" aria-hidden="true"></button>
       <div class="pmzoom"><button class="iconbtn" data-pmz="1" aria-label="${es ? 'Acercar' : 'Zoom in'}">${icon('plus', 18, 2)}</button><button class="iconbtn" data-pmz="-1" aria-label="${es ? 'Alejar' : 'Zoom out'}">${icon('minus', 18, 2)}</button></div>
       <button class="btn sm pmbtn" data-pmtoggle aria-expanded="false"><span class="a">${es ? 'Ampliar' : 'Expand'}</span><span class="b">${es ? 'Reducir' : 'Collapse'}</span>${icon('chevron', 15, 2.2)}</button>
-      <small class="pmcr"><a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener noreferrer">OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a></small></div></section>`;
+      <div class="pmcr"><div class="pmcri"><button data-pmcr aria-expanded="false" aria-label="${es ? 'Créditos del mapa' : 'Map credits'}">${icon('info', 18, 2)}</button><span><a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener noreferrer">OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a></span></div></div></div></section>`;
 }
+const creditsOpen = (w, on) => { w.classList.toggle('on', on); w.querySelector('button').setAttribute('aria-expanded', on); };
+// a tap anywhere else folds the credits again
+document.addEventListener('click', (e) => { const w = document.querySelector('.pmcr.on'); if (w && !w.contains(e.target)) creditsOpen(w, false); }, true);
 // how each household flies there, as a boarding pass: the way in comes with the place (info.way)
 const wayMins = (m) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`);
 // airline marks, all framed alike: <code>-a.webp for a white tile, <code>-b.webp for a dark one
@@ -1834,6 +1837,7 @@ document.addEventListener('click', async (e) => {
   if (!t || S.dragging || t.disabled) return;
   const ds = t.dataset;
   if (ds.aboutmore !== undefined) { const open = t.getAttribute('aria-expanded') !== 'true'; t.setAttribute('aria-expanded', open); easeHeight(t.previousElementSibling, (el) => el.classList.toggle('clamp', !open), !open && ((el) => el.classList.remove('clamp'))); return; }
+  if (ds.pmcr !== undefined) return creditsOpen(t.closest('.pmcr'), !t.closest('.pmcr').classList.contains('on'));
   if (ds.pmtoggle !== undefined) { const w = t.closest('.pmap'); return miniOpen(w, !w.classList.contains('open')); }
   if (ds.pmz) { mini.map?.easeTo({ zoom: mini.map.getZoom() + Number(ds.pmz), duration: REDUCED.matches ? 0 : 260 }); return; }
   if (ds.minimore !== undefined) { const open = t.getAttribute('aria-expanded') !== 'true'; t.setAttribute('aria-expanded', open); easeHeight(t.previousElementSibling, (el) => el.classList.toggle('open', open), !open && ((el) => el.classList.add('open'))); return; }

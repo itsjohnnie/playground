@@ -163,7 +163,7 @@ svg.i { flex: none; display: block; }
 .glmap .maplibregl-ctrl-attrib.maplibregl-compact { --i: 40px; box-sizing: border-box; min-height: var(--i); min-width: var(--i); margin: 0; padding: 0; border-radius: 20px; background: var(--card); color: var(--soft); font-size: 11px; line-height: 14px; box-shadow: var(--lift-hi); visibility: visible; }
 .glmap .maplibregl-ctrl-attrib.maplibregl-compact-show { padding: 6px var(--i) 6px 14px; display: flex; align-items: center; }
 .glmap .maplibregl-ctrl-attrib a { color: var(--soft); }
-.glmap .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button { inset: 0 0 auto auto; width: var(--i); height: var(--i); border-radius: 50%; background: none; transition: transform .16s var(--ease); }
+.glmap .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button { inset: 0 0 auto auto; width: var(--i); height: var(--i); border-radius: 50%; background: none !important; transition: transform .16s var(--ease); }
 .glmap .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button:focus { box-shadow: none; }
 .kbd .glmap .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button:focus-visible { box-shadow: inset 0 0 0 2.5px var(--acc); }
 .glmap .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button:active { transform: scale(.94); }
@@ -171,7 +171,12 @@ svg.i { flex: none; display: block; }
 @media (min-width: 960px) { .glmap .maplibregl-ctrl-bottom-right { bottom: auto; top: 16px; right: 16px; } }
 .mapstage { --row: calc(var(--tabbar) + env(safe-area-inset-bottom) + 140px); }
 .mapstage .maplibregl-ctrl-bottom-right { right: auto; left: 32px; bottom: var(--row); }
-.mapstage .maplibregl-ctrl-attrib.maplibregl-compact-show { max-width: calc(100vw - 64px - 132px); padding: 6px 14px 6px var(--i); }
+.mapstage .maplibregl-ctrl-attrib.maplibregl-compact { width: var(--i); overflow: hidden; transition: width .3s var(--ease); }
+.mapstage .maplibregl-ctrl-attrib.maplibregl-compact-show { width: min(380px, calc(100vw - 64px)); padding: 6px 14px 6px var(--i); }
+/* open, the credits take the whole row, so "Show all" steps aside */
+.mapstage .mapctl { transition: opacity .2s ease, visibility .2s; }
+.mapstage:has(.maplibregl-compact-show) .mapctl { opacity: 0; visibility: hidden; }
+.mapstage .maplibregl-ctrl-attrib-inner { flex: none; width: calc(min(380px, 100vw - 64px) - 54px); text-wrap: balance; }
 .mapstage .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button { inset: 0 auto auto 0; }
 .pins { position: absolute; inset: 0; pointer-events: none; contain: layout style; }
 .pin { will-change: translate; }
@@ -1182,7 +1187,7 @@ p, li, dd, .hint, .fine, .catch, small { text-wrap: pretty; }
 .pmbtn, .pmzoom .iconbtn { outline: 1px solid var(--line); outline-offset: -1px; }
 .pmtap { position: absolute; inset: 0; width: 100%; cursor: pointer; }
 .pmap.open .pmtap { display: none; }
-.pmbtn { position: absolute; right: 10px; top: 10px; background: var(--card); box-shadow: var(--lift); }
+.pmbtn { position: absolute; right: 10px; top: 10px; height: 36px; background: var(--card); box-shadow: var(--lift); }
 .pmbtn .b, .pmbtn[aria-expanded="true"] .a { display: none; }
 .pmbtn[aria-expanded="true"] .b { display: inline; }
 .pmbtn svg { rotate: 90deg; transition: rotate .36s var(--drawer); }
@@ -1190,8 +1195,16 @@ p, li, dd, .hint, .fine, .catch, small { text-wrap: pretty; }
 .pmzoom { position: absolute; right: 10px; bottom: 10px; display: grid; gap: 6px; opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility .2s; }
 .pmzoom .iconbtn { background: var(--card); box-shadow: var(--lift); }
 .pmap.open .pmzoom { opacity: 1; visibility: visible; transition-delay: .12s; }
-.pmcr { position: absolute; left: 0; bottom: 0; padding: 3px 9px; border-radius: 0 9px 0 0; font-size: 10.5px; color: var(--soft); background: color-mix(in oklch, var(--card) 80%, transparent); }
-.pmcr a { color: inherit; text-decoration: none; }
+/* the map credits: a round (i) level with Expand, which wipes open across the full width, over that button.
+   The bar is always full size and only its clip moves; the shadow sits on the frame, since a clip cuts it off */
+.pmcr { --h: 36px; position: absolute; z-index: 1; left: 10px; right: 10px; top: 10px; pointer-events: none; filter: drop-shadow(0 0 .6px color-mix(in oklch, var(--ink) 40%, transparent)) drop-shadow(0 3px 8px oklch(0.3 0.02 250 / .12)); }
+.pmcri { display: flex; align-items: center; height: var(--h); background: var(--card); pointer-events: auto; clip-path: inset(0 calc(100% - var(--h)) 0 0 round 18px); transition: clip-path .22s var(--ease); }
+.pmcr button { flex: none; width: var(--h); height: var(--h); display: grid; place-items: center; border-radius: 50%; transition: transform .16s var(--ease); }
+.pmcr button:active { transform: scale(.94); }
+.pmcr span { min-width: 0; padding-right: 14px; font-size: 11.5px; line-height: 14px; text-wrap: balance; color: var(--soft); opacity: 0; visibility: hidden; transition: opacity .14s ease, visibility .14s; }
+.pmcr a { color: inherit; }
+.pmcr.on .pmcri { clip-path: inset(0 round 18px); transition-duration: .3s; }
+.pmcr.on span { opacity: 1; visibility: visible; transition-duration: .22s; }
 .pmap.off { display: none; }
 .facts li > span { min-width: 0; }
 .facts a { overflow-wrap: anywhere; }
