@@ -229,6 +229,7 @@ svg.i { flex: none; display: block; }
 .pklike.love { background: var(--love); color: var(--on-love); }
 .pin .mine.love { background: var(--love); color: var(--on-love); }
 .pin .mine svg { fill: currentColor; }
+.pin .mine:not(.love) svg { translate: 0 -.2px; } /* the drawing sits a hair low in its box */
 .sh { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; margin-bottom: 4px; }
 .sh h2 { font-size: 16px; font-weight: 700; }
 
