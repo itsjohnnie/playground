@@ -214,16 +214,20 @@ function wayThere(o, who = me().id) {
 }
 // open or close a block with its height easing between the two sizes. `during` puts back the taller
 // look while it closes, so the text slides away instead of being cut first; `change` then lands for good.
+// The bottom edge fades out while it moves, so no line is ever cut in half.
 function easeHeight(el, change, during) {
-  const from = el.getBoundingClientRect().height;
+  const look = () => [el.getBoundingClientRect().height, getComputedStyle(el).getPropertyValue('--fade') || '0px'];
+  const [from, fade0] = look();
   el.anim?.cancel(); change(el);
-  const to = el.getBoundingClientRect().height;
+  const [to, fade1] = look();
   if (REDUCED.matches || Math.abs(to - from) < 2) return;
   if (during) during(el);
-  el.style.overflow = 'hidden';
-  const a = (el.anim = el.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: Math.min(420, 240 + Math.abs(to - from) * 0.5), easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' })); // held at the end until the real size is in place
+  el.style.overflow = 'hidden'; el.classList.add('fading');
+  const ms = Math.min(520, 280 + Math.abs(to - from) * 0.6), soft = '2.9em';
+  const a = (el.anim = el.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: ms, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' })); // held at the end until the real size is in place
+  const f = el.animate([{ '--fade': fade0 }, { '--fade': soft, offset: 0.15 }, { '--fade': soft, offset: 0.55 }, { '--fade': fade1 }], { duration: ms, easing: 'linear', fill: 'forwards' });
   a.onfinish = () => { if (el.anim !== a) return; if (during) change(el); el.anim = null; a.cancel(); };
-  a.oncancel = () => { el.style.overflow = ''; };
+  a.oncancel = () => { f.cancel(); if (el.anim && el.anim !== a) return; el.style.overflow = ''; el.classList.remove('fading'); };
 }
 // the long description: four lines to start with, and the rest on request
 function aboutBlock(o) {
@@ -1186,6 +1190,8 @@ function detail(o, inDialog = false) {
 
 // the answer buttons show their full labels when they fit with room to spare, else the short ones
 function fitAct(root = document) {
+  // a description that already fits in its four lines needs no fade and no button
+  root.querySelectorAll('.about.clamp:not(.fading)').forEach((el) => { if (el.clientHeight && el.scrollHeight <= el.clientHeight + 2) { el.classList.remove('clamp'); el.nextElementSibling?.remove(); } });
   for (const bar of root.querySelectorAll('.act')) {
     bar.classList.remove('tight');
     const tight = [...bar.querySelectorAll('button')].some((b) => { const l = b.querySelector('.long'); return l && l.scrollWidth > b.clientWidth * 0.66; }); // keep a third of the button as air
