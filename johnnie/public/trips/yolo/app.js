@@ -1438,13 +1438,14 @@ function filtersSheet(keep) {
     ${host ? `<div class="fhost"><p class="fhl">${onlyYou()}</p>
       <button class="fsw" role="switch" aria-checked="${!!f.avail}" data-avail><span><b>${tx('Hide closed or not bookable')}</b><small>${isEs() ? `${opts().filter(unavailable).length} lugares para ${seasonName(season())}` : `${opts().filter(unavailable).length} places for ${seasonName(season())}`}</small></span><i aria-hidden="true"></i></button>` : ''}
     ${host && hi ? `<h3 class="hosth">${tx('Price with flights')}</h3>
-      <div class="range"><input type="range" min="${lo}" max="${hi}" step="5" value="${f.max || hi}" data-max aria-label="${tx('Highest price')}"><output>${f.max && f.max < hi ? upTo(f.max) : tx('Any price')}</output></div>` : ''}${host ? '</div>' : ''}
+      <div class="range"><input type="range" min="${lo}" max="${hi}" step="5" value="${f.max || hi}" style="--v:${((f.max || hi) - lo) / ((hi - lo) || 1)}" data-max aria-label="${tx('Highest price')}"><output>${f.max && f.max < hi ? upTo(f.max) : tx('Any price')}</output></div>` : ''}${host ? '</div>' : ''}
     <div class="fa"><button class="btn" data-clear ${activeCount() ? '' : 'disabled'}>${tx('Clear')}</button><button class="btn go" data-close>${n ? `${isEs() ? 'Ver' : 'Show'} ${n}` : tx('None match')}</button></div>`;
   if (!d.open) { d.showModal(); d.focus({ preventScroll: true }); }
   d.scrollTop = y;
 }
 $('#filters').addEventListener('input', (e) => {
   const r = e.target.closest('[data-max]'); if (!r) return;
+  r.style.setProperty('--v', (r.value - r.min) / ((r.max - r.min) || 1)); // the filled part of the track
   r.nextElementSibling.textContent = +r.value < +r.max ? upTo(r.value) : tx('Any price');
 });
 $('#filters').addEventListener('change', (e) => {
