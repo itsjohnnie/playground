@@ -969,113 +969,110 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 @media (prefers-reduced-motion: reduce) { .tk-sky .st, .tk-sky .cl, #takeoff.card .tk-sky .shoot { animation: none; } }
 
 /* ── this or that ─────────────────────────────────────── */
-#duel { position: fixed; inset: 0; width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border-radius: 0; background: var(--bg); color: var(--ink); box-shadow: none; overflow: hidden; transform: none !important; transition: none; }
+#duel { position: fixed; inset: 0; width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border-radius: 0; background: var(--bg); color: var(--ink); box-shadow: none; overflow: hidden; transform: none !important; transition: none; --de: cubic-bezier(0.23, 1, 0.32, 1); }
 #duel[open] { display: block; }
-.dw { position: relative; display: flex; flex-direction: column; height: 100%; max-width: 1040px; margin: 0 auto; padding: calc(14px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom)); }
-.dx { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: 12px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); z-index: 2; }
-.dh { display: flex; align-items: baseline; gap: 10px; padding-right: 52px; min-height: 32px; }
-.dh b { font-size: 15px; font-weight: 700; } .dh span { font-size: 14px; color: var(--soft); }
-.dprog { height: 4px; border-radius: 4px; background: var(--fill); margin: 8px 0 14px; overflow: hidden; }
-.dprog i { display: block; height: 100%; background: var(--acc); transform-origin: left; transition: transform .4s var(--ease); }
-.dw h2 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 12px; }
-.dpair { position: relative; flex: 1 1 0; min-height: 0; display: grid; grid-template-rows: 1fr 1fr; gap: 10px; }
-.dpair.in .dc { animation: d-in .5s var(--ease) both; } .dpair.in .dc[data-side="b"] { animation-delay: .06s; }
-@keyframes d-in { from { opacity: 0; transform: translateY(10px) scale(.985); } }
-.dpair.bye { opacity: 0; transition: opacity .16s ease; }
-.dc { background: var(--skel); } .dpick img { opacity: 0; transition: opacity .35s ease; } .dpick img.ok { opacity: 1; }
-#duel > .dfly { opacity: 1; }
-.dc { position: relative; min-height: 0; border-radius: 24px; overflow: hidden; background: var(--card); box-shadow: var(--lift); transition: opacity .3s ease, transform .4s var(--ease), box-shadow .3s ease; }
-.dpick { position: absolute; inset: 0; width: 100%; height: 100%; text-align: left; display: block; }
-.dpick img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.dtx { position: absolute; left: 0; right: 0; bottom: 0; padding: 56px 16px 14px; color: #fff; background: linear-gradient(to top, oklch(0.1 0.01 255 / .86), oklch(0.1 0.01 255 / .5) 55%, transparent); display: flex; flex-direction: column; gap: 2px; }
-.dtx b { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; }
-.dwh { font-size: 13.5px; opacity: .86; } .dtags { display: none; font-size: 13.5px; }
-.dfav { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--love); color: var(--on-love); margin-bottom: 4px; }
-.dmeta { display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: 13px; font-weight: 600; }
-.dmeta > span { display: inline-flex; align-items: center; gap: 4px; } .dmeta .faces { margin: 0; } .dmeta .dpr { margin-left: auto; }
-.dinfo { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: oklch(1 0 0 / .92); color: oklch(0.2 0.01 255); box-shadow: 0 2px 8px oklch(0 0 0 / .18); }
-.dor { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 1; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--card); color: var(--ink); font-size: 14px; font-weight: 700; box-shadow: var(--lift-hi); pointer-events: none; }
-.dc.won { box-shadow: 0 0 0 3px var(--acc), var(--lift-hi); } .dc.lost { opacity: .28; transform: scale(.975); }
-.dnote { font-size: 13px; color: var(--soft); text-align: center; margin-top: 12px; text-wrap: balance; }
-.dnote .link { color: var(--acc-ink); font-weight: 600; }
-@media (hover: hover) and (pointer: fine) { .dc:hover { box-shadow: 0 0 0 2px var(--acc), var(--lift-hi); } }
-@media (min-width: 760px) { .dpair { grid-template-rows: none; grid-template-columns: 1fr 1fr; gap: 16px; } .dw { padding: 26px 28px 22px; } .dw h2 { font-size: 30px; } .dtx b { font-size: 24px; } }
+#duel::backdrop { background: var(--bg); backdrop-filter: none; }
+.dw { position: relative; display: flex; flex-direction: column; height: 100%; max-width: 1120px; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom)); }
+.dh { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.dhl { display: flex; align-items: baseline; gap: 10px; margin-right: auto; min-width: 0; }
+.dround { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; } .dcount { font-size: 14px; color: var(--soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dundo { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--soft); padding: 8px 12px; border-radius: 999px; } .dundo[hidden] { display: none; }
+.dx { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); flex: none; }
+.dprog { height: 4px; border-radius: 4px; background: var(--fill); margin: 8px 0 14px; overflow: hidden; flex: none; }
+.dprog i { display: block; height: 100%; background: var(--acc); transform-origin: left; transform: scaleX(0); transition: transform .5s var(--de); }
+.dstage { position: relative; flex: 1 1 0; min-height: 0; }
+.dstage > * { position: absolute; inset: 0; }
+.dstage > .bye { opacity: 0; transition: opacity .16s ease; pointer-events: none; }
+
+/* the pair */
+.dpair { display: flex; flex-direction: column; }
+.dpair.in .dc { animation: d-in .46s var(--de) both; } .dpair.in .dc[data-side="b"] { animation-delay: .05s; } .dpair.in .dor { animation: d-or .36s var(--de) .18s both; }
+@keyframes d-in { from { opacity: 0; transform: translateY(12px) scale(.985); } }
+@keyframes d-or { from { opacity: 0; scale: .8; } }
+.dc { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; border-radius: 24px; overflow: hidden; background: var(--skel); box-shadow: var(--lift); transition: flex-grow .5s var(--de), margin .5s var(--de), opacity .3s ease, filter .35s ease, box-shadow .3s ease; }
+.dc[data-side="a"] { margin-bottom: 5px; } .dc[data-side="b"] { margin-top: 5px; }
+.dpick { position: absolute; inset: 0; width: 100%; height: 100%; text-align: left; display: block; -webkit-tap-highlight-color: transparent; }
+.dph { position: absolute; inset: 0; overflow: hidden; }
+.dph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 1.4s var(--de); }
+.dph .dalt { opacity: 0; transition: opacity .24s ease; } .dph .dalt.on { opacity: 1; }
+.dtx { position: absolute; left: 0; right: 0; bottom: 0; padding: 64px 18px 16px; color: #fff; background: linear-gradient(to top, oklch(0.1 0.01 255 / .88), oklch(0.1 0.01 255 / .5) 52%, transparent); display: flex; flex-direction: column; gap: 2px; transition: opacity .2s ease; }
+.dtx b { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; text-wrap: balance; }
+.dwh { font-size: 13.5px; opacity: .88; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dfav { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--love); color: var(--on-love); margin-bottom: 5px; }
+.dmeta { display: flex; align-items: center; gap: 10px; margin-top: 7px; font-size: 13px; font-weight: 600; min-height: 24px; }
+.dmeta > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; } .dmeta .faces { margin: 0; } .dmeta .dpr { margin-left: auto; }
+.dinfo { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: oklch(1 0 0 / .92); color: oklch(0.2 0.01 255); box-shadow: 0 2px 8px oklch(0 0 0 / .18); transition: opacity .2s ease, transform .16s ease-out; }
+.dinfo:active { transform: scale(.94); }
+.dbars, .dkey { display: none; }
+.dchk { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; display: grid; place-items: center; background: var(--acc); color: var(--on-acc); box-shadow: 0 8px 24px oklch(0 0 0 / .3); opacity: 0; transform: scale(.7); transition: opacity .2s ease, transform .4s var(--de); pointer-events: none; }
+.dorw { flex: 0 0 0; position: relative; z-index: 2; }
+.dor { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--card); color: var(--ink); font-size: 14px; font-weight: 700; box-shadow: var(--lift-hi); pointer-events: none; transition: opacity .18s ease, scale .3s var(--de); }
+.dpick:active .dph img { transform: scale(1.02); transition-duration: .3s; }
+.dpick:focus-visible { outline: none; } .dc:has(.dpick:focus-visible) { box-shadow: 0 0 0 3px var(--acc), var(--lift-hi); }
+/* a choice: the winner takes the stage, the other steps out */
+.dpair.picked .dc { pointer-events: none; } .dpair.picked .dor { opacity: 0; scale: .8; }
+.dc.won { flex-grow: 60; margin: 0 !important; box-shadow: var(--lift-hi); } .dc.won .dchk { opacity: 1; transform: none; } .dc.won .dinfo { opacity: 0; }
+.dc.lost { flex-grow: 0.0001; margin: 0 !important; opacity: 0; filter: saturate(.6) brightness(.8); }
+.dc.gone { opacity: 0; transition: opacity .12s ease; }
+.dfly { position: fixed; z-index: 6; overflow: hidden; pointer-events: none; transform-origin: 50% 50%; will-change: transform, clip-path; }
+.dfly img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* the tray: who is through */
+.dtray { display: flex; align-items: center; gap: 12px; min-height: 52px; margin-top: 12px; flex: none; transition: opacity .3s ease; }
+.dtray small { font-size: 13px; font-weight: 600; color: var(--soft); flex: none; transition: opacity .3s ease; } .dtray:not(:has(.dth.in)) small { opacity: 0; }
+.dthumbs { display: flex; align-items: center; min-width: 0; padding-left: 10px; }
+.dth { position: relative; width: 34px; height: 34px; border-radius: 50%; margin-left: -10px; flex: none; background: var(--skel); box-shadow: 0 0 0 2.5px var(--bg); overflow: hidden; }
+.dth:not(.in) { background: none; box-shadow: none; }
+.dth img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.dth.pop { animation: d-pop .4s var(--de); } @keyframes d-pop { from { box-shadow: 0 0 0 2.5px var(--bg), 0 0 0 7px color-mix(in oklch, var(--acc) 45%, transparent); } to { box-shadow: 0 0 0 2.5px var(--bg), 0 0 0 2.5px transparent; } }
+.dw.pre .dtray, .dw.pre .dh .dhl { opacity: 0; } .dw.isover .dtray { display: none; }
+
+/* loading and round titles */
+.dload, .dtitle { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; }
+.dload h2, .dtitle b { font-size: 34px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.05; } .dload p, .dtitle > span { font-size: 16px; color: var(--soft); }
+.dtitle { animation: d-title .5s var(--de) .16s both; } .dload h2, .dload p { transition: opacity .17s ease, transform .3s var(--de); } .dload .swap { opacity: 0; transform: translateY(-4px); } @keyframes d-title { from { opacity: 0; transform: translateY(10px); } }
+.dgrid { display: grid; grid-template-columns: repeat(8, 40px); gap: 8px; margin-top: 22px; justify-content: center; }
+.dgrid i { position: relative; width: 40px; height: 40px; border-radius: 50%; background: var(--fill); overflow: hidden; }
+.dgrid i img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.15); transition: opacity .35s ease, transform .5s var(--de); } .dgrid i.ok img { opacity: 1; transform: none; }
+.dgrid.sm i { animation: d-dot .45s var(--de) both; animation-delay: calc(var(--k) * 22ms + 80ms); } @keyframes d-dot { from { opacity: 0; transform: scale(.6); } }
+.dgrid.sm i img { opacity: 1; transform: none; }
+
 /* the result */
-.dw.done { overflow-y: auto; align-items: center; text-align: center; padding-top: calc(56px + env(safe-area-inset-top)); }
-.dk { font-size: 15px; font-weight: 700; color: var(--acc-ink); margin-bottom: 10px; } .dk2 { font-size: 14px; font-weight: 600; color: var(--soft); margin: 22px 0 8px; }
-.dwin { position: relative; width: min(100%, 520px); aspect-ratio: 4 / 3; border-radius: 26px; overflow: hidden; box-shadow: var(--lift-hi); flex: none; }
-.dwin img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.dwin > span { position: absolute; left: 0; right: 0; bottom: 0; padding: 60px 18px 16px; text-align: left; color: #fff; background: linear-gradient(to top, oklch(0.1 0.01 255 / .86), transparent); display: flex; flex-direction: column; }
-.dwin b { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; } .dwin span span { font-size: 14px; opacity: .86; }
-.drun, .fin { list-style: none; width: min(100%, 520px); } .drun button, .fin button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 4px; text-align: left; border-radius: 12px; }
-.drun i, .fin i { width: 20px; font-style: normal; font-size: 13px; font-weight: 700; color: var(--soft); text-align: center; flex: none; }
-.drun img, .fin img, .dmine img { width: 48px; height: 40px; border-radius: 10px; object-fit: cover; flex: none; }
-.drun span, .fin button > span:not(.faces), .dmine span { display: flex; flex-direction: column; min-width: 0; flex: 1; } .drun b, .fin b, .dmine b { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .drun small, .fin small, .dmine small { font-size: 13px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dact { display: flex; gap: 10px; margin-top: 20px; width: min(100%, 520px); } .dact .btn { flex: 1 1 0; }
+.ddone { overflow-y: auto; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 6px 2px 8px; }
+.ddone > * { animation: d-title .55s var(--de) both; } .ddone > :nth-child(2) { animation-delay: .06s; } .ddone > :nth-child(3) { animation-delay: .14s; } .ddone > :nth-child(4) { animation-delay: .18s; } .ddone > :nth-child(5) { animation-delay: .26s; } .ddone > :nth-child(6) { animation-delay: .3s; }
+.dk { font-size: 15px; font-weight: 700; color: var(--acc-ink); margin-bottom: 10px; } .dk2 { font-size: 14px; font-weight: 600; color: var(--soft); margin: 22px 0 6px; }
+.dwin { position: relative; width: min(100%, 560px); aspect-ratio: 4 / 3; max-height: 46dvh; border-radius: 26px; overflow: hidden; box-shadow: var(--lift-hi); flex: none; background: var(--skel); }
+.dwt { position: absolute; left: 0; right: 0; bottom: 0; padding: 64px 20px 18px; text-align: left; color: #fff; background: linear-gradient(to top, oklch(0.1 0.01 255 / .88), transparent); display: flex; flex-direction: column; gap: 2px; }
+.dwt b { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; } .dwt span { font-size: 14px; opacity: .88; }
+.drun, .fin { list-style: none; width: min(100%, 560px); } .drun button, .fin button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 4px; text-align: left; border-radius: 12px; }
+.drun li { animation: d-title .5s var(--de) both; animation-delay: calc(var(--k) * 50ms + 220ms); }
+.drun i, .fin i { width: 20px; font-style: normal; font-size: 13px; font-weight: 700; color: var(--soft); text-align: center; flex: none; font-variant-numeric: tabular-nums; }
+.dru { position: relative; width: 48px; height: 40px; border-radius: 10px; overflow: hidden; flex: none; background: var(--skel); } .dru img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.fin img, .dmine img { width: 48px; height: 40px; border-radius: 10px; object-fit: cover; flex: none; }
+.drun button > span:last-child, .fin button > span:not(.faces), .dmine span { display: flex; flex-direction: column; min-width: 0; flex: 1; } .drun b, .fin b, .dmine b { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .drun small, .fin small, .dmine small { font-size: 13px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dnote { font-size: 13px; color: var(--soft); text-align: center; margin-top: 14px; text-wrap: balance; }
+.dact { display: flex; gap: 10px; margin-top: 18px; width: min(100%, 560px); } .dact .btn { flex: 1 1 0; }
 .c-duel .btn { margin-top: 12px; } .dmine { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; margin-top: 10px; }
 .fin { margin-top: 8px; } .fin .faces { margin-left: auto; flex: none; }
 #takeoff .tk-card .link { display: block; margin: 12px auto 0; font-size: 14px; font-weight: 600; color: var(--soft); }
-@media (prefers-reduced-motion: reduce) { .dpair.in .dc { animation: none; } .dc { transition: none; } }
 
-/* design alternative B: photo on top, facts on a panel below */
-#duel[data-alt="b"] .dpick { display: flex; flex-direction: column; }
-#duel[data-alt="b"] .dpick img { position: relative; flex: 1 1 0; min-height: 0; }
-#duel[data-alt="b"] .dtx { position: relative; padding: 12px 16px 14px; background: none; color: var(--ink); }
-#duel[data-alt="b"] .dwh { color: var(--soft); opacity: 1; } #duel[data-alt="b"] .dtags { display: block; color: var(--soft); }
-#duel[data-alt="b"] .dtx b { font-size: 18px; }
-/* design alternative C: edge to edge, the two photos meet at a seam */
-#duel[data-alt="c"] .dw { max-width: none; padding: 0; }
-#duel[data-alt="c"] .dh, #duel[data-alt="c"] .dw h2, #duel[data-alt="c"] .dnote { position: absolute; z-index: 2; left: 0; right: 0; color: #fff; text-shadow: 0 1px 8px oklch(0 0 0 / .6); }
-#duel[data-alt="c"] .dh { top: calc(16px + env(safe-area-inset-top)); padding: 0 64px 0 18px; } #duel[data-alt="c"] .dh span { color: oklch(1 0 0 / .85); }
-#duel[data-alt="c"] .dprog { position: absolute; z-index: 2; top: env(safe-area-inset-top); left: 0; right: 0; margin: 0; border-radius: 0; background: oklch(1 0 0 / .25); }
-#duel[data-alt="c"] .dw h2 { display: none; } #duel[data-alt="c"] .dnote { display: none; }
-#duel[data-alt="c"] .dpair { gap: 3px; background: var(--bg); } #duel[data-alt="c"] .dc { border-radius: 0; box-shadow: none; }
-#duel[data-alt="c"] .dc[data-side="a"] .dtx { padding-top: 0; top: calc(56px + env(safe-area-inset-top)); bottom: auto; background: linear-gradient(to bottom, oklch(0.1 0.01 255 / .7), transparent); padding-bottom: 60px; }
-#duel[data-alt="c"] .dc[data-side="a"] .dinfo { top: auto; bottom: 14px; right: 14px; } #duel[data-alt="c"] .dc[data-side="b"] .dinfo { top: 14px; right: 14px; }
-#duel[data-alt="c"] .dx { background: oklch(1 0 0 / .92); color: oklch(0.2 0.01 255); }
-#duel[data-alt="c"] .dor { width: 48px; height: 48px; font-size: 15px; }
-#duel[data-alt="c"] .dc.won { box-shadow: inset 0 0 0 4px var(--acc); }
-
-.dbars, .dkey, .dtray { display: none; }
-/* interaction x: lean in. The card under the pointer grows, the other steps back; the winner takes the whole stage */
-#duel[data-alt="x"] .dpair { display: flex; flex-direction: column; }
-#duel[data-alt="x"] .dc { flex: 1 1 0; transition: flex-grow .55s var(--ease), opacity .4s ease, filter .4s ease, box-shadow .3s ease; }
-#duel[data-alt="x"] .dc img { transition: transform 1.2s var(--ease); }
-#duel[data-alt="x"] .dc.won { flex-grow: 40; box-shadow: var(--lift-hi); } #duel[data-alt="x"] .dc.lost { flex-grow: 0.0001; opacity: 0; transform: none; margin: 0 -8px; }
-#duel[data-alt="x"] .dpair:has(.won) .dor { opacity: 0; transition: opacity .2s; }
-@media (min-width: 760px) { #duel[data-alt="x"] .dpair { flex-direction: row; } }
-@media (hover: hover) and (pointer: fine) {
-  #duel[data-alt="x"] .dpair:not(:has(.won)) .dc:hover { flex-grow: 1.45; box-shadow: var(--lift-hi); } #duel[data-alt="x"] .dpair:not(:has(.won)):has(.dc:hover) .dc:not(:hover) { filter: brightness(.72) saturate(.8); }
-  #duel[data-alt="x"] .dc:hover img { transform: scale(1.04); }
-  #duel[data-alt="x"] .dc:hover .dbars { display: flex; gap: 4px; position: absolute; top: 12px; left: 14px; right: 60px; pointer-events: none; }
-  #duel[data-alt="x"] .dbars i { flex: 1; height: 3px; border-radius: 3px; background: oklch(1 0 0 / .4); } #duel[data-alt="x"] .dbars i.on { background: #fff; }
-  #duel[data-alt="x"] .dkey { display: grid; place-items: center; position: absolute; right: 14px; bottom: 14px; min-width: 30px; height: 30px; padding: 0 8px; border-radius: 9px; font: 600 14px/1 inherit; color: #fff; background: oklch(1 0 0 / .18); box-shadow: inset 0 0 0 1px oklch(1 0 0 / .35); pointer-events: none; }
-  #duel[data-alt="x"] .dmeta .dpr { margin-left: 0; }
-}
-/* interaction y: one frame, two photos, and a seam you pull toward the one you want */
-#duel[data-alt="y"] .dpair { display: block; border-radius: 24px; overflow: hidden; box-shadow: var(--lift); touch-action: none; }
-#duel[data-alt="y"] .dc { position: absolute; inset: 0; border-radius: 0; box-shadow: none; transform: none !important; opacity: 1 !important; }
-#duel[data-alt="y"] .dc[data-side="a"] { clip-path: inset(0 0 calc(100% - var(--s)) 0); z-index: 1; }
-#duel[data-alt="y"] .dc[data-side="a"] .dtx { bottom: auto; top: 0; padding: 16px 16px 56px; background: linear-gradient(to bottom, oklch(0.1 0.01 255 / .8), transparent); }
-#duel[data-alt="y"] .dc[data-side="a"] .dinfo { top: auto; bottom: calc(100% - var(--s) + 14px); }
-#duel[data-alt="y"] .dc[data-side="b"] .dinfo { top: calc(var(--s) + 14px); }
-#duel[data-alt="y"] .dor { top: var(--s); z-index: 3; pointer-events: auto; cursor: grab; width: 52px; height: 52px; touch-action: none; }
-#duel[data-alt="y"] .dpair::after { content: ''; position: absolute; z-index: 2; left: 0; right: 0; top: var(--s); height: 3px; margin-top: -1.5px; background: #fff; box-shadow: 0 0 12px oklch(0 0 0 / .4); pointer-events: none; }
-#duel[data-alt="y"] .dpair.snap .dc, #duel[data-alt="y"] .dpair.snap .dor, #duel[data-alt="y"] .dpair.snap::after, #duel[data-alt="y"] .dpair.snap .dinfo { transition: clip-path .5s var(--ease), top .5s var(--ease), left .5s var(--ease), bottom .5s var(--ease); }
-#duel[data-alt="y"] .dpair.drag .dor { cursor: grabbing; scale: 1.08; } #duel[data-alt="y"] .dpair[data-lean="a"] .dor, #duel[data-alt="y"] .dpair[data-lean="b"] .dor { background: var(--acc); color: var(--on-acc); }
-#duel[data-alt="y"] .dc.won { box-shadow: none; }
+@media (max-width: 420px) { .dgrid { grid-template-columns: repeat(8, 32px); gap: 6px; } .dgrid i { width: 32px; height: 32px; } .dload h2, .dtitle b { font-size: 30px; } .dth { width: 30px; height: 30px; margin-left: -11px; } }
 @media (min-width: 760px) {
-  #duel[data-alt="y"] .dc[data-side="a"] { clip-path: inset(0 calc(100% - var(--s)) 0 0); }
-  #duel[data-alt="y"] .dc[data-side="a"] .dtx { top: auto; bottom: 0; right: calc(100% - var(--s)); padding: 56px 16px 14px; background: linear-gradient(to top, oklch(0.1 0.01 255 / .86), transparent); }
-  #duel[data-alt="y"] .dc[data-side="b"] .dtx { left: var(--s); }
-  #duel[data-alt="y"] .dc[data-side="a"] .dinfo { top: 14px; bottom: auto; right: calc(100% - var(--s) + 14px); } #duel[data-alt="y"] .dc[data-side="b"] .dinfo { top: 14px; }
-  #duel[data-alt="y"] .dor { top: 50%; left: var(--s); }
-  #duel[data-alt="y"] .dpair::after { left: var(--s); right: auto; top: 0; bottom: 0; width: 3px; height: auto; margin: 0 0 0 -1.5px; }
+  .dw { padding: 22px 28px 20px; } .dround { font-size: 19px; }
+  .dpair { flex-direction: row; } .dc[data-side="a"] { margin: 0 8px 0 0; } .dc[data-side="b"] { margin: 0 0 0 8px; }
+  .dtx { padding: 80px 22px 20px; } .dtx b { font-size: 26px; } .dwh { font-size: 15px; } .dmeta { font-size: 14px; }
+  .dth { width: 40px; height: 40px; margin-left: -9px; } .dgrid { grid-template-columns: repeat(8, 52px); gap: 10px; } .dgrid i { width: 52px; height: 52px; } .dload h2, .dtitle b { font-size: 46px; }
+  .dchk { width: 84px; height: 84px; margin: -42px 0 0 -42px; }
 }
-/* interaction z: the ones still in collect in a tray, and each winner flies down to join them */
-#duel[data-alt="z"] .dtray { display: flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 12px; overflow: hidden; }
-#duel[data-alt="z"] .dtray small { font-size: 13px; font-weight: 600; color: var(--soft); margin-right: 4px; flex: none; }
-#duel[data-alt="z"] .dtray img, #duel[data-alt="z"] .dslot { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex: none; box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--line); }
-#duel[data-alt="z"] .dslot { background: var(--fill); box-shadow: inset 0 0 0 2px var(--line); border: 0; }
-#duel[data-alt="z"] .dnote { display: none; } #duel[data-alt="z"] .dc.won { box-shadow: 0 0 0 3px var(--acc), var(--lift-hi); }
-#duel[data-alt="y"] .dpair.in .dc { animation: none; } #duel[data-alt="y"] .dpair.in { animation: d-in .5s var(--ease) both; }
+@media (hover: hover) and (pointer: fine) {
+  .dundo:hover { background: var(--fill); color: var(--ink); } .dx:hover { background: color-mix(in oklch, var(--fill) 60%, var(--ink) 12%); }
+  .dpair:not(.picked) .dc:hover { flex-grow: 1.38; box-shadow: var(--lift-hi); }
+  .dpair:not(.picked):has(.dc:hover) .dc:not(:hover) { filter: brightness(.74) saturate(.85); }
+  .dpair:not(.picked) .dc:hover .dph img { transform: scale(1.035); }
+  .dc:hover .dbars { display: flex; gap: 4px; position: absolute; top: 14px; left: 16px; right: 64px; pointer-events: none; }
+  .dbars i { flex: 1; height: 3px; border-radius: 3px; background: oklch(1 0 0 / .42); transition: background .15s ease; } .dbars i.on { background: #fff; }
+  .dkey { display: grid; place-items: center; position: absolute; right: 18px; bottom: 18px; min-width: 30px; height: 30px; padding: 0 8px; border-radius: 9px; font: 600 14px/1 inherit; color: #fff; background: oklch(1 0 0 / .16); box-shadow: inset 0 0 0 1px oklch(1 0 0 / .32); pointer-events: none; transition: opacity .2s ease; }
+  .dpair.picked .dkey, .dpair.picked .dbars { opacity: 0; }
+  .dmeta .dpr { margin-left: 0; } .dmeta { padding-right: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .dpair.in .dc, .dpair.in .dor, .dtitle, .ddone > *, .drun li, .dgrid.sm i, .dth.pop { animation: none; } .dc, .dph img, .dchk, .dprog i { transition: none; } }
