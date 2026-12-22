@@ -13,7 +13,7 @@
   --fill: oklch(0.21 0.01 250 / 0.06);
   --warn: oklch(0.6 0.17 38);
   --heart: var(--tint); --on-heart: var(--on-tint); /* a like wears the app colour; a favourite's star is always yellow */
-  --acc: var(--tint); --on-acc: var(--on-tint); --acc-ink: var(--tint-ink);
+  --acc: var(--tint); --on-acc: var(--on-tint);
   --love: oklch(0.85 0.165 90); --on-love: oklch(0.25 0.05 85); --love-ink: oklch(0.53 0.115 78);
   --shade: oklch(0.3 0.02 250 / 0.07);
   /* light shadows: a hairline plus a wide, faint lift */
@@ -60,8 +60,8 @@ img { display: block; max-width: 100%; }
 button, select { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; -webkit-user-select: none; user-select: none; }
 /* focus rings are for the keyboard only: never after a click or a tap, even when the app moves focus itself */
 :focus { outline: none; }
-.kbd button:focus-visible, .kbd a:focus-visible, .kbd select:focus-visible, .kbd summary:focus-visible, .kbd [tabindex]:focus-visible { outline: 2.5px solid var(--acc-ink); outline-offset: 2px; }
-input:focus-visible, textarea:focus-visible { outline: 2.5px solid var(--acc-ink); outline-offset: 2px; }
+.kbd button:focus-visible, .kbd a:focus-visible, .kbd select:focus-visible, .kbd summary:focus-visible, .kbd [tabindex]:focus-visible { outline: 2.5px solid var(--acc); outline-offset: 2px; }
+input:focus-visible, textarea:focus-visible { outline: 2.5px solid var(--acc); outline-offset: 2px; }
 dialog:focus { outline: none; }
 a { color: inherit; }
 h1, h2, h3 { text-wrap: balance; }
@@ -86,7 +86,8 @@ svg.i { flex: none; display: block; }
 .iconbtn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--fill); transition: transform .16s var(--ease), background-color .2s ease; }
 .iconbtn:active { transform: scale(.94); }
 .iconbtn.copied { background: var(--ink); color: var(--bg); }
-.only { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; color: var(--acc-ink); white-space: nowrap; }
+.only svg, .hostnote svg, .pr svg, .act .yes:not([aria-pressed="true"]) svg { color: var(--acc); }
+.only { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; color: var(--ink); white-space: nowrap; }
 .card { background: var(--card); border-radius: 22px; box-shadow: var(--lift); }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 600; border-radius: 999px; padding: 12px 18px; background: var(--fill); white-space: nowrap; min-width: 0; transition: transform .16s var(--ease), opacity .2s ease; }
 .btn:active { transform: scale(.97); }
@@ -94,7 +95,7 @@ svg.i { flex: none; display: block; }
 .btn.go { background: var(--acc); color: var(--on-acc); }
 .btn.wide { width: 100%; }
 .btn.sm { font-size: 14px; padding: 8px 14px; gap: 6px; }
-.link { font-weight: 600; color: var(--acc-ink); font-size: 14px; padding: 4px 2px; }
+.link { font-weight: 600; color: var(--ink); font-size: 14px; padding: 4px 2px; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .chips span { font-size: 13.5px; font-weight: 500; padding: 6px 12px; border-radius: 999px; background: var(--fill); }
 .chips span.no { color: var(--soft); opacity: .6; background: none; box-shadow: inset 0 0 0 1.2px var(--line); }
@@ -105,21 +106,16 @@ svg.i { flex: none; display: block; }
 .chip i { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--acc); color: var(--on-acc); font-size: 11px; font-weight: 700; display: grid; place-items: center; }
 .faces { display: flex; gap: 3px; }
 .face { width: 25px; height: 25px; border-radius: 50%; display: grid; place-items: center; font-size: 9.5px; font-weight: 700; }
-/* the app colour: teal by default, or red, green or purple from Settings. The four are one family: the same
-   hues picked by the host (teal, coral, blue, indigo), tuned to one weight: close in lightness, chroma to suit each, white text readable on all. --tint fills with --on-tint text on it;
-   --tint-ink is the colour for a label on the page. A like's heart wears this colour too; a favourite's star is always yellow (--love). */
-:root, :root[data-fav="teal"], .fav i[data-c="teal"] { --tint: oklch(0.54 0.09 205); --on-tint: oklch(0.99 0 0); --tint-ink: oklch(0.46 0.085 205); }
-:root[data-fav="red"], .fav i[data-c="red"] { --tint: oklch(0.578 0.2 14); --on-tint: oklch(0.99 0 0); --tint-ink: oklch(0.52 0.19 14); }
-:root[data-fav="green"], .fav i[data-c="green"] { --tint: oklch(0.55 0.16 248); --on-tint: oklch(0.99 0 0); --tint-ink: oklch(0.5 0.15 248); }
-:root[data-fav="purple"], .fav i[data-c="purple"] { --tint: oklch(0.4 0.12 285); --on-tint: oklch(0.99 0 0); --tint-ink: oklch(0.4 0.12 285); }
-@media (prefers-color-scheme: dark) {
-  :root { --love-ink: oklch(0.87 0.15 93); }
-  /* on the dark page each fill is a step lighter, Indigo most of all, and the labels share one lightness */
-  :root, :root[data-fav="teal"], .fav i[data-c="teal"] { --tint: oklch(0.545 0.09 205); --tint-ink: oklch(0.8 0.08 205); }
-  :root[data-fav="red"], .fav i[data-c="red"] { --tint: oklch(0.58 0.19 14); --tint-ink: oklch(0.8 0.11 14); }
-  :root[data-fav="green"], .fav i[data-c="green"] { --tint: oklch(0.55 0.15 248); --tint-ink: oklch(0.8 0.1 248); }
-  :root[data-fav="purple"], .fav i[data-c="purple"] { --tint: oklch(0.5 0.12 285); --tint-ink: oklch(0.8 0.09 285); }
-}
+/* the app colour: teal by default, or red, green or purple from Settings (shown as teal, coral, blue, indigo).
+   Each is one single colour, the same in light and dark: white text reads on it (4.5:1 or more) and it stands out as a shape
+   on both pages (3:1 or more). No one colour is readable as small text on both, so labels are --ink and only their icon,
+   underline or background wears the colour. A like's heart wears it too; a favourite's star is always yellow (--love). */
+:root, .fav i { --on-tint: oklch(0.99 0 0); }
+:root, :root[data-fav="teal"], .fav i[data-c="teal"] { --tint: oklch(0.545 0.09 205); }
+:root[data-fav="red"], .fav i[data-c="red"] { --tint: oklch(0.58 0.19 14); }
+:root[data-fav="green"], .fav i[data-c="green"] { --tint: oklch(0.55 0.15 248); }
+:root[data-fav="purple"], .fav i[data-c="purple"] { --tint: oklch(0.53 0.13 285); }
+@media (prefers-color-scheme: dark) { :root { --love-ink: oklch(0.87 0.15 93); } }
 .face.yes { background: var(--heart); color: var(--on-heart); }
 .face.love { background: var(--love); color: var(--on-love); }
 .face.no, .face.q { color: var(--soft); box-shadow: inset 0 0 0 1.2px var(--line); }
@@ -246,7 +242,7 @@ svg.i { flex: none; display: block; }
 .row > svg { color: var(--soft); }
 .row .k { display: inline-flex; align-items: center; gap: 5px; color: var(--soft); white-space: nowrap; }
 .row .v { font-weight: 600; text-align: right; }
-.hostnote { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; line-height: 1.4; color: var(--acc-ink); padding: 10px 12px; border-radius: 12px; background: color-mix(in oklch, var(--acc) 10%, transparent); margin-top: 12px; }
+.hostnote { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; line-height: 1.4; color: var(--ink); padding: 10px 12px; border-radius: 12px; background: color-mix(in oklch, var(--acc) 10%, transparent); margin-top: 12px; }
 .hostnote svg { margin-top: 2px; }
 .sheet h3 { display: flex; align-items: center; gap: 11px; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; margin: 44px 0 16px; }
 .sheet h3 svg { color: var(--soft); }
@@ -254,12 +250,12 @@ svg.i { flex: none; display: block; }
 .pcs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
 .pc { padding: 16px 18px 12px; border-radius: 16px; background: var(--fill); }
 .pc h4 { font-size: 13.5px; font-weight: 700; margin-bottom: 6px; }
-.pc.pro h4 { color: var(--acc-ink); }
+.pc.pro h4 { color: var(--ink); }
 .pc.con h4 { color: var(--soft); }
 .pc ul { list-style: none; }
 .pc li { display: grid; grid-template-columns: 16px 1fr; gap: 10px; align-items: start; padding: 5px 0; font-size: 14.5px; line-height: 1.4; }
 .pc li svg { margin-top: 2px; }
-.pc.pro li svg { color: var(--acc-ink); }
+.pc.pro li svg { color: var(--acc); }
 .pc.con li svg { color: var(--warn); }
 .units { list-style: none; }
 .units li { display: grid; grid-template-columns: 28px auto 1fr; align-items: center; gap: 12px; padding: 13px 0; border-top: 1px solid var(--line); font-size: 14.5px; }
@@ -268,12 +264,12 @@ svg.i { flex: none; display: block; }
 .units li.me .av { background: var(--acc); color: var(--on-acc); }
 .about { font-size: 15px; line-height: 1.62; margin-top: 16px; max-width: 68ch; color: var(--soft); text-wrap: pretty; }
 .about.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
-.aboutmore { display: inline-block; margin-top: 2px; padding-block: 8px; font-size: 14px; font-weight: 600; color: var(--acc-ink); }
+.aboutmore { display: inline-block; margin-top: 2px; padding-block: 8px; font-size: 14px; font-weight: 600; color: var(--ink); }
 .aboutmore .b, .aboutmore[aria-expanded="true"] .a { display: none; }
 .aboutmore[aria-expanded="true"] .b { display: inline; }
 .qas { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 10px; margin: 28px 0 4px; }
 .qa { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 11px 4px 9px; border-radius: 14px; background: var(--fill); font-size: 13px; font-weight: 600; text-decoration: none; color: var(--ink); white-space: nowrap; transition: transform .16s var(--ease), background-color .2s ease; }
-.qa svg { color: var(--acc-ink); }
+.qa svg { color: var(--acc); }
 .qa:active { transform: scale(.96); }
 @media (hover: hover) and (pointer: fine) { .qa:hover { background: color-mix(in oklch, var(--fill), var(--ink) 6%); } }
 .facts, .weblinks { list-style: none; }
@@ -298,7 +294,7 @@ svg.i { flex: none; display: block; }
 .act button:active { transform: scale(.97); }
 .act button .i { flex: none; }
 .act button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.act .yes { color: var(--tint-ink); background: color-mix(in oklch, var(--heart) 14%, transparent); }
+.act .yes { color: var(--ink); background: color-mix(in oklch, var(--heart) 14%, transparent); }
 .act .no[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .act .yes[aria-pressed="true"] { background: var(--heart); color: var(--on-heart); }
 .act .love { color: var(--love-ink); background: color-mix(in oklch, var(--love) 14%, transparent); }
@@ -358,7 +354,7 @@ img.fi { animation: img-in .6s ease-out; }
 .xi .meta:empty { display: none; }
 .xi .face { width: 22px; height: 22px; font-size: 9px; }
 .pass { font-size: 13px; color: var(--soft); }
-.pr { display: inline-flex; align-items: center; gap: 4px; font-size: 13.5px; font-weight: 700; color: var(--acc-ink); margin-left: auto; font-variant-numeric: tabular-nums; }
+.pr { display: inline-flex; align-items: center; gap: 4px; font-size: 13.5px; font-weight: 700; color: var(--ink); margin-left: auto; font-variant-numeric: tabular-nums; }
 
 /* ── one by one ────────────────────────────────────── */
 .deck { display: flex; flex-direction: column; align-items: center; padding: 2px 16px 0; }
@@ -420,7 +416,7 @@ img.fi { animation: img-in .6s ease-out; }
 .lead img { width: 64px; height: 64px; border-radius: 16px; object-fit: cover; }
 .lead .k { display: block; font-size: 13px; color: var(--soft); }
 .lead b { display: block; text-wrap: balance; font-size: 19px; font-weight: 700; letter-spacing: -0.01em; margin: 1px 0; }
-.lead .n { display: block; font-size: 13.5px; color: var(--acc-ink); font-weight: 600; line-height: 1.3; text-wrap: pretty; }
+.lead .n { display: block; font-size: 13.5px; color: var(--ink); font-weight: 600; line-height: 1.3; text-wrap: pretty; }
 .lead > span { min-width: 0; }
 .answers h2 { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
 .answers .hint { font-size: 13.5px; line-height: 1.45; color: var(--soft); margin-bottom: 6px; text-wrap: pretty; }
@@ -507,7 +503,12 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .fsw[aria-checked="true"] i { background: var(--acc); box-shadow: none; } .fsw[aria-checked="true"] i::after { transform: translateX(18px); }
 .fsw:focus-visible { outline: 2px solid var(--acc); outline-offset: 4px; border-radius: 10px; }
 .range { display: flex; align-items: center; gap: 14px; }
-.range input { flex: 1; accent-color: var(--acc); }
+/* drawn by hand: iPhones lighten a native slider's colour in dark mode */
+.range input { flex: 1; min-width: 0; height: 32px; margin: 0; -webkit-appearance: none; appearance: none; background: linear-gradient(to right, var(--acc) calc(14px + (100% - 28px) * var(--v, 1)), var(--line) 0) center / 100% 6px no-repeat; border-radius: 3px; cursor: pointer; }
+.range input::-webkit-slider-runnable-track { height: 32px; background: none; }
+.range input::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: 2px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px oklch(0 0 0 / .08), 0 1px 4px oklch(0 0 0 / .3); }
+.range input::-moz-range-track { background: none; }
+.range input::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px oklch(0 0 0 / .08), 0 1px 4px oklch(0 0 0 / .3); }
 .range output { font-size: 14.5px; font-weight: 700; min-width: 96px; text-align: right; font-variant-numeric: tabular-nums; }
 .fa { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); display: flex; gap: 10px; margin: 24px -20px calc(-20px - env(safe-area-inset-bottom)); padding: 12px 20px calc(16px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
 .fa .btn { flex: 1 1 0; }
@@ -733,7 +734,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 /* host: which dates the prices are for */
 .seg { flex: none; display: inline-flex; padding: 3px; border-radius: 999px; background: var(--fill); }
 .seg button { display: inline-flex; align-items: center; gap: 5px; font-size: 13.5px; font-weight: 600; padding: 8px 12px; border-radius: 999px; color: var(--soft); white-space: nowrap; transition: background-color .2s ease, color .2s ease; }
-.seg button[aria-pressed="true"] { background: var(--card); color: var(--acc-ink); box-shadow: 0 0 0 1px var(--line); }
+.seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
 .pr.off { color: var(--soft); font-weight: 600; }
 .seas { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 10px; }
 .sea { padding: 16px 18px; border-radius: 18px; background: var(--fill); display: flex; flex-direction: column; }
@@ -741,7 +742,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .seah { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .sea h4 { font-size: 14px; font-weight: 600; }
 .stag { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--card); color: var(--soft); white-space: nowrap; }
-.stag.ok { color: var(--acc-ink); }
+.stag.ok { color: var(--ink); }
 .sea .big { font-size: 30px; font-weight: 700; margin-top: 14px; line-height: 1.05; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 .sea .big small { font-size: 13.5px; font-weight: 500; letter-spacing: 0; color: var(--soft); margin-left: 4px; }
 .sea .big.off { font-size: 19px; color: var(--soft); }
@@ -760,9 +761,9 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .sea summary::after { content: ''; float: right; width: 18px; height: 18px; margin-top: 1px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; transition: rotate .28s var(--ease); }
 .sea details[open] summary::after { rotate: 180deg; }
 .sea details p { margin-top: 8px; line-height: 1.45; color: var(--soft); }
-.sea details a { color: var(--acc-ink); font-weight: 600; }
+.sea details a { font-weight: 600; text-decoration: underline 1.5px var(--acc); text-underline-offset: 3px; }
 .fine { font-size: 12.5px; line-height: 1.4; color: var(--soft); margin-top: 6px; }
-.fine a { color: var(--acc-ink); font-weight: 600; }
+.fine a { font-weight: 600; text-decoration: underline 1.5px var(--acc); text-underline-offset: 3px; }
 
 /* a place's name with its share button beside it */
 .hrow { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
@@ -1085,7 +1086,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 /* the result */
 .ddone { overflow-y: auto; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 6px 2px 8px; }
 .ddone > * { animation: d-title .55s var(--de) both; } .ddone > :nth-child(2) { animation-delay: .06s; } .ddone > :nth-child(3) { animation-delay: .14s; } .ddone > :nth-child(4) { animation-delay: .18s; } .ddone > :nth-child(5) { animation-delay: .26s; } .ddone > :nth-child(6) { animation-delay: .3s; }
-.dk { font-size: 15px; font-weight: 700; color: var(--acc-ink); margin-bottom: 10px; } .dk2 { font-size: 14px; font-weight: 600; color: var(--soft); margin: 22px 0 6px; }
+.dk { font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 10px; } .dk2 { font-size: 14px; font-weight: 600; color: var(--soft); margin: 22px 0 6px; }
 .dwin { position: relative; width: min(100%, 560px); aspect-ratio: 4 / 3; max-height: 46dvh; border-radius: 26px; overflow: hidden; box-shadow: var(--lift-hi); flex: none; background: var(--skel); }
 .dwt { position: absolute; left: 0; right: 0; bottom: 0; padding: 64px 20px 18px; text-align: left; color: #fff; background: linear-gradient(to top, oklch(0.1 0.01 255 / .88), transparent); display: flex; flex-direction: column; gap: 2px; }
 .dwt b { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; } .dwt span { font-size: 14px; opacity: .88; }
