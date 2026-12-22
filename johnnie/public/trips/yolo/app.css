@@ -235,7 +235,9 @@ svg.i { flex: none; display: block; }
 .grab { width: 36px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto; position: relative; top: 8px; }
 .sheet .hero { margin: 18px 16px 0; aspect-ratio: 16 / 10; border-radius: 18px; clip-path: inset(0 round 18px); }
 .sheet .in { padding: 28px 22px 8px; }
-.where { display: flex; align-items: center; gap: 5px; font-size: 13.5px; color: var(--soft); flex-wrap: wrap; }
+.where { display: flex; align-items: center; gap: 5px; font-size: 13.5px; color: var(--soft); min-width: 0; }
+.where > svg, .where > .kind { flex: none; }
+.wt1 { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* the place shortens, so its tag stays on the same line */
 .kind { font-size: 12px; font-weight: 600; color: var(--ink); padding: 2px 8px; border-radius: 999px; background: var(--fill); margin-left: 4px; }
 .sheet h2 { font-size: clamp(25px, 7.8vw, 30px); line-height: 1.04; font-weight: 700; letter-spacing: -0.02em; margin: 10px 0 14px; }
 .line { font-size: 17.5px; font-weight: 500; line-height: 1.45; max-width: 52ch; text-wrap: pretty; }
@@ -246,7 +248,7 @@ svg.i { flex: none; display: block; }
 .row .v { font-weight: 600; text-align: right; }
 .hostnote { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; line-height: 1.4; color: var(--acc-ink); padding: 10px 12px; border-radius: 12px; background: color-mix(in oklch, var(--acc) 10%, transparent); margin-top: 12px; }
 .hostnote svg { margin-top: 2px; }
-.sheet h3 { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; margin: 44px 0 16px; }
+.sheet h3 { display: flex; align-items: center; gap: 11px; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; margin: 44px 0 16px; }
 .sheet h3 svg { color: var(--soft); }
 .catch { font-size: 15px; line-height: 1.45; }
 .pcs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
@@ -276,8 +278,13 @@ svg.i { flex: none; display: block; }
 @media (hover: hover) and (pointer: fine) { .qa:hover { background: color-mix(in oklch, var(--fill), var(--ink) 6%); } }
 .facts, .weblinks { list-style: none; }
 .facts li:first-child, .weblinks li:first-child, .units li:first-child { border-top: 0; }
-.facts li { display: grid; grid-template-columns: 17px 1fr; gap: 14px; padding: 15px 0; border-top: 1px solid var(--line); font-size: 14.5px; line-height: 1.5; }
+.facts li { display: grid; grid-template-columns: 17px 1fr; gap: 11px; padding: 15px 0; border-top: 1px solid var(--line); font-size: 14.5px; line-height: 1.5; }
 .facts li > svg { color: var(--soft); margin-top: 2px; }
+/* one text edge down the section: a heading, its rows and the links all start at the same place, and so do the lines between them */
+.facts li, .weblinks li { position: relative; }
+.facts li + li, .weblinks li + li { border-top-color: transparent; }
+.facts li + li::before, .weblinks li + li::before { content: ''; position: absolute; left: 28px; right: 0; top: -1px; border-top: 1px solid var(--line); }
+.weblinks li { padding-left: 28px; }
 .facts b, .weblinks b { display: block; font-weight: 600; margin-bottom: 2px; }
 .facts a { color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
 .weblinks li { border-top: 1px solid var(--line); }
@@ -322,7 +329,9 @@ svg.i { flex: none; display: block; }
 img.ld.ld { background: linear-gradient(100deg, transparent 30%, var(--sheen) 50%, transparent 70%) var(--skel); background-size: 250% 100%; animation: sheen 1.5s linear infinite; }
 /* a photo that failed leaves its quiet placeholder, never a broken-image icon */
 img.bad { visibility: hidden; }
-img.fi { animation: img-in .35s var(--ease); }
+/* while a photo is downloading its pixels are kept out of the frame, so it never paints in strips from the top: it arrives whole */
+img.wt, img.ld { object-position: -300vw 0 !important; }
+img.fi { animation: img-in .6s ease-out; }
 @keyframes sheen { from { background-position: 100% 0; } to { background-position: -150% 0; } }
 @keyframes img-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { img.ld.ld { animation: none; } }
@@ -584,7 +593,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   @keyframes pane-in { from { opacity: 0; transform: translateY(6px); } }
   .pbar { position: sticky; top: 0; z-index: var(--z-sticky); margin: -14px -28px 0; padding: 12px 28px; background: var(--bg); }
   .phead h2 { font-size: 34px; line-height: 1.05; font-weight: 700; letter-spacing: -0.02em; margin: 6px 0 8px; text-wrap: balance; }
-  .phead .where { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--soft); font-size: 14.5px; }
+  .phead .where { display: flex; align-items: center; gap: 6px; color: var(--soft); font-size: 14.5px; }
   .phead .kind { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--fill); color: var(--ink); }
   .mosaic { position: relative; display: grid; gap: 8px; margin: 20px 0 28px; height: clamp(320px, 46cqw, 520px); border-radius: 18px; overflow: hidden; clip-path: inset(0 round 18px); }
   .mosaic.m5 { grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 1fr 1fr; }
@@ -602,7 +611,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .pmain .about.clamp { margin-bottom: 0; }
   .pmain .aboutw { margin-bottom: 6px; }
   .pmain .qas { margin-top: 18px; }
-  .pmain h3 { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; margin: 26px 0 16px; padding-top: 28px; border-top: 1px solid var(--line); }
+  .pmain h3 { display: flex; align-items: center; gap: 11px; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; margin: 26px 0 16px; padding-top: 28px; border-top: 1px solid var(--line); }
   .pmain h3 svg { color: var(--soft); }
   /* the answer bar stays at the bottom of the pane while you read */
   /* the answer buttons float as one small pill at the bottom of the pane, not a full-width bar */
@@ -1151,3 +1160,5 @@ p, li, dd, .hint, .fine, .catch, small { text-wrap: pretty; }
 @media (hover: none) { .lphead .link { padding-block: 8px; } }
 .nm .p1 i { font-style: normal; }
 .pc b, .peek b { text-wrap: balance; }
+.aboutmore { padding-inline: 0; }
+#filters .chips.sel .chip span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
