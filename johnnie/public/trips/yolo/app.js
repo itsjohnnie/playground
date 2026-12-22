@@ -16,12 +16,16 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
 // ── vocabulary ───────────────────────────────────────
 const KINDS = [['beach', 'Beach'], ['lake', 'Lake'], ['countryside', 'Countryside'], ['coast', 'Coast'], ['mountains', 'Mountains']];
-const WHERE = ['Caribbean', 'Americas', 'Europe', 'Africa', 'Indian Ocean', 'Pacific', 'Asia'];
+const WHERE = ['Caribbean', 'Americas', 'Europe', 'Africa', 'Asia & Indian Ocean', 'Pacific'];
+// people choose Asia and the Indian Ocean as one; the places keep their own region, which the map uses to pick where it opens
+const groupOf = (r) => (r === 'Asia' || r === 'Indian Ocean' ? 'Asia & Indian Ocean' : r);
 const TAGS = [['white_sand', 'White sand'], ['calm_water', 'Calm water'], ['kids_club', 'Kids club'], ['nanny', 'Babysitting'], ['pool', 'Pool'], ['villa', 'Whole house'], ['all_inclusive', 'All-inclusive']];
+// two more must-haves are read from the travel details: nonstop from this household's own airport, and an hour or less from landing to the door
+const TRAVEL = [['nonstop', 'Nonstop flight'], ['near_airport', 'Near the airport']];
 const STAYS = [['hotel', 'Hotel'], ['rental', 'Airbnb']];
 const STAY_ICON = { hotel: 'building', rental: 'home' };
 // one icon for every option in the filter panel
-const FILTER_TAG_ICON = { white_sand: 'sparkles', calm_water: 'waves', kids_club: 'baby', nanny: 'users', pool: 'pool', villa: 'home', all_inclusive: 'infinity' };
+const FILTER_TAG_ICON = { white_sand: 'sparkles', calm_water: 'waves', kids_club: 'baby', nanny: 'users', pool: 'pool', villa: 'home', all_inclusive: 'infinity', nonstop: 'plane', near_airport: 'car' };
 const SHOW_ICON = { all: 'grid', todo: 'clock', ours: 'heart', loved: 'users' };
 const stayOf = (o) => ((o.tags || []).includes('rental') ? 'rental' : 'hotel');
 const QUICK = ['white_sand', 'calm_water', 'kids_club'];
@@ -30,7 +34,7 @@ const SORTS = [['suggested', 'Suggested'], ['loved', 'Most loved'], ['near', 'Cl
 const KIND = Object.fromEntries(KINDS), TAG = Object.fromEntries(TAGS);
 const ON = { restaurant: 'Restaurant', chef: 'Chef', nanny: 'Nanny', spa: 'Spa' };
 const MODES = ['map', 'explore', 'swipe', 'answers', 'settings'];
-const WHERE_ES = { Caribbean: 'Caribe', Americas: 'América', Europe: 'Europa', Africa: 'África', 'Indian Ocean': 'Océano Índico', Pacific: 'Pacífico', Asia: 'Asia' };
+const WHERE_ES = { Caribbean: 'Caribe', Americas: 'América', Europe: 'Europa', Africa: 'África', 'Asia & Indian Ocean': 'Asia y Océano Índico', Pacific: 'Pacífico' };
 
 // ── language ─────────────────────────────────────────
 // English or Spanish (neutral, for Argentina and Spain alike). Each device remembers its choice;
@@ -59,7 +63,7 @@ const ES = {
   'Previous photo': 'Foto anterior', 'Next photo': 'Foto siguiente', 'Zoom in': 'Acercar', 'Zoom out': 'Alejar', 'Show all': 'Ver todo',
   'You love it': 'Te encanta', 'Love it': 'Me encanta', Close: 'Cerrar', 'Your room': 'Tu habitación', 'Who likes it': 'A quién le gusta', 'Nobody yet': 'A nadie todavía',
   'With flights': 'Con vuelos', 'Without flights': 'Sin vuelos', 'What it has': 'Qué tiene', 'The catch': 'Inconvenientes', 'Pros and cons': 'Pros y contras', 'Why it works': 'A favor', 'Watch out': 'En contra', 'Where everyone sleeps': 'Dónde duerme cada uno',
-  'Search the web': 'Buscar en internet', 'Not for us': 'No, gracias', 'Photo credits': 'Créditos de las fotos', 'Link copied': 'Enlace copiado', 'Share this place': 'Compartir este lugar', 'Closed then': 'Cerrado en esas fechas', Closed: 'Cerrado', 'No rate yet': 'Sin tarifa aún', 'Checked rate': 'Tarifa verificada', 'Published rate': 'Tarifa publicada', 'Rough estimate': 'Estimación aproximada', without: 'sin', 'Per night': 'Por noche', Rooms: 'Habitaciones', 'Entry rooms': 'Hab. básicas', 'One place for everyone': 'Un solo lugar para todos', 'With entry-level rooms': 'Con habitaciones básicas', 'Good to know': 'A tener en cuenta', 'Where this comes from': 'De dónde sale', Priced: 'Cotizado', 'Ask for a quote': 'Pedir cotización', 'with flights': 'con vuelos', 'without flights': 'sin vuelos', 'Price and availability': 'Precio y disponibilidad', Source: 'Fuente', solid: 'firme', fair: 'razonable', rough: 'aproximado', Dates: 'Fechas', 'For all eleven: 15 nights in July, 14 over New Year. Flights are an estimate.': 'Para los once: 15 noches en julio, 14 en Año Nuevo. Los vuelos son una estimación.', 'Partly bookable': 'Disponible en parte', Availability: 'Disponibilidad', 'Not on sale now': 'No está a la venta', 'Hide closed or not bookable': 'Ocultar cerrados o no reservables', 'Old dates, scaled': 'Fechas anteriores, ajustado', 'Not for the full dates': 'No para todas las fechas', Weather: 'El clima', 'Change your answer': 'Cambiar tu respuesta', Sort: 'Ordenar', 'You love this. Tap to undo': 'Te encanta. Toca para deshacer', 'You passed': 'Lo descartaste',
+  'Search the web': 'Buscar en internet', 'Not for us': 'No, gracias', 'Photo credits': 'Créditos de las fotos', 'Link copied': 'Enlace copiado', 'Share this place': 'Compartir este lugar', 'Closed then': 'Cerrado en esas fechas', Closed: 'Cerrado', 'No rate yet': 'Sin tarifa aún', 'Checked rate': 'Tarifa verificada', 'Published rate': 'Tarifa publicada', 'Rough estimate': 'Estimación aproximada', without: 'sin', 'Per night': 'Por noche', Rooms: 'Habitaciones', 'Entry rooms': 'Hab. básicas', 'One place for everyone': 'Un solo lugar para todos', 'With entry-level rooms': 'Con habitaciones básicas', 'Good to know': 'A tener en cuenta', 'Where this comes from': 'De dónde sale', Priced: 'Cotizado', 'Ask for a quote': 'Pedir cotización', 'with flights': 'con vuelos', 'without flights': 'sin vuelos', 'Price and availability': 'Precio y disponibilidad', Source: 'Fuente', solid: 'firme', fair: 'razonable', rough: 'aproximado', Dates: 'Fechas', 'For all eleven: 15 nights in July, 14 over New Year. Flights are an estimate.': 'Para los once: 15 noches en julio, 14 en Año Nuevo. Los vuelos son una estimación.', 'Partly bookable': 'Disponible en parte', Availability: 'Disponibilidad', 'Nonstop flight': 'Vuelo directo', 'Near the airport': 'Cerca del aeropuerto', 'Not on sale now': 'No está a la venta', 'Hide closed or not bookable': 'Ocultar cerrados o no reservables', 'Old dates, scaled': 'Fechas anteriores, ajustado', 'Not for the full dates': 'No para todas las fechas', Weather: 'El clima', 'Change your answer': 'Cambiar tu respuesta', Sort: 'Ordenar', 'You love this. Tap to undo': 'Te encanta. Toca para deshacer', 'You passed': 'Lo descartaste',
   Has: 'Tiene', Yes: 'Sí', Pass: 'Paso', 'Go again': 'Empezar de nuevo', 'Back to the last one': 'Volver al anterior', 'More about this place': 'Más sobre este lugar',
   'Most loved so far': 'El más votado por ahora', 'Who has answered': 'Quién ha respondido', 'Places with answers': 'Lugares con respuestas', 'No answers yet': 'Aún no hay respuestas', 'Go one by one': 'Verlos uno a uno',
   'Type of stay': 'Tipo de alojamiento', 'The map didn’t load. Check your connection and try again.': 'El mapa no cargó. Revisa tu conexión y vuelve a intentarlo.', 'Try again': 'Reintentar', 'Nothing in this part of the map': 'No hay nada en esta parte del mapa', 'Zoom out or move the map.': 'Aleja el mapa o muévelo.', 'All places': 'Todos los lugares', 'Open photo': 'Abrir foto', 'What do you think?': '¿Qué te parece?', 'Kind of place': 'Tipo de lugar', Where: 'Dónde', 'Must have': 'Tiene que tener', Show: 'Mostrar', 'Price with flights': 'Precio con vuelos', 'Highest price': 'Precio máximo', 'Any price': 'Cualquier precio', 'None match': 'Ninguno coincide',
@@ -98,7 +102,7 @@ const S = {
   sel: null, open: null, deckAt: 0, deckIds: [], busy: false, dragging: false,
   pane: null, refit: false, area: false, hot: null, listY: 0, pi: {}, f: loadFilters(),
 };
-function loadFilters() { try { return { ...F0, ...JSON.parse(localStorage.getItem(FILTER_STORE) || '{}') }; } catch { return { ...F0 }; } }
+function loadFilters() { try { const f = { ...F0, ...JSON.parse(localStorage.getItem(FILTER_STORE) || '{}') }; f.where = [...new Set((f.where || []).map(groupOf))]; return f; } catch { return { ...F0 }; } }
 const saveFilters = () => localStorage.setItem(FILTER_STORE, JSON.stringify(S.f));
 
 // ── helpers ──────────────────────────────────────────
@@ -224,11 +228,15 @@ const lookUp = (o) => `https://www.google.com/search?q=${encodeURIComponent(`${o
 // ── filters ──────────────────────────────────────────
 // host only: closed on the chosen dates, or bookable for only part of them
 const unavailable = (o) => !!(o.price && (o.price.closed || o.price.part));
+const hasTag = (o, t) => { const w = o.info?.way;
+  if (t === 'nonstop') return w?.routes?.[me().id]?.legs?.length === 1;
+  if (t === 'near_airport') return w?.transfer?.mins != null && w.transfer.mins <= 60;
+  return (o.tags || []).includes(t); };
 function matches(o, f = S.f) {
   if (f.stay && stayOf(o) !== f.stay) return false;
   if (f.kind.length && !f.kind.includes(o.kind || 'beach')) return false;
-  if (f.where.length && !f.where.includes(o.region)) return false;
-  if (f.tags.some((t) => !(o.tags || []).includes(t))) return false;
+  if (f.where.length && !f.where.includes(groupOf(o.region))) return false;
+  if (f.tags.some((t) => !hasTag(o, t))) return false;
   if (f.show === 'todo' && myVote(o.id)) return false;
   if (f.show === 'ours' && !likes(myVote(o.id))) return false;
   if (f.show === 'loved' && !yesFrom(o).length) return false;
@@ -1327,7 +1335,7 @@ function answersView(compact) {
   const nos = (o) => hh().filter((h) => vote(h.id, o.id) === 'no').length;
   const short = rows.filter((o) => yesFrom(o).length >= 2 && !nos(o)), split = rows.filter((o) => yesFrom(o).length && nos(o)), out = rows.filter((o) => !yesFrom(o).length && nos(o));
   const mini = (list, empty) => (list.length ? `<ul class="mini">${list.map((o, n) => `<li${n >= 6 ? ' class="x"' : ''}><button data-open="${esc(o.id)}"><img src="${esc(thumb(o))}" alt="" loading="lazy"><span><b>${esc(o.name)}</b><small>${esc(o.island)}${host && o.price ? ` · ${priceTag(o.price)}` : ''}</small></span></button></li>`).join('')}</ul>${list.length > 6 ? `<button class="minimore" data-minimore aria-expanded="false"><span class="a">${isEs() ? `Ver ${list.length - 6} más` : `Show ${list.length - 6} more`}</span><span class="b">${isEs() ? 'Ver menos' : 'Show fewer'}</span>${icon('chevron', 15, 2.2)}</button>` : ''}` : `<p class="hint">${empty}</p>`);
-  const byReg = WHERE.map((r) => [r, vis.filter((o) => o.region === r).reduce((a, o) => a + yesFrom(o).length, 0), vis.filter((o) => o.region === r).length]).filter((x) => x[2]), top1 = Math.max(1, ...byReg.map((x) => x[1]));
+  const byReg = WHERE.map((r) => [r, vis.filter((o) => groupOf(o.region) === r).reduce((a, o) => a + yesFrom(o).length, 0), vis.filter((o) => groupOf(o.region) === r).length]).filter((x) => x[2]), top1 = Math.max(1, ...byReg.map((x) => x[1]));
   const liked = rows.filter((o) => yesFrom(o).length), pr = liked.map((o) => o.price && top(o.price.w)).filter(Boolean).sort((a, b) => a - b);
   const stat = (n, l) => `<div><b>${n}</b><span>${l}</span></div>`;
   const leftExtra = compact ? '' : `<div class="card stats">${stat(short.length, isEs() ? 'en la lista corta' : 'on the shortlist')}${stat(split.length, isEs() ? 'con opiniones divididas' : 'split opinions')}${stat(out.length, isEs() ? 'descartados' : 'ruled out')}${stat(rest, isEs() ? 'sin respuestas' : 'no answers yet')}</div>
@@ -1422,10 +1430,10 @@ function filtersSheet(keep) {
   const n = visible().length;
   d.innerHTML = `<div class="grab" aria-hidden="true"></div>
     <div class="fh"><h2 id="filters-h">${tx('Filters')}</h2><button class="iconbtn" data-close aria-label="${tx('Close')}">${icon('x', 20, 2)}</button></div>
-    <h3>${tx('Where')}</h3><div class="chips sel">${WHERE.map((w) => chip(f.where.includes(w), `data-where="${esc(w)}"`, `${icon('pin', 17, 2)}<span>${isEs() ? WHERE_ES[w] : w}</span>`)).join('')}</div>
+    <h3>${tx('Where')}</h3><div class="chips sel">${WHERE.map((w) => chip(f.where.includes(w), `data-where="${esc(w)}"`, `${icon('pin', 17, 2)}<span>${isEs() ? WHERE_ES[w] : esc(w)}</span>`)).join('')}</div>
     <h3>${tx('Type of stay')}</h3><div class="chips sel c2">${STAYS.map(([k, l]) => chip(f.stay === k, `data-stay="${k}"`, `${icon(STAY_ICON[k], 17, 2)}<span>${tx(l)}</span>`)).join('')}</div>
     <h3>${tx('Kind of place')}</h3><div class="chips sel">${KINDS.map(([k, l]) => chip(f.kind.includes(k), `data-kind="${k}"`, `${icon(KIND_ICON[k], 17, 2)}<span>${tx(l)}</span>`)).join('')}</div>
-    <h3>${tx('Must have')}</h3><div class="chips sel">${TAGS.map(([t, l]) => chip(f.tags.includes(t), `data-tag="${t}"`, `${icon(FILTER_TAG_ICON[t], 17, 2)}<span>${tx(l)}</span>`)).join('')}</div>
+    <h3>${tx('Must have')}</h3><div class="chips sel">${[...TAGS, ...TRAVEL].map(([t, l]) => chip(f.tags.includes(t), `data-tag="${t}"`, `${icon(FILTER_TAG_ICON[t], 17, 2)}<span>${tx(l)}</span>`)).join('')}</div>
     <h3>${tx('Show')}</h3><div class="chips sel c2">${SHOW.map(([k, l]) => chip(f.show === k, `data-show="${k}"`, `${icon(SHOW_ICON[k], 17, 2)}<span>${tx(l)}</span>`)).join('')}</div>
     ${host ? `<div class="fhost"><p class="fhl">${onlyYou()}</p>
       <button class="fsw" role="switch" aria-checked="${!!f.avail}" data-avail><span><b>${tx('Hide closed or not bookable')}</b><small>${isEs() ? `${opts().filter(unavailable).length} lugares para ${seasonName(season())}` : `${opts().filter(unavailable).length} places for ${seasonName(season())}`}</small></span><i aria-hidden="true"></i></button>` : ''}
