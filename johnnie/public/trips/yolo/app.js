@@ -16,12 +16,12 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
 // ── vocabulary ───────────────────────────────────────
 const KINDS = [['beach', 'Beach'], ['lake', 'Lake'], ['countryside', 'Countryside'], ['coast', 'Coast'], ['mountains', 'Mountains']];
-const WHERE = ['Caribbean', 'Americas', 'Europe', 'Africa', 'Asia & Indian Ocean', 'Pacific'];
-// people choose Asia and the Indian Ocean as one; the places keep their own region, which the map uses to pick where it opens
-const groupOf = (r) => (r === 'Asia' || r === 'Indian Ocean' ? 'Asia & Indian Ocean' : r);
+const WHERE = ['Caribbean', 'Americas', 'Europe', 'Africa', 'Asia', 'Pacific'];
+// "Asia" also covers the Indian Ocean; the places keep their own region, which the map uses to pick where it opens
+const groupOf = (r) => (r === 'Indian Ocean' || r === 'Asia & Indian Ocean' ? 'Asia' : r);
 const TAGS = [['white_sand', 'White sand'], ['calm_water', 'Calm water'], ['kids_club', 'Kids club'], ['nanny', 'Babysitting'], ['pool', 'Pool'], ['villa', 'Whole house'], ['all_inclusive', 'All-inclusive']];
 // two more must-haves are read from the travel details: nonstop from this household's own airport, and an hour or less from landing to the door
-const TRAVEL = [['nonstop', 'Nonstop flight'], ['near_airport', 'Near the airport']];
+const TRAVEL = [['nonstop', 'Nonstop flight'], ['near_airport', 'Near airport']];
 const STAYS = [['hotel', 'Hotel'], ['rental', 'Airbnb']];
 const STAY_ICON = { hotel: 'building', rental: 'home' };
 // one icon for every option in the filter panel
@@ -34,7 +34,7 @@ const SORTS = [['suggested', 'Suggested'], ['loved', 'Most loved'], ['near', 'Cl
 const KIND = Object.fromEntries(KINDS), TAG = Object.fromEntries(TAGS);
 const ON = { restaurant: 'Restaurant', chef: 'Chef', nanny: 'Nanny', spa: 'Spa' };
 const MODES = ['map', 'explore', 'swipe', 'answers', 'settings'];
-const WHERE_ES = { Caribbean: 'Caribe', Americas: 'América', Europe: 'Europa', Africa: 'África', 'Asia & Indian Ocean': 'Asia y Océano Índico', Pacific: 'Pacífico' };
+const WHERE_ES = { Caribbean: 'Caribe', Americas: 'América', Europe: 'Europa', Africa: 'África', Asia: 'Asia', Pacific: 'Pacífico' };
 
 // ── language ─────────────────────────────────────────
 // English or Spanish (neutral, for Argentina and Spain alike). Each device remembers its choice;
@@ -51,7 +51,7 @@ function setFav(c) { if (!FAVS.includes(c)) return; FAV = c; localStorage.setIte
 const ES = {
   Beach: 'Playa', Lake: 'Lago', Countryside: 'Campo', Coast: 'Costa', Mountains: 'Montaña',
   'White sand': 'Arena blanca', 'Calm water': 'Agua tranquila', 'Kids club': 'Club infantil', Babysitting: 'Niñera', Pool: 'Piscina', 'Whole house': 'Casa entera', 'All-inclusive': 'Todo incluido',
-  Everything: 'Todos', 'Not answered': 'Sin responder', 'We said yes': 'Nos gustan', 'Anyone said yes': 'Le gustan a alguien',
+  Everything: 'Todos', 'Not answered': 'Sin responder', 'We said yes': 'Nos gustan', 'Anyone said yes': 'Con algún sí',
   Suggested: 'Sugeridos', 'Most loved': 'Más votados', 'Closest to us': 'Más cerca de nosotros', 'Farthest from us': 'Más lejos de nosotros', 'Lowest price': 'Más baratos', 'Highest price': 'Más caros', 'A to Z': 'De la A a la Z',
   Restaurant: 'Restaurante', Chef: 'Chef', Nanny: 'Niñera', Spa: 'Spa',
   Map: 'Mapa', Explore: 'Explorar', 'One by one': 'Uno a uno', Answers: 'Respuestas', Settings: 'Ajustes',
@@ -63,7 +63,7 @@ const ES = {
   'Previous photo': 'Foto anterior', 'Next photo': 'Foto siguiente', 'Zoom in': 'Acercar', 'Zoom out': 'Alejar', 'Show all': 'Ver todo',
   'You love it': 'Te encanta', 'Love it': 'Me encanta', Close: 'Cerrar', 'Your room': 'Tu habitación', 'Who likes it': 'A quién le gusta', 'Nobody yet': 'A nadie todavía',
   'With flights': 'Con vuelos', 'Without flights': 'Sin vuelos', 'What it has': 'Qué tiene', 'The catch': 'Inconvenientes', 'Pros and cons': 'Pros y contras', 'Why it works': 'A favor', 'Watch out': 'En contra', 'Where everyone sleeps': 'Dónde duerme cada uno',
-  'Search the web': 'Buscar en internet', 'Not for us': 'No, gracias', 'Photo credits': 'Créditos de las fotos', 'Link copied': 'Enlace copiado', 'Share this place': 'Compartir este lugar', 'Closed then': 'Cerrado en esas fechas', Closed: 'Cerrado', 'No rate yet': 'Sin tarifa aún', 'Checked rate': 'Tarifa verificada', 'Published rate': 'Tarifa publicada', 'Rough estimate': 'Estimación aproximada', without: 'sin', 'Per night': 'Por noche', Rooms: 'Habitaciones', 'Entry rooms': 'Hab. básicas', 'One place for everyone': 'Un solo lugar para todos', 'With entry-level rooms': 'Con habitaciones básicas', 'Good to know': 'A tener en cuenta', 'Where this comes from': 'De dónde sale', Priced: 'Cotizado', 'Ask for a quote': 'Pedir cotización', 'with flights': 'con vuelos', 'without flights': 'sin vuelos', 'Price and availability': 'Precio y disponibilidad', Source: 'Fuente', solid: 'firme', fair: 'razonable', rough: 'aproximado', Dates: 'Fechas', 'For all eleven: 15 nights in July, 14 over New Year. Flights are an estimate.': 'Para los once: 15 noches en julio, 14 en Año Nuevo. Los vuelos son una estimación.', 'Partly bookable': 'Disponible en parte', Availability: 'Disponibilidad', 'Nonstop flight': 'Vuelo directo', 'Near the airport': 'Cerca del aeropuerto', 'Not on sale now': 'No está a la venta', 'Hide closed or not bookable': 'Ocultar cerrados o no reservables', 'Old dates, scaled': 'Fechas anteriores, ajustado', 'Not for the full dates': 'No para todas las fechas', Weather: 'El clima', 'Change your answer': 'Cambiar tu respuesta', Sort: 'Ordenar', 'You love this. Tap to undo': 'Te encanta. Toca para deshacer', 'You passed': 'Lo descartaste',
+  'Search the web': 'Buscar en internet', 'Not for us': 'No, gracias', 'Photo credits': 'Créditos de las fotos', 'Link copied': 'Enlace copiado', 'Share this place': 'Compartir este lugar', 'Closed then': 'Cerrado en esas fechas', Closed: 'Cerrado', 'No rate yet': 'Sin tarifa aún', 'Checked rate': 'Tarifa verificada', 'Published rate': 'Tarifa publicada', 'Rough estimate': 'Estimación aproximada', without: 'sin', 'Per night': 'Por noche', Rooms: 'Habitaciones', 'Entry rooms': 'Hab. básicas', 'One place for everyone': 'Un solo lugar para todos', 'With entry-level rooms': 'Con habitaciones básicas', 'Good to know': 'A tener en cuenta', 'Where this comes from': 'De dónde sale', Priced: 'Cotizado', 'Ask for a quote': 'Pedir cotización', 'with flights': 'con vuelos', 'without flights': 'sin vuelos', 'Price and availability': 'Precio y disponibilidad', Source: 'Fuente', solid: 'firme', fair: 'razonable', rough: 'aproximado', Dates: 'Fechas', 'For all eleven: 15 nights in July, 14 over New Year. Flights are an estimate.': 'Para los once: 15 noches en julio, 14 en Año Nuevo. Los vuelos son una estimación.', 'Partly bookable': 'Disponible en parte', Availability: 'Disponibilidad', 'Nonstop flight': 'Vuelo directo', 'Near airport': 'Traslado corto', 'Not on sale now': 'No está a la venta', 'Hide closed or not bookable': 'Ocultar cerrados o no reservables', 'Old dates, scaled': 'Fechas anteriores, ajustado', 'Not for the full dates': 'No para todas las fechas', Weather: 'El clima', 'Change your answer': 'Cambiar tu respuesta', Sort: 'Ordenar', 'You love this. Tap to undo': 'Te encanta. Toca para deshacer', 'You passed': 'Lo descartaste',
   Has: 'Tiene', Yes: 'Sí', Pass: 'Paso', 'Go again': 'Empezar de nuevo', 'Back to the last one': 'Volver al anterior', 'More about this place': 'Más sobre este lugar',
   'Most loved so far': 'El más votado por ahora', 'Who has answered': 'Quién ha respondido', 'Places with answers': 'Lugares con respuestas', 'No answers yet': 'Aún no hay respuestas', 'Go one by one': 'Verlos uno a uno',
   'Type of stay': 'Tipo de alojamiento', 'The map didn’t load. Check your connection and try again.': 'El mapa no cargó. Revisa tu conexión y vuelve a intentarlo.', 'Try again': 'Reintentar', 'Nothing in this part of the map': 'No hay nada en esta parte del mapa', 'Zoom out or move the map.': 'Aleja el mapa o muévelo.', 'All places': 'Todos los lugares', 'Open photo': 'Abrir foto', 'What do you think?': '¿Qué te parece?', 'Kind of place': 'Tipo de lugar', Where: 'Dónde', 'Must have': 'Tiene que tener', Show: 'Mostrar', 'Price with flights': 'Precio con vuelos', 'Highest price': 'Precio máximo', 'Any price': 'Cualquier precio', 'None match': 'Ninguno coincide',
@@ -1086,7 +1086,7 @@ function detail(o, inDialog = false) {
     ${inDialog ? `<button class="iconbtn close" data-close-detail aria-label="${tx('Close')}">${icon('x', 20, 2)}</button><button class="iconbtn close shr2" data-shareplace="${esc(o.id)}" aria-label="${tx('Share this place')}">${icon('share', 18)}</button><span class="grab ongal" aria-hidden="true"></span>` : fl ? `<button class="iconbtn close" data-unsel aria-label="${tx('Close')}">${icon('x', 20, 2)}</button>` : '<div class="grab" aria-hidden="true"></div>'}
     ${gallery(o, 'hero')}
     <div class="in">
-      <p class="where">${icon('pin', 15, 2)} ${esc(where(o))}${o.kind ? ` <span class="kind">${esc(tx(KIND[o.kind] || ''))}</span>` : ''}</p>
+      <p class="where">${icon('pin', 15, 2)} <span class="wt1" title="${esc(where(o))}">${esc(where(o))}</span>${o.kind ? ` <span class="kind">${esc(tx(KIND[o.kind] || ''))}</span>` : ''}</p>
       <div class="hrow"><h2>${esc(o.name)}</h2>${shareBtn(o)}</div>
       <p class="line">${esc(o.line)}</p>
       ${aboutBlock(o)}
@@ -1142,7 +1142,7 @@ function paneDetail(o) {
   const mv = myVote(o.id), p = o.price, ys = yesFrom(o);
   return `<article class="pane">
     <div class="pbar"><button class="btn sm" data-unsel>${icon('back', 17, 2)} ${tx('All places')}</button></div>
-    <header class="phead"><div class="hrow"><h2>${esc(o.name)}</h2>${shareBtn(o)}</div><p class="where">${icon('pin', 15, 2)} ${esc(where(o))}${o.kind ? ` <span class="kind">${esc(tx(KIND[o.kind] || ''))}</span>` : ''}${stayOf(o) === 'rental' ? ' <span class="kind">Airbnb</span>' : ''}</p></header>
+    <header class="phead"><div class="hrow"><h2>${esc(o.name)}</h2>${shareBtn(o)}</div><p class="where">${icon('pin', 15, 2)} <span class="wt1" title="${esc(where(o))}">${esc(where(o))}</span>${o.kind ? ` <span class="kind">${esc(tx(KIND[o.kind] || ''))}</span>` : ''}${stayOf(o) === 'rental' ? ' <span class="kind">Airbnb</span>' : ''}</p></header>
     ${mosaic(o)}
     <div class="pmain">
       <p class="line">${esc(o.line)}</p>
@@ -1344,7 +1344,7 @@ function answersView(compact) {
   const insights = compact ? '' : `<div class="ins">
     ${duelCards().group}
     <div class="card c-short"><h2>${isEs() ? 'Lista corta' : 'Shortlist'}</h2><p class="hint">${isEs() ? 'Les gusta a dos familias o más y nadie dijo que no.' : 'Liked by two or more households, and nobody said no.'}</p>${mini(short, isEs() ? 'Todavía no hay ninguno.' : 'None yet.')}</div>
-    <div class="card c-split"><h2>${isEs() ? 'Opiniones divididas' : 'Split opinions'}</h2><p class="hint">${isEs() ? 'A alguien le gusta y alguien dijo que no.' : 'Someone likes it and someone said no.'}</p>${mini(split, isEs() ? 'Ninguno por ahora.' : 'None so far.')}</div>
+    <div class="card c-split"><h2>${isEs() ? 'Opiniones divididas' : 'Split opinions'}</h2><p class="hint">${isEs() ? 'Con algún sí y alguien dijo que no.' : 'Someone likes it and someone said no.'}</p>${mini(split, isEs() ? 'Ninguno por ahora.' : 'None so far.')}</div>
   </div>`;
   const dc = compact ? { own: '', group: '' } : duelCards();
   return `<section class="answers">
@@ -1431,9 +1431,9 @@ function filtersSheet(keep) {
   d.innerHTML = `<div class="grab" aria-hidden="true"></div>
     <div class="fh"><h2 id="filters-h">${tx('Filters')}</h2><button class="iconbtn" data-close aria-label="${tx('Close')}">${icon('x', 20, 2)}</button></div>
     <h3>${tx('Where')}</h3><div class="chips sel">${WHERE.map((w) => chip(f.where.includes(w), `data-where="${esc(w)}"`, `${icon('pin', 17, 2)}<span>${isEs() ? WHERE_ES[w] : esc(w)}</span>`)).join('')}</div>
-    <h3>${tx('Type of stay')}</h3><div class="chips sel c2">${STAYS.map(([k, l]) => chip(f.stay === k, `data-stay="${k}"`, `${icon(STAY_ICON[k], 17, 2)}<span>${tx(l)}</span>`)).join('')}</div>
     <h3>${tx('Kind of place')}</h3><div class="chips sel">${KINDS.map(([k, l]) => chip(f.kind.includes(k), `data-kind="${k}"`, `${icon(KIND_ICON[k], 17, 2)}<span>${tx(l)}</span>`)).join('')}</div>
     <h3>${tx('Must have')}</h3><div class="chips sel">${[...TAGS, ...TRAVEL].map(([t, l]) => chip(f.tags.includes(t), `data-tag="${t}"`, `${icon(FILTER_TAG_ICON[t], 17, 2)}<span>${tx(l)}</span>`)).join('')}</div>
+    <h3>${tx('Type of stay')}</h3><div class="chips sel c2">${STAYS.map(([k, l]) => chip(f.stay === k, `data-stay="${k}"`, `${icon(STAY_ICON[k], 17, 2)}<span>${tx(l)}</span>`)).join('')}</div>
     <h3>${tx('Show')}</h3><div class="chips sel c2">${SHOW.map(([k, l]) => chip(f.show === k, `data-show="${k}"`, `${icon(SHOW_ICON[k], 17, 2)}<span>${tx(l)}</span>`)).join('')}</div>
     ${host ? `<div class="fhost"><p class="fhl">${onlyYou()}</p>
       <button class="fsw" role="switch" aria-checked="${!!f.avail}" data-avail><span><b>${tx('Hide closed or not bookable')}</b><small>${isEs() ? `${opts().filter(unavailable).length} lugares para ${seasonName(season())}` : `${opts().filter(unavailable).length} places for ${seasonName(season())}`}</small></span><i aria-hidden="true"></i></button>` : ''}
@@ -1890,10 +1890,11 @@ addEventListener('pointerdown', () => document.documentElement.classList.remove(
 // no fade: it is simply there. Only a photo still on its way after a moment shows the shimmer.
 const seen = new Set();
 const fadeIns = (root) => root.querySelectorAll?.('img:not(.ld)').forEach((im) => {
-  if (im.complete || seen.has(im.src) || im._w) return;
-  im._w = setTimeout(() => { im._w = 0; if (!im.complete && im.isConnected) im.classList.add('ld'); }, 150);
+  if (im.complete || im._w) return;
+  im.classList.add('wt'); // hidden until whole; one that lands at once just appears, a slower one shimmers and then fades in
+  im._w = setTimeout(() => { im._w = 0; if (!im.complete && im.isConnected) im.classList.add('ld'); }, 120);
 });
-const loaded = (e) => { const c = e.target.classList; if (!c || e.target.tagName !== 'IMG') return; if (e.type === 'load') seen.add(e.target.src); c.toggle('bad', e.type === 'error'); if (c.contains('ld')) { c.remove('ld'); if (e.type === 'load') c.add('fi'); } };
+const loaded = (e) => { const c = e.target.classList; if (!c || e.target.tagName !== 'IMG') return; if (e.type === 'load') seen.add(e.target.src); c.toggle('bad', e.type === 'error'); c.remove('wt'); if (c.contains('ld')) { c.remove('ld'); if (e.type === 'load') c.add('fi'); } };
 document.addEventListener('load', loaded, true); document.addEventListener('error', loaded, true);
 new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) n.tagName === 'IMG' ? fadeIns(n.parentNode) : fadeIns(n); }).observe(document.body, { childList: true, subtree: true });
 // Left/Right flip the photo slider: the one in an open dialog, else the one under the pointer or the place pane's
