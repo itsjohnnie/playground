@@ -36,7 +36,7 @@ let LANG = localStorage.getItem(LANG_STORE) || '';
 const isEs = () => LANG === 'es';
 // the favourite (star) colour, chosen in Settings and kept on this device
 const FAV_STORE = 'trip27.fav', FAVS = ['teal', 'red', 'green', 'purple'];
-const FAV_NAMES = { teal: ['Teal', 'Turquesa'], red: ['Red', 'Rojo'], green: ['Green', 'Verde'], purple: ['Purple', 'Violeta'] };
+const FAV_NAMES = { teal: ['Musk', 'Musk'], red: ['Coral', 'Coral'], green: ['Green', 'Verde'], purple: ['Indigo', 'Índigo'] };
 let FAV = FAVS.includes(localStorage.getItem(FAV_STORE)) ? localStorage.getItem(FAV_STORE) : 'teal';
 document.documentElement.dataset.fav = FAV;
 function setFav(c) { if (!FAVS.includes(c)) return; FAV = c; localStorage.setItem(FAV_STORE, c); document.documentElement.dataset.fav = c; applyIcon(); render({ keepScroll: true }); }
