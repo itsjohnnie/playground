@@ -2,7 +2,7 @@
 // Every household opens its own link (…/trips/yolo/#k=<key>). The key is kept on
 // the device and sent to two Supabase functions; the host's key also returns prices.
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
-import { icon } from './icons.js?v=7';
+import { icon } from './icons.js?v=8';
 
 const app = document.getElementById('app');
 const KEY_STORE = 'trip27.key';
@@ -55,7 +55,7 @@ const ES = {
   'Previous photo': 'Foto anterior', 'Next photo': 'Foto siguiente', 'Zoom in': 'Acercar', 'Zoom out': 'Alejar', 'Show all': 'Ver todo',
   'You love it': 'Te encanta', 'Love it': 'Me encanta', Close: 'Cerrar', 'Your room': 'Tu habitación', 'Who likes it': 'A quién le gusta', 'Nobody yet': 'A nadie todavía',
   'With flights': 'Con vuelos', 'Without flights': 'Sin vuelos', 'What it has': 'Qué tiene', 'The catch': 'Inconvenientes', 'Pros and cons': 'Pros y contras', 'Why it works': 'A favor', 'Watch out': 'En contra', 'Where everyone sleeps': 'Dónde duerme cada uno',
-  'Search the web': 'Buscar en internet', 'Not for us': 'No, gracias', 'Photo credits': 'Créditos de las fotos', 'Link copied': 'Enlace copiado', 'Share this place': 'Compartir este lugar', 'Closed then': 'Cerrado en esas fechas', Closed: 'Cerrado', 'No rate yet': 'Sin tarifa aún', 'Checked rate': 'Tarifa verificada', 'Published rate': 'Tarifa publicada', 'Rough estimate': 'Estimación aproximada', without: 'sin', 'Per night': 'Por noche', Rooms: 'Habitaciones', 'Entry rooms': 'Hab. básicas', 'One place for everyone': 'Un solo lugar para todos', 'With entry-level rooms': 'Con habitaciones básicas', 'Good to know': 'A tener en cuenta', 'Where this comes from': 'De dónde sale', Priced: 'Cotizado', 'Ask for a quote': 'Pedir cotización', 'with flights': 'con vuelos', 'without flights': 'sin vuelos', 'Price and availability': 'Precio y disponibilidad', Source: 'Fuente', solid: 'firme', fair: 'razonable', rough: 'aproximado', Dates: 'Fechas', 'For all eleven: 15 nights in July, 14 over New Year. Flights are an estimate.': 'Para los once: 15 noches en julio, 14 en Año Nuevo. Los vuelos son una estimación.', 'Partly bookable': 'Disponible en parte', 'Old dates, scaled': 'Fechas anteriores, ajustado', 'Not for the full dates': 'No para todas las fechas', Weather: 'El clima', 'Change your answer': 'Cambiar tu respuesta', Sort: 'Ordenar', 'You love this. Tap to undo': 'Te encanta. Toca para deshacer', 'You passed': 'Lo descartaste',
+  'Search the web': 'Buscar en internet', 'Not for us': 'No, gracias', 'Photo credits': 'Créditos de las fotos', 'Link copied': 'Enlace copiado', 'Share this place': 'Compartir este lugar', 'Closed then': 'Cerrado en esas fechas', Closed: 'Cerrado', 'No rate yet': 'Sin tarifa aún', 'Checked rate': 'Tarifa verificada', 'Published rate': 'Tarifa publicada', 'Rough estimate': 'Estimación aproximada', without: 'sin', 'Per night': 'Por noche', Rooms: 'Habitaciones', 'Entry rooms': 'Hab. básicas', 'One place for everyone': 'Un solo lugar para todos', 'With entry-level rooms': 'Con habitaciones básicas', 'Good to know': 'A tener en cuenta', 'Where this comes from': 'De dónde sale', Priced: 'Cotizado', 'Ask for a quote': 'Pedir cotización', 'with flights': 'con vuelos', 'without flights': 'sin vuelos', 'Price and availability': 'Precio y disponibilidad', Source: 'Fuente', solid: 'firme', fair: 'razonable', rough: 'aproximado', Dates: 'Fechas', 'For all eleven: 15 nights in July, 14 over New Year. Flights are an estimate.': 'Para los once: 15 noches en julio, 14 en Año Nuevo. Los vuelos son una estimación.', 'Partly bookable': 'Disponible en parte', Availability: 'Disponibilidad', 'Not on sale now': 'No está a la venta', 'Hide closed or not bookable': 'Ocultar cerrados o no reservables', 'Old dates, scaled': 'Fechas anteriores, ajustado', 'Not for the full dates': 'No para todas las fechas', Weather: 'El clima', 'Change your answer': 'Cambiar tu respuesta', Sort: 'Ordenar', 'You love this. Tap to undo': 'Te encanta. Toca para deshacer', 'You passed': 'Lo descartaste',
   Has: 'Tiene', Yes: 'Sí', Pass: 'Paso', 'Go again': 'Empezar de nuevo', 'Back to the last one': 'Volver al anterior', 'More about this place': 'Más sobre este lugar',
   'Most loved so far': 'El más votado por ahora', 'Who has answered': 'Quién ha respondido', 'Places with answers': 'Lugares con respuestas', 'No answers yet': 'Aún no hay respuestas', 'Go one by one': 'Verlos uno a uno',
   'Type of stay': 'Tipo de alojamiento', 'The map didn’t load. Check your connection and try again.': 'El mapa no cargó. Revisa tu conexión y vuelve a intentarlo.', 'Try again': 'Reintentar', 'Nothing in this part of the map': 'No hay nada en esta parte del mapa', 'Zoom out or move the map.': 'Aleja el mapa o muévelo.', 'All places': 'Todos los lugares', 'Open photo': 'Abrir foto', 'What do you think?': '¿Qué te parece?', 'Kind of place': 'Tipo de lugar', Where: 'Dónde', 'Must have': 'Tiene que tener', Show: 'Mostrar', 'Price with flights': 'Precio con vuelos', 'Highest price': 'Precio máximo', 'Any price': 'Cualquier precio', 'None match': 'Ninguno coincide',
@@ -88,7 +88,7 @@ function setLang(l) {
 }
 
 // ── state ────────────────────────────────────────────
-const F0 = { stay: '', kind: [], where: [], tags: [], show: 'all', max: 0, sort: 'suggested' };
+const F0 = { stay: '', kind: [], where: [], tags: [], show: 'all', max: 0, avail: false, sort: 'suggested' };
 const S = {
   key: null, raw: null, board: null, mode: localStorage.getItem(MODE_STORE) || 'map',
   sel: null, open: null, deckAt: 0, deckIds: [], busy: false, dragging: false,
@@ -118,7 +118,7 @@ const seasonName = (k) => SEASONS.find((x) => x[0] === k)[isEs() ? 2 : 1];
 function seasonal(p) {
   const d = p.seasons?.[season()]; if (!d) return p;
   if (d.open === false) return { ...p, closed: true, w: null, wo: null };
-  return d.wo ? { ...p, w: d.w || d.wo, wo: d.wo, wEst: true, woEst: d.conf !== 'high' } : { ...p, unknown: true, w: null, wo: null };
+  return d.wo ? { ...p, w: d.w || d.wo, wo: d.wo, wEst: true, woEst: d.conf !== 'high' } : { ...p, unknown: true, part: !!(d.part || d.nobook), w: null, wo: null };
 }
 const priceTag = (p) => (p.closed ? tx('Closed then') : p.unknown ? tx('Ask for a quote') : money(p.w, p.wEst));
 // both seasons side by side, with what each number rests on
@@ -131,7 +131,7 @@ function seasonsBlock(p) {
     const d = p.seasons[k]; if (!d) return '';
     const src = (d.src || []).map(safe).filter(Boolean).slice(0, 3), av = isEs() ? d.availEs || d.avail : d.avail;
     const full = NIGHTS[k], of = (n) => (isEs() ? `${n} de ${full} noches` : `${n} of ${full} nights`);
-    const closed = d.open === false, tag = closed ? ['off', 'Closed'] : d.part ? ['mid', 'Partly bookable'] : !d.wo ? ['ask', 'No rate yet'] : d.scaled ? ['ask', 'Old dates, scaled'] : { high: ['ok', 'Checked rate'], medium: ['mid', 'Published rate'] }[d.conf] || ['ask', 'Rough estimate'];
+    const closed = d.open === false, tag = closed ? ['off', 'Closed'] : d.part ? ['mid', 'Partly bookable'] : d.nobook ? ['off', 'Not on sale now'] : !d.wo ? ['ask', 'No rate yet'] : d.scaled ? ['ask', 'Old dates, scaled'] : { high: ['ok', 'Checked rate'], medium: ['mid', 'Published rate'] }[d.conf] || ['ask', 'Rough estimate'];
     return `<div class="sea${k === season() ? ' on' : ''}"><div class="seah"><h4>${seasonName(k)}</h4><span class="stag ${tag[0]}">${tx(tag[1])}</span></div>
       ${closed ? `<p class="big off">${tx('Closed then')}</p>` : d.wo ? `<p class="big">${d.w ? `${money(d.w, true)} <small>${tx('with flights')}</small>` : `${money(d.wo, true)} <small>${tx('without flights')}</small>`}</p>${d.w ? `<p class="sub">${money(d.wo, d.conf !== 'high')} ${tx('without flights')}${d.nights && d.nights < full ? ` · ${of(d.nights)}` : ''}</p>` : ''}` : d.part ? `<p class="big off">${tx('Not for the full dates')}</p><p class="sub">${money(d.part.wo, true)} ${tx('without flights')} · ${of(d.part.nights)}</p>` : `<p class="big off">${tx('Ask for a quote')}</p>`}
       <dl>${d.nightly && !closed ? `<dt>${tx('Per night')}</dt><dd>${esc(cap(d.nightly))}</dd>` : ''}${(d.units || p.seasons.units) && !closed && (d.wo || d.part) ? `<dt>${tx('Rooms')}</dt><dd>${esc(cap((d.units || p.seasons.units).split(/[;(]/)[0].trim()))}</dd>` : ''}${d.base?.wo && !closed ? `<dt>${tx('Entry rooms')}</dt><dd>${money(d.base.w, true)} ${tx('with flights')}</dd>` : ''}</dl>
@@ -218,6 +218,8 @@ function practical(o) {
 const lookUp = (o) => `https://www.google.com/search?q=${encodeURIComponent(`${o.name} ${o.island}`)}`;
 
 // ── filters ──────────────────────────────────────────
+// host only: closed on the chosen dates, or bookable for only part of them
+const unavailable = (o) => !!(o.price && (o.price.closed || o.price.part));
 function matches(o, f = S.f) {
   if (f.stay && stayOf(o) !== f.stay) return false;
   if (f.kind.length && !f.kind.includes(o.kind || 'beach')) return false;
@@ -227,6 +229,7 @@ function matches(o, f = S.f) {
   if (f.show === 'ours' && !likes(myVote(o.id))) return false;
   if (f.show === 'loved' && !yesFrom(o).length) return false;
   if (isHost() && f.max && o.price && (!o.price.w || top(o.price.w) > f.max)) return false;
+  if (isHost() && f.avail && unavailable(o)) return false;
   return true;
 }
 // door to door from this household's home airport, in minutes: what "close" means here
@@ -249,7 +252,7 @@ function sorted(list) {
 const SEED = Math.random() * 1e9 | 0;
 function mix(id) { let h = SEED; for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 2654435761); return (h ^ (h >>> 15)) >>> 0; }
 const visible = () => sorted(opts().filter((o) => matches(o)));
-const activeCount = () => !!S.f.stay + S.f.kind.length + S.f.where.length + S.f.tags.length + (S.f.show !== 'all') + (isHost() && S.f.max ? 1 : 0);
+const activeCount = () => !!S.f.stay + S.f.kind.length + S.f.where.length + S.f.tags.length + (S.f.show !== 'all') + (isHost() && S.f.max ? 1 : 0) + (isHost() && S.f.avail ? 1 : 0);
 function setFilter(fn) {
   fn(S.f); saveFilters();
   S.refit = true; S.area = false;
@@ -1416,6 +1419,7 @@ function filtersSheet(keep) {
     <h3>${tx('Where')}</h3><div class="chips sel">${WHERE.map((w) => chip(f.where.includes(w), `data-where="${esc(w)}"`, isEs() ? WHERE_ES[w] : w)).join('')}</div>
     <h3>${tx('Must have')}</h3><div class="chips sel">${TAGS.map(([t, l]) => chip(f.tags.includes(t), `data-tag="${t}"`, tx(l))).join('')}</div>
     <h3>${tx('Show')}</h3><div class="chips sel">${SHOW.map(([k, l]) => chip(f.show === k, `data-show="${k}"`, tx(l))).join('')}</div>
+    ${host ? `<h3 class="hosth">${tx('Availability')} ${onlyYou()}</h3><div class="chips sel">${chip(!!f.avail, 'data-avail', tx('Hide closed or not bookable'))}</div><p class="hint fhint">${isEs() ? `Para ${seasonName(season())}: ${opts().filter(unavailable).length} lugares cerrados o que no se pueden reservar todas las noches.` : `For ${seasonName(season())}: ${opts().filter(unavailable).length} places are closed or can’t be booked for every night.`}</p>` : ''}
     ${host && hi ? `<h3 class="hosth">${tx('Price with flights')} ${onlyYou()}</h3>
       <div class="range"><input type="range" min="${lo}" max="${hi}" step="5" value="${f.max || hi}" data-max aria-label="${tx('Highest price')}"><output>${f.max && f.max < hi ? upTo(f.max) : tx('Any price')}</output></div>` : ''}
     <div class="fa"><button class="btn" data-clear ${activeCount() ? '' : 'disabled'}>${tx('Clear')}</button><button class="btn go" data-close>${n ? `${isEs() ? 'Ver' : 'Show'} ${n}` : tx('None match')}</button></div>`;
@@ -1458,7 +1462,7 @@ const DUEL_STORE = 'trip27.duel', DUEL_MAX = 32;
 const DUEL_ON = () => { try { return localStorage.getItem('trip27.duel.on') === '1'; } catch { return false; } };
 const loadTops = async () => { try { S.tops = await rpc('trip27_tops', { p_key: S.key }); } catch { S.tops = S.tops || {}; } };
 const duelPool = () => { const i = (o) => opts().indexOf(o);
-  return opts().filter((o) => likes(myVote(o.id))).sort((a, b) => (myVote(b.id) === 'love') - (myVote(a.id) === 'love') || score(b) - score(a) || i(a) - i(b)).slice(0, DUEL_MAX).map((o) => o.id); };
+  return opts().filter((o) => likes(myVote(o.id)) && !(isHost() && S.f.avail && unavailable(o))).sort((a, b) => (myVote(b.id) === 'love') - (myVote(a.id) === 'love') || score(b) - score(a) || i(a) - i(b)).slice(0, DUEL_MAX).map((o) => o.id); };
 const duelLoad = () => { try { const d = JSON.parse(localStorage.getItem(DUEL_STORE)); return d && d.k === S.key && d.ids.concat(d.next, ...d.out).every(byId) ? d : null; } catch { return null; } };
 const duelSave = (d) => { try { d ? localStorage.setItem(DUEL_STORE, JSON.stringify(d)) : localStorage.removeItem(DUEL_STORE); } catch { /* private mode */ } };
 // this round's pairs: the top seed sits out when the count is odd, then best meets worst
@@ -1487,9 +1491,9 @@ async function duelStart(fresh) {
   if (!d) { const ids = duelPool(); if (ids.length < 2) return toast(isEs() ? 'Necesitas al menos dos lugares que te gusten.' : 'You need at least two places you like.'); d = { k: S.key, ids, next: [], out: [], i: 0, r: 0, n0: ids.length, seed: ids }; duelSave(d); }
   S.duel = d; duelBusy = false; const run = ++duelRun;
   const dlg = $('#duel'), es = isEs(); $('#takeoff').close();
-  dlg.innerHTML = `<div class="dw"><header class="dh"><div class="dhl"><b class="dround"></b><span class="dcount"></span></div><button class="dundo" data-duelback hidden>${icon('undo', 16, 2.2)} ${es ? 'Deshacer' : 'Undo'}</button><button class="dx" data-close aria-label="${es ? 'Cerrar' : 'Close'}">${icon('x', 20, 2.2)}</button></header>
+  dlg.innerHTML = `<div class="dw"><header class="dh"><div class="dhl"><b class="dround"></b><span class="dcount"></span></div><button class="dundo" data-duelback hidden aria-label="${es ? 'Deshacer' : 'Undo'}">${icon('undo', 16, 2.2)}<span>${es ? 'Deshacer' : 'Undo'}</span></button><button class="dx" data-close aria-label="${es ? 'Cerrar' : 'Close'}">${icon('x', 20, 2.2)}</button></header>
     <div class="dprog"><i></i></div><div class="dstage"></div>
-    <footer class="dtray"><small>${es ? 'Siguen' : 'Through'}</small><div class="dthumbs"></div></footer></div>`;
+    <footer class="dtray"><p class="dhint">${es ? 'Elige el que prefieras' : 'Pick the one you’d rather'}</p><small>${es ? 'Siguen' : 'Through'}</small><div class="dthumbs"></div></footer></div>`;
   if (!dlg.open) dlg.showModal();
   // load everything first, with the places filling in as they arrive
   const all = [...new Set([...d.seed])], stage = $('.dstage', dlg);
@@ -1546,9 +1550,9 @@ function duelCard(o, side) {
   const el = document.createElement('div'); el.className = 'dc'; el.dataset.side = side; el.dataset.id = o.id;
   el.innerHTML = `<button class="dpick" data-duelpick="${esc(o.id)}" aria-label="${isEs() ? 'Elegir' : 'Choose'} ${esc(o.name)}"><span class="dph"></span>
       <span class="dtx">${myVote(o.id) === 'love' ? `<span class="dfav">${icon('star', 13, 2.4)} ${tx('Favorite')}</span>` : ''}<b>${esc(o.name)}</b><span class="dwh">${esc(where(o))}</span>
-        <span class="dmeta">${t ? `<span>${icon('clock', 13, 2.2)} ${wayMins(t)}</span>` : ''}${ys.length ? `<span class="faces">${ys.map((h) => `<span class="face ${vote(h.id, o.id)}">${ini(h)}</span>`).join('')}</span>` : ''}${host && o.price ? `<span class="dpr">${icon('lock', 12, 2)} ${priceTag(o.price)}</span>` : ''}</span></span>
+        <span class="dmeta">${t ? `<span>${icon('clock', 13, 2.2)} ${wayMins(t)}</span>` : ''}${ys.length ? `<span class="faces">${ys.map((h) => `<span class="face ${vote(h.id, o.id)}">${ini(h)}</span>`).join('')}</span>` : ''}${host && o.price ? `<span class="dpr">${icon('lock', 12, 2)} <span>${o.price.closed ? tx('Closed') : o.price.unknown ? (isEs() ? 'Sin precio' : 'No price') : priceTag(o.price)}</span></span>` : ''}</span></span>
       <span class="dchk" aria-hidden="true">${icon('check', 26, 2.6)}</span></button>
-    ${n > 1 ? `<span class="dbars" aria-hidden="true">${Array.from({ length: n }, (_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</span>` : ''}<kbd class="dkey" aria-hidden="true">${side === 'a' ? '←' : '→'}</kbd><button class="dinfo" data-open="${esc(o.id)}" aria-label="${tx('More about this place')}">${icon('i', 20, 2.6)}</button>`;
+    ${n > 1 ? `<span class="dbars" aria-hidden="true">${Array.from({ length: n }, (_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</span>` : ''}<kbd class="dkey" aria-hidden="true">${side === 'a' ? '←' : '→'}</kbd><button class="dinfo" data-open="${esc(o.id)}" aria-label="${tx('More about this place')}">${icon('plus', 20, 2.4)}</button>`;
   $('.dph', el).append(duelPic(duelLead(o.id)));
   return el;
 }
@@ -1642,6 +1646,25 @@ $('#duel').addEventListener('pointermove', (e) => {
 });
 $('#duel').addEventListener('pointerout', (e) => { const c = e.target.closest?.('.dc'); if (!c || c.contains(e.relatedTarget)) return; c.dataset.n = 0;
   c.querySelectorAll('.dbars i').forEach((b, k) => b.classList.toggle('on', !k)); c.querySelectorAll('.dalt').forEach((x) => { x.classList.remove('on'); setTimeout(() => x.remove(), 260); }); });
+// Swiping moves the line between the two: up lets the lower one take over, down the upper one (left and right when
+// they sit side by side). The cards follow the finger; past a third of the way, letting go makes the choice.
+{ let g = null, swiped = 0;
+  const dlg = $('#duel');
+  const reset = (p) => { p.classList.remove('drag'); p.querySelectorAll('.dc').forEach((c) => { c.style.flexGrow = ''; c.classList.remove('lead', 'trail'); }); };
+  const end = (e) => { if (!g || (e && e.pointerId !== g.id)) return; const { p, d, t0, drag, len } = g; g = null; if (!drag) return;
+    const v = Math.abs(d) / Math.max(1, performance.now() - t0), go = Math.abs(d) > len * 0.3 || (v > 0.5 && Math.abs(d) > 30), win = p.querySelector(`.dc[data-side="${d < 0 ? 'b' : 'a'}"]`);
+    swiped = performance.now(); reset(p);
+    if (go && win) duelPick(win.dataset.id); };
+  dlg.addEventListener('pointerdown', (e) => { const p = e.target.closest?.('.dpair:not(.picked)'); if (!p || duelBusy || e.target.closest('.dinfo') || (e.pointerType === 'mouse' && e.button)) return;
+    const wide = matchMedia('(min-width: 760px)').matches, r = p.getBoundingClientRect(); g = { id: e.pointerId, p, wide, x: e.clientX, y: e.clientY, d: 0, t0: performance.now(), drag: false, len: (wide ? r.width : r.height) / 2 }; });
+  dlg.addEventListener('pointermove', (e) => { if (!g || e.pointerId !== g.id) return; const dx = e.clientX - g.x, dy = e.clientY - g.y, along = g.wide ? dx : dy, across = g.wide ? dy : dx;
+    if (!g.drag) { if (Math.abs(along) < 10 || Math.abs(along) < Math.abs(across) * 1.2) return; g.drag = true; g.p.classList.add('drag'); try { g.p.setPointerCapture(e.pointerId); } catch { /* gone */ } }
+    g.d = along; const t = Math.max(-0.92, Math.min(0.92, along / g.len)), a = g.p.querySelector('.dc[data-side="a"]'), b = g.p.querySelector('.dc[data-side="b"]');
+    a.style.flexGrow = (1 + t).toFixed(3); b.style.flexGrow = (1 - t).toFixed(3);
+    const past = Math.abs(along) > g.len * 0.3; a.classList.toggle('lead', past && t > 0); b.classList.toggle('lead', past && t < 0); a.classList.toggle('trail', t < -0.08); b.classList.toggle('trail', t > 0.08); });
+  dlg.addEventListener('pointerup', end); dlg.addEventListener('pointercancel', () => { if (g) { reset(g.p); g = null; } });
+  // the tap that ends a swipe is not also a choice
+  dlg.addEventListener('click', (e) => { if (performance.now() - swiped < 350) { e.stopPropagation(); e.preventDefault(); } }, true); }
 $('#duel').addEventListener('close', () => { duelRun++; duelBusy = false; });
 addEventListener('keydown', (e) => { const dlg = $('#duel'); if (!dlg.open || $('#detail').open || e.metaKey || e.ctrlKey) return;
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { const b = dlg.querySelector(`.dpair:not(.picked) .dc[data-side="${e.key === 'ArrowLeft' ? 'a' : 'b'}"] [data-duelpick]`); if (b) { e.preventDefault(); duelPick(b.dataset.duelpick); } }
@@ -1762,6 +1785,7 @@ document.addEventListener('click', async (e) => {
   if (ds.where) return setFilter((f) => { f.where = toggle(f.where, ds.where); });
   if (ds.tag) return setFilter((f) => { f.tags = toggle(f.tags, ds.tag); });
   if (ds.show) return setFilter((f) => { f.show = f.show === ds.show ? 'all' : ds.show; });
+  if (ds.avail !== undefined) return setFilter((f) => { f.avail = !f.avail; });
   if (ds.gal) { galGo(t.parentElement.querySelector('.gal'), +ds.gal); return; }
   if (ds.world !== undefined) { if (S.pane) closePane(); return fitAll(); }
   if (ds.zin !== undefined) { S.area = true; return glMap?.zoomIn(); }
