@@ -1817,9 +1817,17 @@ const go = (mode) => { document.getElementById('toast').hidden = true; S.mode = 
   // The pill behind the current tab slides over from the old tab. It is animated by hand (not as a page
   // transition) so nothing on the page is ever held up while it moves, and a second click mid-slide just redirects it.
   const from = document.querySelector('.tabpill')?.getBoundingClientRect();
+  const tint = {}; document.querySelectorAll('.tab').forEach((t) => { tint[t.dataset.mode] = getComputedStyle(t).color; });
   render(); scrollTo(0, 0);
   const pill = document.querySelector('.tabpill'), to = pill?.getBoundingClientRect();
   if (from?.width && to?.width && !REDUCED.matches) pill.animate([{ transform: `translateX(${from.left - to.left}px) scaleX(${from.width / to.width})` }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+  // The tabs are drawn afresh, so their colours ease from what was on screen, and the new icon settles into place.
+  document.querySelectorAll('.tab').forEach((t) => {
+    const was = tint[t.dataset.mode], now = getComputedStyle(t).color;
+    if (!was || was === now) return;
+    t.animate([{ color: was }, { color: now }], { duration: 240, easing: 'ease' });
+    if (t.getAttribute('aria-current') === 'page' && !REDUCED.matches) t.querySelector('svg').animate([{ transform: 'scale(.86)' }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+  });
   arrive();
 };
 document.addEventListener('click', async (e) => {
