@@ -480,8 +480,13 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 #filters h3 { font-size: 13.5px; font-weight: 600; color: var(--soft); margin: 22px 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 /* the options sit on a grid, so every group lines up in the same columns: nothing ragged */
 #filters .chips.sel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-#filters .chips.sel .chip { justify-content: center; padding: 11px 10px; min-width: 0; }
-#filters .chips.sel .chip, #filters .fsw b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* each option leads with its icon, left-aligned, so the icons form a column and the labels start on one line */
+#filters .chips.sel .chip { justify-content: flex-start; gap: 9px; padding: 11px 14px; min-width: 0; }
+#filters .chips.sel .chip .i { flex: none; color: var(--soft); } #filters .chips.sel .chip[aria-pressed="true"] .i { color: inherit; }
+/* the label is plain text inside the pill (not a pill of its own), and a long one wraps rather than being cut */
+#filters .chips.sel .chip { white-space: normal; text-align: left; line-height: 1.2; min-height: 44px; }
+#filters .chips.sel .chip span { padding: 0; background: none; border-radius: 0; font-size: inherit; font-weight: inherit; min-width: 0; text-wrap: balance; }
+#filters .fsw b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 @media (min-width: 520px) { #filters .chips.sel:not(.c2) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 /* what only the host sees: one block, set apart by a line */
 .fhost { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
