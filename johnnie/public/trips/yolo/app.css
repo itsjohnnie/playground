@@ -282,8 +282,12 @@ svg.i { flex: none; display: block; }
 .units b { font-weight: 600; }
 .units li > span:last-child { color: var(--soft); text-align: right; }
 .units li.me .av { background: var(--acc); color: var(--on-acc); }
-.about { font-size: 15px; line-height: 1.62; margin-top: 16px; max-width: 68ch; color: var(--soft); text-wrap: pretty; }
-.about.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
+@property --fade { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.about { font-size: 15px; line-height: 1.62; margin-top: 16px; max-width: 68ch; color: var(--soft); text-wrap: wrap; }
+/* four lines, then a soft fade. The text itself is laid out the same open or closed (plain wrapping, no line-clamp),
+   so opening only adds lines and never moves a word. */
+.about.clamp { height: calc(4 * 1.62em); overflow: hidden; --fade: 2.9em; }
+.about, .fading { -webkit-mask-image: linear-gradient(#000 calc(100% - var(--fade)), transparent); mask-image: linear-gradient(#000 calc(100% - var(--fade)), transparent); }
 .aboutmore { display: inline-block; margin-top: 2px; padding-block: 8px; font-size: 14px; font-weight: 600; color: var(--ink); }
 .aboutmore .b, .aboutmore[aria-expanded="true"] .a { display: none; }
 .aboutmore[aria-expanded="true"] .b { display: inline; }
@@ -619,10 +623,10 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .allph { position: absolute; right: 14px; bottom: 14px; background: var(--card); box-shadow: var(--lift-hi); }
   .pmain { max-width: none; }
   .pmain .line { font-size: 19px; font-weight: 600; line-height: 1.4; letter-spacing: -0.01em; margin-bottom: 14px; max-width: none; text-wrap: pretty; }
-  .pmain .about { font-size: 16px; line-height: 1.65; color: var(--soft); max-width: 72ch; margin-bottom: 22px; text-wrap: pretty; }
+  .pmain .about { font-size: 16px; line-height: 1.65; color: var(--soft); max-width: 72ch; margin-bottom: 22px; }
   .pmain .rows { margin: 18px 0 0; }
   .pmain .rows .row:first-child { border-top: 0; padding-top: 4px; }
-  .pmain .about.clamp { margin-bottom: 0; }
+  .pmain .about.clamp { margin-bottom: 0; height: calc(4 * 1.65em); }
   .pmain .aboutw { margin-bottom: 6px; }
   .pmain h3 { display: flex; align-items: center; gap: 11px; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; margin: 26px 0 16px; padding-top: 28px; border-top: 1px solid var(--line); }
   .pmain h3 svg { color: var(--soft); }
@@ -1157,7 +1161,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 @media (prefers-reduced-motion: reduce) { .boot.wait > i::after { animation: none; width: 100%; opacity: .5; } }
 /* no line left with a lone word: titles split evenly, running text avoids short last lines */
 h1, h2, h3, h4, .sheet b, .cap b { text-wrap: balance; }
-p, li, dd, .hint, .fine, .catch, small { text-wrap: pretty; }
+p:not(.about), li, dd, .hint, .fine, .catch, small { text-wrap: pretty; }
 
 /* ── critique, round 2 ─────────────────────────────────── */
 .stats.in { padding: 0; }
