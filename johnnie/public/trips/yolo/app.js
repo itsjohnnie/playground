@@ -1469,18 +1469,20 @@ function finalists() {
   for (const h of hh()) (S.tops?.[h.id]?.top || []).slice(0, 16).forEach((id, n) => { if (!byId(id)) return; pts.set(id, (pts.get(id) || 0) + TOP_PTS(n)); if (n < 8) who.set(id, [...(who.get(id) || []), h]); });
   return [...pts].sort((a, b) => b[1] - a[1] || score(byId(b[0])) - score(byId(a[0]))).slice(0, 10).map(([id]) => ({ o: byId(id), who: who.get(id) || [] }));
 }
-function duelStart(fresh) {
+async function duelStart(fresh) {
   let d = fresh ? null : duelLoad();
   if (!d) { const ids = duelPool(); if (ids.length < 2) return toast(isEs() ? 'Necesitas al menos dos lugares que te gusten.' : 'You need at least two places you like.'); d = { k: S.key, ids, next: [], out: [], i: 0, n0: ids.length, seed: ids }; duelSave(d); }
   S.duel = d; S.duelDone = false;
   const dlg = $('#duel'); $('#takeoff').close(); const alt = new URLSearchParams(location.search).get('duel'); if (alt) dlg.dataset.alt = alt;
   if (!dlg.open) dlg.showModal();
-  duelDraw();
+  dlg.innerHTML = '<div class="dw"></div>';
+  if (d.ids.length > 1) await duelReady(duelPairs(d)[d.i], 2500);
+  duelDraw(true); duelAhead();
 }
 function duelCard(o, side) {
   const p = pics(o)[0], ys = yesFrom(o), t = tripMins(o), host = isHost();
   return `<div class="dc" data-side="${side}"><button class="dpick" data-duelpick="${esc(o.id)}" aria-label="${isEs() ? 'Elegir' : 'Choose'} ${esc(o.name)}">
-      <img src="${esc(p.m || p.src)}" alt="" decoding="async">
+      <img src="${esc(p.m || p.src)}" alt="" onload="this.classList.add('ok')">
       <span class="dtx">${myVote(o.id) === 'love' ? `<span class="dfav">${icon('star', 13, 2.4)} ${tx('Favorite')}</span>` : ''}<b>${esc(o.name)}</b><span class="dwh">${esc(where(o))}</span><span class="dtags">${[KIND[o.kind], ...(o.tags || []).filter((t) => QUICK.includes(t)).map((t) => TAG[t])].filter(Boolean).map(tx).slice(0, 3).join(' · ')}</span>
         <span class="dmeta">${t ? `<span>${icon('clock', 13, 2.2)} ${wayMins(t)}</span>` : ''}${ys.length ? `<span class="faces">${ys.map((h) => `<span class="face ${vote(h.id, o.id)}">${ini(h)}</span>`).join('')}</span>` : ''}${host && o.price ? `<span class="dpr">${icon('lock', 12, 2)} ${priceTag(o.price)}</span>` : ''}</span></span>
     </button><span class="dbars" aria-hidden="true">${pics(o).slice(0, 5).map((_, n) => `<i${n ? '' : ' class="on"'}></i>`).join('')}</span><kbd class="dkey" aria-hidden="true">${side === 'a' ? '←' : '→'}</kbd><button class="dinfo" data-open="${esc(o.id)}" aria-label="${tx('More about this place')}">${icon('chevron', 18, 2.2)}</button></div>`;
@@ -1495,6 +1497,7 @@ function duelDraw(swap) {
       ${rank.length > 1 ? `<p class="dk2">${isEs() ? 'Los que llegaron más lejos' : 'The ones that got furthest'}</p><ol class="drun">${rank.slice(1, 5).map((o, n) => `<li><button data-open="${esc(o.id)}"><i>${n + 2}</i><img src="${esc(thumb(o))}" alt="" loading="lazy"><span><b>${esc(o.name)}</b><small>${esc(where(o))}</small></span></button></li>`).join('')}</ol>` : ''}
       <p class="dnote">${isEs() ? 'Guardado. Con los resultados de todos se arma la lista de finalistas.' : 'Saved. Everyone’s results add up to the group’s finalists.'}</p>
       <div class="dact"><button class="btn" data-duelagain>${icon('undo', 18)} ${isEs() ? 'Jugar de nuevo' : 'Play again'}</button><button class="btn go" data-mode="answers">${isEs() ? 'Ver las respuestas' : 'See the answers'}</button></div></div>`;
+    duelAdopt(dlg);
     return;
   }
   const pairs = duelPairs(d), [a, b] = pairs[d.i].map(byId), total = d.n0 - 1, made = total - (d.ids.length - 1 - d.i);
@@ -1504,42 +1507,72 @@ function duelDraw(swap) {
     <div class="dpair${swap ? ' in' : ''}" style="--s:50%">${duelCard(a, 'a')}<span class="dor" aria-hidden="true">${isEs() ? 'o' : 'or'}</span>${duelCard(b, 'b')}</div>
     ${dlg.dataset.alt === 'z' ? `<div class="dtray"><small>${isEs() ? 'Siguen' : 'Still in'}</small>${[...(d.ids.length % 2 ? [d.ids[0]] : []), ...d.next].map((id) => `<img src="${esc(thumb(byId(id)))}" alt="">`).join('')}<i class="dslot"></i></div>` : ''}
     <p class="dnote">${isEs() ? `Tus ${d.n0} favoritos, de dos en dos. Puedes cerrar y seguir después.` : `Your top ${d.n0} likes, two at a time. You can close this and carry on later.`}${d.i || d.out.length ? ` <button class="link" data-duelback>${isEs() ? 'Deshacer' : 'Undo'}</button>` : ''}</p></div>`;
+  duelAdopt(dlg);
 }
 let duelBusy = false;
+// A photo is fetched and decoded before the card that shows it is put on screen, so nothing pops in half-drawn.
+const duelSeen = new Map();
+// The decoded picture itself is kept and is the very element that goes into the card: a fresh <img> for the same
+// address can still take a few frames to decode again, which is what made photos blink in after a choice.
+const duelImg = (u) => { if (!duelSeen.has(u)) { const im = new Image(); im.alt = ''; im.src = u; const e = { im, ok: false }; e.ready = (im.decode ? im.decode() : new Promise((r) => { im.onload = im.onerror = r; })).then(() => { e.ok = true; im.className = 'ok'; }, () => {}); duelSeen.set(u, e); } return duelSeen.get(u).ready; };
+const duelAdopt = (root) => root.querySelectorAll('.dpick img, .dwin img').forEach((n) => { const e = duelSeen.get(n.getAttribute('src')); if (e?.ok && e.im !== n) n.replaceWith(e.im); });
+const duelLead = (id) => { const p = pics(byId(id))[0]; return p.m || p.src; };
+const duelReady = (ids, ms = 3000) => Promise.race([Promise.all(ids.filter(Boolean).map((id) => duelImg(duelLead(id)))), new Promise((r) => setTimeout(r, ms))]);
+// while one pair is on screen, the next one is already being fetched
+function duelAhead() {
+  const d = S.duel; if (!d || d.ids.length < 2) return;
+  const ps = duelPairs(d); [ps[d.i + 1], ps[d.i + 2]].forEach((nx) => nx?.forEach((id) => duelImg(duelLead(id))));
+  // at the end of a round the next pair is not known yet, but its candidates are: this round's winners so far
+  if (!ps[d.i + 1]) [...(d.ids.length % 2 ? [d.ids[0]] : []), ...d.next].slice(0, 2).forEach((id) => duelImg(duelLead(id)));
+}
 async function duelPick(id) {
   const d = S.duel; if (!d || duelBusy) return;
   const pair = duelPairs(d)[d.i]; if (!pair?.includes(id)) return;
   const lost = pair.find((x) => x !== id), dlg = $('#duel');
+  duelBusy = true;
   d.hist = [...(d.hist || []).slice(-40), JSON.stringify({ ids: d.ids, next: d.next, out: d.out, i: d.i, r: d.r || 0 })];
-  if (!REDUCED.matches) { duelBusy = true; dlg.querySelector(`[data-duelpick="${CSS.escape(id)}"]`)?.closest('.dc').classList.add('won'); dlg.querySelector(`[data-duelpick="${CSS.escape(lost)}"]`)?.closest('.dc').classList.add('lost'); 
-    const alt = dlg.dataset.alt, wc = dlg.querySelector('.dc.won'), pairEl = dlg.querySelector('.dpair');
-    if (alt === 'y') pairEl.style.setProperty('--s', wc.dataset.side === 'a' ? '100%' : '0%'), pairEl.classList.add('snap');
-    if (alt === 'z') { const im = wc.querySelector('img'), a = im.getBoundingClientRect(), slot = dlg.querySelector('.dslot').getBoundingClientRect(), fly = im.cloneNode();
-      Object.assign(fly.style, { position: 'fixed', left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px`, objectFit: 'cover', borderRadius: '24px', zIndex: 5, pointerEvents: 'none' }); dlg.append(fly);
-      fly.animate([{ transform: 'none', borderRadius: '24px' }, { transform: `translate(${slot.left - a.left}px, ${slot.top - a.top}px) scale(${slot.width / a.width}, ${slot.height / a.height})`, borderRadius: '300px' }], { duration: 560, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'forwards' }); fly.style.transformOrigin = '0 0'; }
-    await new Promise((r) => setTimeout(r, alt === 'x' || alt === 'y' || alt === 'z' ? 640 : 420)); duelBusy = false; dlg.querySelectorAll(':scope > img').forEach((n) => n.remove()); }
   d.next.push(id); (d.out[d.r || 0] = d.out[d.r || 0] || []).push(lost); d.i++;
   if (d.i >= duelPairs(d).length) { // round over: the bye and the winners go on, in seed order
     const on = [...(d.ids.length % 2 ? [d.ids[0]] : []), ...d.next].sort((x, y) => d.seed.indexOf(x) - d.seed.indexOf(y));
     d.out[d.r || 0].sort((x, y) => d.seed.indexOf(x) - d.seed.indexOf(y));
     d.ids = on; d.next = []; d.i = 0; d.r = (d.r || 0) + 1;
   }
-  if (d.ids.length === 1) {
+  const over = d.ids.length === 1;
+  // what comes next starts loading now, and the outgoing pair stays up until it is ready
+  const ready = duelReady(over ? [d.ids[0]] : duelPairs(d)[d.i]);
+  let show = Promise.resolve();
+  if (!REDUCED.matches) {
+    const alt = dlg.dataset.alt, wc = dlg.querySelector(`[data-duelpick="${CSS.escape(id)}"]`)?.closest('.dc'), lc = dlg.querySelector(`[data-duelpick="${CSS.escape(lost)}"]`)?.closest('.dc'), pairEl = dlg.querySelector('.dpair');
+    wc?.classList.add('won'); lc?.classList.add('lost');
+    if (alt === 'y' && wc) { pairEl.style.setProperty('--s', wc.dataset.side === 'a' ? '100%' : '0%'); pairEl.classList.add('snap'); }
+    if (alt === 'z' && wc) { const im = wc.querySelector('img'), a = im.getBoundingClientRect(), slot = dlg.querySelector('.dslot').getBoundingClientRect(), fly = im.cloneNode();
+      Object.assign(fly.style, { position: 'fixed', left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px`, objectFit: 'cover', borderRadius: '24px', zIndex: 5, pointerEvents: 'none', transformOrigin: '0 0' }); fly.className = 'dfly'; dlg.append(fly);
+      fly.animate([{ transform: 'none', borderRadius: '24px' }, { transform: `translate(${slot.left - a.left}px, ${slot.top - a.top}px) scale(${slot.width / a.width}, ${slot.height / a.height})`, borderRadius: '300px' }], { duration: 560, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'forwards' }); }
+    show = new Promise((r) => setTimeout(r, alt === 'x' || alt === 'y' || alt === 'z' ? 620 : 420));
+  }
+  await Promise.all([show, ready]);
+  // the outgoing pair fades out before the next one comes in, so the swap is never a hard cut
+  const old = dlg.querySelector('.dpair');
+  if (old && !REDUCED.matches) { old.classList.add('bye'); await new Promise((r) => setTimeout(r, 160)); }
+  duelBusy = false;
+  if (over) {
     const rank = duelRank(d); S.tops = { ...(S.tops || {}), [me().id]: { top: rank.slice(0, 16), pool: d.n0 } };
     rpc('trip27_top', { p_key: S.key, p_top: rank.slice(0, 16), p_pool: d.n0 }).catch(() => toast(tx('That didn’t save. Check your connection.')));
     duelSave(null); duelDraw(); if (S.mode === 'answers') render({ keepScroll: true });
     return;
   }
-  duelSave(d); duelDraw(true);
+  duelSave(d); duelDraw(true); duelAhead();
 }
-function duelBack() { const d = S.duel, h = d?.hist?.pop(); if (!h) return; Object.assign(d, JSON.parse(h)); duelSave(d); duelDraw(true); }
+function duelBack() { const d = S.duel, h = d?.hist?.pop(); if (!h || duelBusy) return; Object.assign(d, JSON.parse(h)); duelSave(d); duelDraw(true); duelAhead(); }
 // hovering across a card flips through its photos (variant x)
 $('#duel').addEventListener('pointermove', (e) => {
   const dlg = e.currentTarget; if (dlg.dataset.alt !== 'x' || e.pointerType === 'touch') return;
   const c = e.target.closest('.dc'); if (!c) return;
   const o = byId(c.querySelector('[data-duelpick]').dataset.duelpick), ps = pics(o).slice(0, 5), r = c.getBoundingClientRect(), n = Math.max(0, Math.min(ps.length - 1, Math.floor((e.clientX - r.left) / r.width * ps.length)));
+  if (!c.dataset.pre) { c.dataset.pre = 1; ps.slice(1).forEach((q) => duelImg(q.m || q.src)); } // its other photos are fetched once the pointer shows interest
   if (c.dataset.n === String(n)) return; c.dataset.n = n;
-  c.querySelector('img').src = ps[n].m || ps[n].src; c.querySelectorAll('.dbars i').forEach((b, k) => b.classList.toggle('on', k === n));
+  c.querySelectorAll('.dbars i').forEach((b, k) => b.classList.toggle('on', k === n));
+  const u = ps[n].m || ps[n].src, im = c.querySelector('img'); duelImg(u).then(() => { if (c.dataset.n === String(n) && im.isConnected) im.src = u; }); // swapped in only once it can be drawn
 });
 // pulling the seam toward one side chooses it (variant y)
 $('#duel').addEventListener('pointerdown', (e) => {
