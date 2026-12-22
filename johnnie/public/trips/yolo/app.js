@@ -1360,17 +1360,17 @@ const FAV_CODE = { teal: 't', red: 'c', green: 'b', purple: 'i' };
 const iconFile = (k) => k + (FAV_CODE[FAV] || 't');
 // the other colours' icons are fetched once Settings is open, so changing colour never shows an empty tile
 let iconsWarm = false;
-const warmIcons = () => { if (iconsWarm) return; iconsWarm = true; for (const [k] of APP_ICONS) for (const f of Object.values(FAV_CODE)) new Image().src = `icons/${k}${f}-180.png?v=16`; };
+const warmIcons = () => { if (iconsWarm) return; iconsWarm = true; for (const [k] of APP_ICONS) for (const f of Object.values(FAV_CODE)) new Image().src = `icons/${k}${f}-180.png?v=17`; };
 function applyIcon() {
   const k = iconFile(appIcon());
-  document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', `icons/${k}-180.png?v=16`);
-  document.querySelector('link[rel="icon"]')?.setAttribute('href', `icons/${k}-192.png?v=16`);
+  document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', `icons/${k}-180.png?v=17`);
+  document.querySelector('link[rel="icon"]')?.setAttribute('href', `icons/${k}-192.png?v=17`);
   if (S.key) document.querySelector('link[rel="manifest"]')?.setAttribute('href', `app.webmanifest?k=${S.key}&i=${k}`);
 }
 function iconCard() {
   const es = isEs(), cur = appIcon(); warmIcons();
   return `<div class="card"><h2>${icon('grid', 19)} ${es ? 'Ícono de la app' : 'App icon'}</h2>
-    <div class="aicons" role="group" aria-label="${es ? 'Ícono de la app' : 'App icon'}">${APP_ICONS.map(([k, en, sp]) => `<button class="aicon" data-appicon="${k}" aria-pressed="${cur === k}"><img src="icons/${iconFile(k)}-180.png?v=16" alt="" width="60" height="60" loading="lazy"><span>${es ? sp : en}</span></button>`).join('')}</div>
+    <div class="aicons" role="group" aria-label="${es ? 'Ícono de la app' : 'App icon'}">${APP_ICONS.map(([k, en, sp]) => `<button class="aicon" data-appicon="${k}" aria-pressed="${cur === k}"><img src="icons/${iconFile(k)}-180.png?v=17" alt="" width="60" height="60" loading="lazy"><span>${es ? sp : en}</span></button>`).join('')}</div>
     <p class="hint">${standalone()
       ? (es ? 'Para cambiar el ícono que ya está en tu pantalla, bórralo y vuelve a agregarlo desde el navegador.' : 'To change the icon already on your home screen, remove it and add it again from the browser.')
       : (es ? 'Elígelo antes de agregar la app a tu pantalla de inicio.' : 'Pick one before you add the app to your home screen.')}</p></div>`;
