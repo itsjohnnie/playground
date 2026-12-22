@@ -106,7 +106,7 @@ svg.i { flex: none; display: block; }
 .chip { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; padding: 8px 14px; border-radius: 999px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); white-space: nowrap; transition: transform .16s var(--ease), background-color .2s ease, color .2s ease, box-shadow .2s ease; }
 .chip:active { transform: scale(.96); }
 .chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); box-shadow: none; }
-.chip i { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--acc); color: var(--on-acc); font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+.chip i { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--acc); color: var(--on-acc); font-size: 12px; line-height: 1; font-weight: 700; display: grid; place-items: center; }
 .faces { display: flex; gap: 3px; }
 .face { width: 25px; height: 25px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 700; }
 /* the app colour: teal by default, or red, green or purple from Settings (shown as teal, coral, blue, indigo).
@@ -137,7 +137,7 @@ svg.i { flex: none; display: block; }
 .tabpill { position: absolute; top: 4px; left: 50%; width: 56px; height: 30px; margin-left: -28px; z-index: -1; border-radius: 999px; background: var(--fill); transform-origin: left center; }
 .tab span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 359px) { .tab { font-size: 10.5px; } .tab svg { padding: 3px 12px; width: 48px; } .tabpill { width: 48px; margin-left: -24px; } }
-.badge { position: absolute; top: 0; left: calc(50% + 8px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--acc); color: var(--on-acc); font-size: 10.5px; font-weight: 700; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--card); }
+.badge { position: absolute; top: 0; left: calc(50% + 8px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--acc); color: var(--on-acc); font-size: 12px; line-height: 1; font-weight: 700; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--card); }
 .fbar { position: sticky; top: 0; z-index: var(--z-sticky); display: flex; align-items: center; gap: 8px; padding: calc(10px + env(safe-area-inset-top)) 12px 10px 0; background: var(--bg); }
 .fscroll { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; overflow-x: auto; padding: 2px 4px 2px 12px; scrollbar-width: none; mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); }
 .fscroll::-webkit-scrollbar { display: none; }
@@ -181,7 +181,8 @@ svg.i { flex: none; display: block; }
 .mapstage:has(.maplibregl-compact-show) .mapctl { opacity: 0; visibility: hidden; }
 .mapstage .maplibregl-ctrl-attrib-inner { flex: none; width: calc(min(380px, 100vw - 64px) - 54px); text-wrap: balance; }
 .mapstage .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button { inset: 0 auto auto 0; }
-.pins { position: absolute; inset: 0; pointer-events: none; contain: layout style; }
+/* the map library sets its own font on everything inside it, which put the numbers off centre */
+.pins { position: absolute; inset: 0; pointer-events: none; contain: layout style; font-family: 'Bricolage Grotesque', system-ui, sans-serif; line-height: 1.45; }
 .pin { will-change: translate; }
 .pin[hidden] { display: none; }
 .pin { position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer; border-radius: 50%; padding: 0; transform: translate(-50%, -50%); background: var(--skel); box-shadow: 0 0 0 2.5px var(--ring), 0 4px 14px oklch(0.15 0.04 250 / .45); transition: transform .32s var(--ease), box-shadow .3s var(--ease); }
@@ -197,7 +198,7 @@ svg.i { flex: none; display: block; }
 .pin[aria-current="true"] { box-shadow: var(--pin-sel), 0 6px 16px oklch(0.25 0.06 240 / .35); z-index: 2; }
 .pin .mine { position: absolute; right: -3px; bottom: -3px; width: 17px; height: 17px; border-radius: 50%; display: grid; place-items: center; background: var(--heart); color: var(--on-heart); box-shadow: 0 0 0 2px var(--ring); }
 .pin.cl { box-shadow: 0 0 0 2.5px var(--ring), 0 4px 14px oklch(0.15 0.04 250 / .45); }
-.pin.cl .n { position: absolute; right: -7px; top: -7px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; display: grid; place-items: center; background: var(--acc); color: var(--on-acc); font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px var(--ring); }
+.pin.cl .n { position: absolute; right: -7px; top: -7px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; display: grid; place-items: center; background: var(--acc); color: var(--on-acc); font-size: 13.5px; line-height: 1; font-weight: 700; box-shadow: 0 0 0 2px var(--ring); }
 .mapctl { position: absolute; z-index: 3; right: 32px; bottom: var(--row); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .mapbtn { min-height: 40px; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; padding: 9px 14px; border-radius: 999px; background: var(--card); box-shadow: var(--lift-hi); transition: transform .16s var(--ease); }
 .mapbtn.sq { width: 40px; height: 40px; padding: 0; justify-content: center; }
@@ -205,6 +206,8 @@ svg.i { flex: none; display: block; }
 /* phone: the filter chips float over the top of the map */
 .mode-map .fbar { position: fixed; left: 0; right: 0; top: 0; background: none; }
 .mode-map .chip:not([aria-pressed="true"]) { box-shadow: var(--lift); }
+/* solid, so a pin passing under the dates never shows through the words */
+.mode-map .fscroll .seg { background: linear-gradient(var(--fill), var(--fill)), var(--card); box-shadow: var(--lift); }
 .mode-map .fend .iconbtn, .mode-map .fend .av { background: var(--card); box-shadow: var(--lift); }
 
 /* phone: cards for the places, over the bottom of the map */
@@ -225,7 +228,7 @@ svg.i { flex: none; display: block; }
 .pklike[aria-pressed="true"] svg { fill: currentColor; }
 .pklike.love { background: var(--love); color: var(--on-love); }
 .pin .mine.love { background: var(--love); color: var(--on-love); }
-.pin .mine.love svg { fill: currentColor; }
+.pin .mine svg { fill: currentColor; }
 .sh { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; margin-bottom: 4px; }
 .sh h2 { font-size: 16px; font-weight: 700; }
 
