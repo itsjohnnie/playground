@@ -986,10 +986,10 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 
 /* the pair */
 .dpair { display: flex; flex-direction: column; }
-.dpair.in .dc { animation: d-in .46s var(--de) both; } .dpair.in .dc[data-side="b"] { animation-delay: .05s; } .dpair.in .dor { animation: d-or .36s var(--de) .18s both; }
+.dpair.in .dc { animation: d-in .7s var(--de) .1s both; } .dpair.in .dc[data-side="b"] { animation-delay: .18s; } .dpair.in .dor { animation: d-or .45s var(--de) .42s both; }
 @keyframes d-in { from { opacity: 0; transform: translateY(12px) scale(.985); } }
 @keyframes d-or { from { opacity: 0; scale: .8; } }
-.dc { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; border-radius: 24px; overflow: hidden; background: var(--skel); box-shadow: var(--lift); transition: flex-grow .5s var(--de), margin .5s var(--de), opacity .3s ease, filter .35s ease, box-shadow .3s ease; }
+.dc { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; border-radius: 24px; overflow: hidden; background: var(--skel); box-shadow: var(--lift); transition: flex-grow .62s cubic-bezier(0.3, 0.9, 0.3, 1), margin .62s cubic-bezier(0.3, 0.9, 0.3, 1), opacity .38s ease, filter .35s ease, box-shadow .3s ease; }
 .dc[data-side="a"] { margin-bottom: 5px; } .dc[data-side="b"] { margin-top: 5px; }
 .dpick { position: absolute; inset: 0; width: 100%; height: 100%; text-align: left; display: block; -webkit-tap-highlight-color: transparent; }
 .dph { position: absolute; inset: 0; overflow: hidden; }
@@ -1004,7 +1004,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .dinfo { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: oklch(1 0 0 / .92); color: oklch(0.2 0.01 255); box-shadow: 0 2px 8px oklch(0 0 0 / .18); transition: opacity .2s ease, transform .16s ease-out; }
 .dinfo:active { transform: scale(.94); }
 .dbars, .dkey { display: none; }
-.dchk { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; display: grid; place-items: center; background: var(--acc); color: var(--on-acc); box-shadow: 0 8px 24px oklch(0 0 0 / .3); opacity: 0; transform: scale(.7); transition: opacity .2s ease, transform .4s var(--de); pointer-events: none; }
+.dchk { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; display: grid; place-items: center; background: var(--acc); color: var(--on-acc); box-shadow: 0 8px 24px oklch(0 0 0 / .3); opacity: 0; transform: scale(.8); transition: opacity .28s ease .12s, transform .5s var(--de) .12s; pointer-events: none; }
 .dorw { flex: 0 0 0; position: relative; z-index: 2; }
 .dor { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--card); color: var(--ink); font-size: 14px; font-weight: 700; box-shadow: var(--lift-hi); pointer-events: none; transition: opacity .18s ease, scale .3s var(--de); }
 .dpick:active .dph img { transform: scale(1.02); transition-duration: .3s; }
@@ -1013,7 +1013,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .dpair.picked .dc { pointer-events: none; } .dpair.picked .dor { opacity: 0; scale: .8; }
 .dc.won { flex-grow: 60; margin: 0 !important; box-shadow: var(--lift-hi); } .dc.won .dchk { opacity: 1; transform: none; } .dc.won .dinfo { opacity: 0; }
 .dc.lost { flex-grow: 0.0001; margin: 0 !important; opacity: 0; filter: saturate(.6) brightness(.8); }
-.dc.gone { opacity: 0; transition: opacity .12s ease; }
+.dc.gone { opacity: 0; transition: opacity .16s ease; }
 .dfly { position: fixed; z-index: 6; overflow: hidden; pointer-events: none; transform-origin: 50% 50%; will-change: transform, clip-path; }
 .dfly img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 

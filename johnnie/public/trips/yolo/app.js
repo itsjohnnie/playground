@@ -431,6 +431,7 @@ async function start() {
   // the household link stays in the address bar, and the manifest carries it too, so "Add to Home Screen"
   // saves an app that opens as this household (iOS gives saved apps their own, empty storage)
   const linked = placeInUrl();
+  if (/[?&]duel\b/.test(location.search)) { try { localStorage.setItem('trip27.duel.on', '1'); } catch { /* private mode */ } }
   const preview = /[?&]takeoff\b/.test(location.search); // add &takeoff to a link to watch the all-done moment
   if (!location.search.includes(S.key)) history.replaceState(null, '', `${location.pathname}?k=${S.key}`);
   applyIcon();
@@ -506,7 +507,7 @@ $('#takeoff').addEventListener('click', (e) => { const d = e.currentTarget; if (
 function takeoff() {
   const d = tkBuild(); if (d.open) return;
   const n = opts().length, yes = opts().filter((o) => likes(myVote(o.id))).length, card = $('.tk-card', d), film = $('.tk-film', d), v = $('video', d);
-  card.innerHTML = `<span class="ring">${icon('check', 34, 2.4)}</span><h2 id="takeoff-h">${isEs() ? `Ya viste los ${n}` : `That’s all ${n}`}</h2><p>${isEs() ? `${yes ? `Te gustaron ${yes}. ` : ''}Ya todos pueden ver tus respuestas.` : `${yes ? `You said yes to ${yes}. ` : ''}Everyone can see your answers now.`}</p>${yes > 1 ? `<button class="btn go" data-duel>${isEs() ? 'Elegir un ganador' : 'Pick your winner'}</button><button class="link" data-mode="answers">${isEs() ? 'Ver las respuestas' : 'See the answers'}</button>` : `<button class="btn go" data-mode="answers">${isEs() ? 'Ver las respuestas' : 'See the answers'}</button>`}`;
+  card.innerHTML = `<span class="ring">${icon('check', 34, 2.4)}</span><h2 id="takeoff-h">${isEs() ? `Ya viste los ${n}` : `That’s all ${n}`}</h2><p>${isEs() ? `${yes ? `Te gustaron ${yes}. ` : ''}Ya todos pueden ver tus respuestas.` : `${yes ? `You said yes to ${yes}. ` : ''}Everyone can see your answers now.`}</p>${yes > 1 && DUEL_ON() ? `<button class="btn go" data-duel>${isEs() ? 'Elegir un ganador' : 'Pick your winner'}</button><button class="link" data-mode="answers">${isEs() ? 'Ver las respuestas' : 'See the answers'}</button>` : `<button class="btn go" data-mode="answers">${isEs() ? 'Ver las respuestas' : 'See the answers'}</button>`}`;
   d.className = '';
   d.showModal();
   let shown = false, ended = false;
@@ -1453,6 +1454,8 @@ function invite() {
 // It is a seeded knockout over the 32 strongest likes (favourites first, then what the others like too), so it
 // takes at most 31 picks. Where each place got to is saved, and everyone's results add up to the group's finalists.
 const DUEL_STORE = 'trip27.duel', DUEL_MAX = 32;
+// Not announced yet: it shows only on a device that has opened its link once with &duel added.
+const DUEL_ON = () => { try { return localStorage.getItem('trip27.duel.on') === '1'; } catch { return false; } };
 const loadTops = async () => { try { S.tops = await rpc('trip27_tops', { p_key: S.key }); } catch { S.tops = S.tops || {}; } };
 const duelPool = () => { const i = (o) => opts().indexOf(o);
   return opts().filter((o) => likes(myVote(o.id))).sort((a, b) => (myVote(b.id) === 'love') - (myVote(a.id) === 'love') || score(b) - score(a) || i(a) - i(b)).slice(0, DUEL_MAX).map((o) => o.id); };
@@ -1573,7 +1576,7 @@ async function duelPick(id) {
   // 1. the winner takes the stage, the other one steps out
   pairEl?.classList.add('picked'); wc?.classList.add('won'); lc?.classList.add('lost');
   duelTray(id); // its place in the tray is laid out now, and filled when the photo lands
-  if (!calm) await duelWait(360);
+  if (!calm) await duelWait(680); // long enough to see the choice settle
   if (run !== duelRun) return;
   // 2. its photo flies down into the tray while the next pair comes in underneath
   const slot = dlg.querySelector(`.dth[data-id="${CSS.escape(id)}"]`), im = wc?.querySelector('.dph img');
@@ -1584,7 +1587,7 @@ async function duelPick(id) {
     const k = s.width / Math.min(a.width, a.height), cx = s.left + s.width / 2 - (a.left + a.width / 2), cy = s.top + s.height / 2 - (a.top + a.height / 2);
     // it first becomes a circle where it stands, then travels: one continuous move, clipped, never stretched
     const side = Math.min(a.width, a.height), ix = (a.width - side) / 2, iy = (a.height - side) / 2;
-    landed = fly.animate([{ transform: 'none', clipPath: 'inset(0 0 0 0 round 24px)' }, { offset: 0.38, transform: `translate(${cx * 0.12}px, ${cy * 0.12}px) scale(${1 - (1 - k) * 0.35})`, clipPath: `inset(${iy}px ${ix}px ${iy}px ${ix}px round ${side / 2}px)` }, { transform: `translate(${cx}px, ${cy}px) scale(${k})`, clipPath: `inset(${iy}px ${ix}px ${iy}px ${ix}px round ${side / 2}px)` }], { duration: 620, easing: 'cubic-bezier(0.5, 0, 0.2, 1)', fill: 'forwards' }).finished.catch(() => {});
+    landed = fly.animate([{ transform: 'none', clipPath: 'inset(0 0 0 0 round 24px)' }, { offset: 0.38, transform: `translate(${cx * 0.12}px, ${cy * 0.12}px) scale(${1 - (1 - k) * 0.35})`, clipPath: `inset(${iy}px ${ix}px ${iy}px ${ix}px round ${side / 2}px)` }, { transform: `translate(${cx}px, ${cy}px) scale(${k})`, clipPath: `inset(${iy}px ${ix}px ${iy}px ${ix}px round ${side / 2}px)` }], { duration: 860, easing: 'cubic-bezier(0.6, 0, 0.2, 1)', fill: 'forwards' }).finished.catch(() => {});
     landed.then(() => { if (slot.isConnected && !slot.firstChild) { slot.append(duelPic(thumb(byId(id))).cloneNode()); slot.classList.add('in', 'pop'); } fly.remove(); });
     wc.classList.add('gone');
   } else if (slot && !slot.firstChild) { slot.append(duelPic(thumb(byId(id))).cloneNode()); slot.classList.add('in'); }
@@ -1645,6 +1648,7 @@ addEventListener('keydown', (e) => { const dlg = $('#duel'); if (!dlg.open || $(
   else if (e.key === 'z' || e.key === 'Backspace') { e.preventDefault(); duelBack(); } });
 // the Answers cards: your own this-or-that, and the group's finalists
 function duelCards() {
+  if (!DUEL_ON()) return { own: '', group: '' };
   const mine = S.tops?.[me().id], w = mine && byId(mine.top[0]), pool = duelPool().length, going = duelLoad(), es = isEs();
   const own = `<div class="card c-duel"><h2>${es ? 'Esto o aquello' : 'This or that'}</h2>${w ? `<button class="dmine" data-open="${esc(w.id)}"><img src="${esc(thumb(w))}" alt="" loading="lazy"><span><small>${es ? 'Tu ganador' : 'Your winner'}</small><b>${esc(w.name)}</b></span></button><button class="btn sm" data-duel="new">${icon('undo', 16)} ${es ? 'Jugar de nuevo' : 'Play again'}</button>`
     : pool < 2 ? `<p class="hint">${es ? 'Cuando te gusten al menos dos lugares, aquí podrás elegir un ganador, de dos en dos.' : 'Once you like at least two places, you can pick a winner here, two at a time.'}</p>`
