@@ -970,8 +970,12 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 
 /* ── this or that ─────────────────────────────────────── */
 /* sized by its edges, not by a viewport unit: on iOS that is what reliably fills the whole screen */
-#duel { position: fixed; inset: 0; width: auto; max-width: none; height: auto; max-height: none; margin: 0; padding: 0; border-radius: 0; background: var(--bg); color: var(--ink); box-shadow: none; overflow: hidden; transform: none !important; transition: none; --de: cubic-bezier(0.23, 1, 0.32, 1); }
-#duel[open] { display: block; }
+#duel { position: fixed; inset: 0; width: auto; max-width: none; height: auto; max-height: none; margin: 0; padding: 0; border-radius: 0; background: var(--bg); color: var(--ink); box-shadow: none; overflow: hidden; --de: cubic-bezier(0.23, 1, 0.32, 1);
+  /* it opens by rising a little out of the page and fading in, and closes the same way, a touch quicker */
+  opacity: 0; transform: translateY(18px) scale(.985); transition: opacity .22s ease, transform .28s cubic-bezier(0.4, 0, 0.7, 0.3), overlay .28s allow-discrete, display .28s allow-discrete; }
+#duel[open] { display: block; opacity: 1; transform: none; transition: opacity .34s ease, transform .5s var(--de), overlay .5s allow-discrete, display .5s allow-discrete; }
+@starting-style { #duel[open] { opacity: 0; transform: translateY(18px) scale(.985); } }
+@media (prefers-reduced-motion: reduce) { #duel, #duel[open] { transform: none; transition: opacity .2s ease, overlay .2s allow-discrete, display .2s allow-discrete; } }
 #duel::backdrop { background: var(--bg); backdrop-filter: none; }
 .dw { position: relative; display: flex; flex-direction: column; height: 100%; max-width: 1120px; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom)); }
 .dh { display: flex; align-items: center; gap: 10px; min-height: 40px; }
