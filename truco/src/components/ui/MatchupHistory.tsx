@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import type { Match } from '@/types/game'
-import { matchupHistory, type TeamRecord } from '@/utils/scoring'
+import { matchupHistory, winChance, type TeamRecord, type WinChance } from '@/utils/scoring'
 
 /**
  * While the teams are being made: have these two line-ups met before?
@@ -27,8 +27,12 @@ export function MatchupHistory({
   matches: Match[]
 }) {
   const h = matchupHistory(teamA, teamB, matches)
+  const odds = winChance(teamA, teamB, matches)
   const met = h.meetings.length > 0
-  if (!met && h.teamA.matches === 0 && h.teamB.matches === 0) return null
+  const pairs = h.teamA.matches > 0 || h.teamB.matches > 0
+  // The odds come from each player's own record, so they exist for
+  // almost any line-up; only a table of complete newcomers has nothing.
+  if (!met && !pairs && !odds.known) return null
 
   return (
     <motion.div
@@ -37,6 +41,8 @@ export function MatchupHistory({
       transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
       className="rounded-md border border-line bg-surface p-4 flex flex-col gap-3"
     >
+      {odds.known && <Chances odds={odds} nameA={nameA} nameB={nameB} />}
+
       {met ? (
         <>
           <div className="flex items-baseline justify-between gap-3">
@@ -81,14 +87,13 @@ export function MatchupHistory({
         </>
       ) : (
         <>
-          <div className="flex items-baseline justify-between gap-3">
-            <p className="eyebrow">Historial</p>
-            <p className="text-xs text-ink-muted">Nunca se enfrentaron</p>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <UnitRecord name={nameA} rec={h.teamA} />
-            <UnitRecord name={nameB} rec={h.teamB} />
-          </div>
+          <p className="text-xs text-ink-muted">Nunca se enfrentaron.</p>
+          {pairs && (
+            <div className="grid grid-cols-2 gap-2">
+              <UnitRecord name={nameA} rec={h.teamA} />
+              <UnitRecord name={nameB} rec={h.teamB} />
+            </div>
+          )}
         </>
       )}
     </motion.div>
@@ -107,6 +112,45 @@ function UnitRecord({ name, rec }: { name: string; rec: TeamRecord }) {
           {rec.wins}–{rec.matches - rec.wins}
         </div>
       )}
+    </div>
+  )
+}
+
+/**
+ * Each side's chance, as two numbers and one split bar. Rounded so the
+ * pair always adds to 100: two independently rounded halves can read
+ * 51/50.
+ */
+function Chances({ odds, nameA, nameB }: { odds: WinChance; nameA: string; nameB: string }) {
+  const pa = Math.round(odds.a * 100)
+  const pb = 100 - pa
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="eyebrow">Chances</p>
+        <p className="text-xs text-ink-soft">según el récord de cada uno</p>
+      </div>
+      {/* One line, names at the outside and percentages inboard, over
+          one split bar: the card already has a lot to say and this has
+          to fit the 3v3 screen too. */}
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="min-w-0 flex items-baseline gap-2">
+          <span className="text-ink truncate">{nameA}</span>
+          <span className={`tabular text-h2 font-semibold ${pa > pb ? 'text-accent' : 'text-ink'}`}>{pa}%</span>
+        </span>
+        <span className="min-w-0 flex items-baseline gap-2">
+          <span className={`tabular text-h2 font-semibold ${pb > pa ? 'text-accent' : 'text-ink'}`}>{pb}%</span>
+          <span className="text-ink truncate">{nameB}</span>
+        </span>
+      </div>
+      <div
+        className="flex h-1.5 overflow-hidden rounded-full bg-surface-hi"
+        role="img"
+        aria-label={`${nameA} ${pa}%, ${nameB} ${pb}%`}
+      >
+        <div className="bg-accent" style={{ width: `${pa}%` }} />
+        <div className="bg-ink/70" style={{ width: `${pb}%` }} />
+      </div>
     </div>
   )
 }
