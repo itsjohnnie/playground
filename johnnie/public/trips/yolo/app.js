@@ -19,6 +19,7 @@ const KINDS = [['beach', 'Beach'], ['lake', 'Lake'], ['countryside', 'Countrysid
 const WHERE = ['Caribbean', 'Americas', 'Europe', 'Africa', 'Indian Ocean', 'Pacific', 'Asia'];
 const TAGS = [['white_sand', 'White sand'], ['calm_water', 'Calm water'], ['kids_club', 'Kids club'], ['nanny', 'Babysitting'], ['pool', 'Pool'], ['villa', 'Whole house'], ['all_inclusive', 'All-inclusive']];
 const STAYS = [['hotel', 'Hotel'], ['rental', 'Airbnb']];
+const STAY_ICON = { hotel: 'building', rental: 'home' };
 const stayOf = (o) => ((o.tags || []).includes('rental') ? 'rental' : 'hotel');
 const QUICK = ['white_sand', 'calm_water', 'kids_club'];
 const SHOW = [['all', 'Everything'], ['todo', 'Not answered'], ['ours', 'We said yes'], ['loved', 'Anyone said yes']];
@@ -545,7 +546,7 @@ function fbar() {
   return `<div class="fbar"><div class="fscroll">
       ${isHost() && opts().some((o) => o.price?.seasons) ? `<span class="seg" role="group" aria-label="${tx('Dates')}">${SEASONS.map(([k]) => `<button data-season="${k}" aria-pressed="${season() === k}">${icon('lock', 12, 2)} ${seasonName(k)}</button>`).join('')}</span>` : ''}
       <button class="chip fbtn" data-filters aria-label="${isEs() ? `Todos los filtros${n ? `, ${n} activos` : ''}` : `All filters${n ? `, ${n} on` : ''}`}">${icon('filters', 17)}<span>${tx('Filters')}</span>${n ? `<i>${n}</i>` : ''}</button>
-      ${STAYS.map(([k, l]) => chip(S.f.stay === k, `data-stay="${k}"`, tx(l))).join('')}
+      ${STAYS.map(([k, l]) => chip(S.f.stay === k, `data-stay="${k}"`, `${icon(STAY_ICON[k], 16, 2)} ${tx(l)}`)).join('')}
       <span class="sep" aria-hidden="true"></span>
       ${KINDS.map(([k, l]) => chip(S.f.kind.includes(k), `data-kind="${k}"`, tx(l))).join('')}
       <span class="sep" aria-hidden="true"></span>
@@ -1418,7 +1419,7 @@ function filtersSheet(keep) {
   const n = visible().length;
   d.innerHTML = `<div class="grab" aria-hidden="true"></div>
     <div class="fh"><h2 id="filters-h">${tx('Filters')}</h2><button class="iconbtn" data-close aria-label="${tx('Close')}">${icon('x', 20, 2)}</button></div>
-    <h3>${tx('Type of stay')}</h3><div class="chips sel">${STAYS.map(([k, l]) => chip(f.stay === k, `data-stay="${k}"`, tx(l))).join('')}</div>
+    <h3>${tx('Type of stay')}</h3><div class="chips sel">${STAYS.map(([k, l]) => chip(f.stay === k, `data-stay="${k}"`, `${icon(STAY_ICON[k], 16, 2)} ${tx(l)}`)).join('')}</div>
     <h3>${tx('Kind of place')}</h3><div class="chips sel">${KINDS.map(([k, l]) => chip(f.kind.includes(k), `data-kind="${k}"`, tx(l))).join('')}</div>
     <h3>${tx('Where')}</h3><div class="chips sel">${WHERE.map((w) => chip(f.where.includes(w), `data-where="${esc(w)}"`, isEs() ? WHERE_ES[w] : w)).join('')}</div>
     <h3>${tx('Must have')}</h3><div class="chips sel">${TAGS.map(([t, l]) => chip(f.tags.includes(t), `data-tag="${t}"`, tx(l))).join('')}</div>

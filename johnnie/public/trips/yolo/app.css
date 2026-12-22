@@ -872,6 +872,11 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .face[data-tip], .hasic i { position: relative; }
   .face[data-tip]::after, .hasic i::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 8px); translate: -50% 4px; padding: 5px 10px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 12px; font-weight: 600; white-space: nowrap; opacity: 0; pointer-events: none; z-index: 2; transition: opacity .15s ease, translate .2s var(--ease); }
   .face[data-tip]:hover::after, .hasic i:hover::after { opacity: 1; translate: -50% 0; }
+  /* a name near an edge opens inward, so it is never cut off: the first faces of a row start at their own left edge,
+     and in rows that sit against the right side the last ones end at their own right edge */
+  .faces .face[data-tip]:nth-child(-n+2)::after { left: 0; translate: 0 4px; } .faces .face[data-tip]:nth-child(-n+2):hover::after { translate: 0 0; }
+  .list .faces .face[data-tip]:nth-last-child(-n+2)::after, .fin .faces .face[data-tip]:nth-last-child(-n+2)::after, .mini .faces .face[data-tip]:nth-last-child(-n+2)::after { left: auto; right: 0; translate: 0 4px; }
+  .list .faces .face[data-tip]:nth-last-child(-n+2):hover::after, .fin .faces .face[data-tip]:nth-last-child(-n+2):hover::after, .mini .faces .face[data-tip]:nth-last-child(-n+2):hover::after { translate: 0 0; }
 }
 /* one by one: what the place has. Words on a phone, a strip of icons with tooltips where there is a pointer */
 .hasic { display: none; }
