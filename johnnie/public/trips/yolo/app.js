@@ -2,7 +2,7 @@
 // Every household opens its own link (…/trips/yolo/#k=<key>). The key is kept on
 // the device and sent to two Supabase functions; the host's key also returns prices.
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
-import { icon } from './icons.js?v=6';
+import { icon } from './icons.js?v=7';
 
 const app = document.getElementById('app');
 const KEY_STORE = 'trip27.key';
@@ -1548,7 +1548,7 @@ function duelCard(o, side) {
       <span class="dtx">${myVote(o.id) === 'love' ? `<span class="dfav">${icon('star', 13, 2.4)} ${tx('Favorite')}</span>` : ''}<b>${esc(o.name)}</b><span class="dwh">${esc(where(o))}</span>
         <span class="dmeta">${t ? `<span>${icon('clock', 13, 2.2)} ${wayMins(t)}</span>` : ''}${ys.length ? `<span class="faces">${ys.map((h) => `<span class="face ${vote(h.id, o.id)}">${ini(h)}</span>`).join('')}</span>` : ''}${host && o.price ? `<span class="dpr">${icon('lock', 12, 2)} ${priceTag(o.price)}</span>` : ''}</span></span>
       <span class="dchk" aria-hidden="true">${icon('check', 26, 2.6)}</span></button>
-    ${n > 1 ? `<span class="dbars" aria-hidden="true">${Array.from({ length: n }, (_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</span>` : ''}<kbd class="dkey" aria-hidden="true">${side === 'a' ? '←' : '→'}</kbd><button class="dinfo" data-open="${esc(o.id)}" aria-label="${tx('More about this place')}">${icon('chevron', 18, 2.2)}</button>`;
+    ${n > 1 ? `<span class="dbars" aria-hidden="true">${Array.from({ length: n }, (_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</span>` : ''}<kbd class="dkey" aria-hidden="true">${side === 'a' ? '←' : '→'}</kbd><button class="dinfo" data-open="${esc(o.id)}" aria-label="${tx('More about this place')}">${icon('i', 20, 2.6)}</button>`;
   $('.dph', el).append(duelPic(duelLead(o.id)));
   return el;
 }
