@@ -2,7 +2,7 @@
 // Every household opens its own link (…/trips/yolo/#k=<key>). The key is kept on
 // the device and sent to two Supabase functions; the host's key also returns prices.
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
-import { icon } from './icons.js?v=8';
+import { icon } from './icons.js?v=9';
 
 const app = document.getElementById('app');
 const KEY_STORE = 'trip27.key';
