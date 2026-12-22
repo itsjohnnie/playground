@@ -477,8 +477,21 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 #invite li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
 #invite li b { font-weight: 600; font-size: 15px; flex: 1; }
 #filters .fh { display: flex; align-items: center; justify-content: space-between; }
-#filters h3 { font-size: 14.5px; font-weight: 700; margin: 20px 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-#filters .chips { gap: 8px; }
+#filters h3 { font-size: 13.5px; font-weight: 600; color: var(--soft); margin: 22px 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+/* the options sit on a grid, so every group lines up in the same columns: nothing ragged */
+#filters .chips.sel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+#filters .chips.sel .chip { justify-content: center; padding: 11px 10px; min-width: 0; }
+#filters .chips.sel .chip, #filters .fsw b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 520px) { #filters .chips.sel:not(.c2) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* what only the host sees: one block, set apart by a line */
+.fhost { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
+.fhost .fhl { margin-bottom: 12px; } .fhost h3 { margin-top: 18px; }
+.fsw { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 4px 0; }
+.fsw > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; } .fsw b { font-size: 14.5px; font-weight: 700; } .fsw small { font-size: 13px; color: var(--soft); }
+.fsw i { position: relative; flex: none; width: 46px; height: 28px; border-radius: 999px; background: var(--fill); box-shadow: inset 0 0 0 1px var(--line); transition: background .2s ease, box-shadow .2s ease; }
+.fsw i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px oklch(0 0 0 / .3); transition: transform .22s var(--ease); }
+.fsw[aria-checked="true"] i { background: var(--acc); box-shadow: none; } .fsw[aria-checked="true"] i::after { transform: translateX(18px); }
+.fsw:focus-visible { outline: 2px solid var(--acc); outline-offset: 4px; border-radius: 10px; }
 .range { display: flex; align-items: center; gap: 14px; }
 .range input { flex: 1; accent-color: var(--acc); }
 .range output { font-size: 14.5px; font-weight: 700; min-width: 96px; text-align: right; font-variant-numeric: tabular-nums; }
@@ -1095,4 +1108,3 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .dmeta .dpr { margin-left: 0; } .dmeta { padding-right: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .dpair.in .dc, .dpair.in .dor, .dtitle, .ddone > *, .drun li, .dgrid.sm i, .dth.pop { animation: none; } .dc, .dph img, .dchk, .dprog i { transition: none; } }
-.fhint { margin-top: 8px; font-size: 13px; }
