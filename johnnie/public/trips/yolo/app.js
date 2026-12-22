@@ -1419,14 +1419,15 @@ function filtersSheet(keep) {
   const n = visible().length;
   d.innerHTML = `<div class="grab" aria-hidden="true"></div>
     <div class="fh"><h2 id="filters-h">${tx('Filters')}</h2><button class="iconbtn" data-close aria-label="${tx('Close')}">${icon('x', 20, 2)}</button></div>
-    <h3>${tx('Type of stay')}</h3><div class="chips sel">${STAYS.map(([k, l]) => chip(f.stay === k, `data-stay="${k}"`, `${icon(STAY_ICON[k], 16, 2)} ${tx(l)}`)).join('')}</div>
+    <h3>${tx('Type of stay')}</h3><div class="chips sel c2">${STAYS.map(([k, l]) => chip(f.stay === k, `data-stay="${k}"`, `${icon(STAY_ICON[k], 16, 2)} ${tx(l)}`)).join('')}</div>
     <h3>${tx('Kind of place')}</h3><div class="chips sel">${KINDS.map(([k, l]) => chip(f.kind.includes(k), `data-kind="${k}"`, tx(l))).join('')}</div>
     <h3>${tx('Where')}</h3><div class="chips sel">${WHERE.map((w) => chip(f.where.includes(w), `data-where="${esc(w)}"`, isEs() ? WHERE_ES[w] : w)).join('')}</div>
     <h3>${tx('Must have')}</h3><div class="chips sel">${TAGS.map(([t, l]) => chip(f.tags.includes(t), `data-tag="${t}"`, tx(l))).join('')}</div>
-    <h3>${tx('Show')}</h3><div class="chips sel">${SHOW.map(([k, l]) => chip(f.show === k, `data-show="${k}"`, tx(l))).join('')}</div>
-    ${host ? `<h3 class="hosth">${tx('Availability')} ${onlyYou()}</h3><div class="chips sel">${chip(!!f.avail, 'data-avail', tx('Hide closed or not bookable'))}</div><p class="hint fhint">${isEs() ? `Para ${seasonName(season())}: ${opts().filter(unavailable).length} lugares cerrados o que no se pueden reservar todas las noches.` : `For ${seasonName(season())}: ${opts().filter(unavailable).length} places are closed or can’t be booked for every night.`}</p>` : ''}
-    ${host && hi ? `<h3 class="hosth">${tx('Price with flights')} ${onlyYou()}</h3>
-      <div class="range"><input type="range" min="${lo}" max="${hi}" step="5" value="${f.max || hi}" data-max aria-label="${tx('Highest price')}"><output>${f.max && f.max < hi ? upTo(f.max) : tx('Any price')}</output></div>` : ''}
+    <h3>${tx('Show')}</h3><div class="chips sel c2">${SHOW.map(([k, l]) => chip(f.show === k, `data-show="${k}"`, tx(l))).join('')}</div>
+    ${host ? `<div class="fhost"><p class="fhl">${onlyYou()}</p>
+      <button class="fsw" role="switch" aria-checked="${!!f.avail}" data-avail><span><b>${tx('Hide closed or not bookable')}</b><small>${isEs() ? `${opts().filter(unavailable).length} lugares para ${seasonName(season())}` : `${opts().filter(unavailable).length} places for ${seasonName(season())}`}</small></span><i aria-hidden="true"></i></button>` : ''}
+    ${host && hi ? `<h3 class="hosth">${tx('Price with flights')}</h3>
+      <div class="range"><input type="range" min="${lo}" max="${hi}" step="5" value="${f.max || hi}" data-max aria-label="${tx('Highest price')}"><output>${f.max && f.max < hi ? upTo(f.max) : tx('Any price')}</output></div>` : ''}${host ? '</div>' : ''}
     <div class="fa"><button class="btn" data-clear ${activeCount() ? '' : 'disabled'}>${tx('Clear')}</button><button class="btn go" data-close>${n ? `${isEs() ? 'Ver' : 'Show'} ${n}` : tx('None match')}</button></div>`;
   if (!d.open) { d.showModal(); d.focus({ preventScroll: true }); }
   d.scrollTop = y;
