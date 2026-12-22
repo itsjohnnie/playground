@@ -63,7 +63,7 @@ const ES = {
   'Previous photo': 'Foto anterior', 'Next photo': 'Foto siguiente', 'Zoom in': 'Acercar', 'Zoom out': 'Alejar', 'Show all': 'Ver todo',
   'You love it': 'Te encanta', 'Love it': 'Me encanta', Close: 'Cerrar', 'Your room': 'Tu habitación', 'Who likes it': 'A quién le gusta', 'Nobody yet': 'A nadie todavía',
   'With flights': 'Con vuelos', 'Without flights': 'Sin vuelos', 'What it has': 'Qué tiene', 'The catch': 'Inconvenientes', 'Pros and cons': 'Pros y contras', 'Why it works': 'A favor', 'Watch out': 'En contra', 'Where everyone sleeps': 'Dónde duerme cada uno',
-  'Search the web': 'Buscar en internet', 'Not for us': 'No, gracias', 'Photo credits': 'Créditos de las fotos', 'Link copied': 'Enlace copiado', 'Share this place': 'Compartir este lugar', 'Closed then': 'Cerrado en esas fechas', Closed: 'Cerrado', 'No rate yet': 'Sin tarifa aún', 'Checked rate': 'Tarifa verificada', 'Published rate': 'Tarifa publicada', 'Rough estimate': 'Estimación aproximada', without: 'sin', 'Per night': 'Por noche', Rooms: 'Habitaciones', 'Entry rooms': 'Hab. básicas', 'One place for everyone': 'Un solo lugar para todos', 'With entry-level rooms': 'Con habitaciones básicas', 'Good to know': 'A tener en cuenta', 'Where this comes from': 'De dónde sale', Priced: 'Cotizado', 'Ask for a quote': 'Pedir cotización', 'with flights': 'con vuelos', 'without flights': 'sin vuelos', 'Price and availability': 'Precio y disponibilidad', Source: 'Fuente', solid: 'firme', fair: 'razonable', rough: 'aproximado', Dates: 'Fechas', 'For all eleven: 15 nights in July, 14 over New Year. Flights are an estimate.': 'Para los once: 15 noches en julio, 14 en Año Nuevo. Los vuelos son una estimación.', 'Partly bookable': 'Disponible en parte', Availability: 'Disponibilidad', 'Nonstop flight': 'Vuelo directo', 'Near airport': 'Traslado corto', 'Not on sale now': 'No está a la venta', 'Hide closed or not bookable': 'Ocultar cerrados o no reservables', 'Old dates, scaled': 'Fechas anteriores, ajustado', 'Not for the full dates': 'No para todas las fechas', Weather: 'El clima', 'Change your answer': 'Cambiar tu respuesta', Sort: 'Ordenar', 'You love this. Tap to undo': 'Te encanta. Toca para deshacer', 'You passed': 'Lo descartaste',
+  'Search the web': 'Buscar en internet', 'Not for us': 'No, gracias', 'Photo credits': 'Créditos de las fotos', 'Link copied': 'Enlace copiado', 'Share this place': 'Compartir este lugar', 'Copy link': 'Copiar enlace', 'Closed then': 'Cerrado en esas fechas', Closed: 'Cerrado', 'No rate yet': 'Sin tarifa aún', 'Checked rate': 'Tarifa verificada', 'Published rate': 'Tarifa publicada', 'Rough estimate': 'Estimación aproximada', without: 'sin', 'Per night': 'Por noche', Rooms: 'Habitaciones', 'Entry rooms': 'Hab. básicas', 'One place for everyone': 'Un solo lugar para todos', 'With entry-level rooms': 'Con habitaciones básicas', 'Good to know': 'A tener en cuenta', 'Where this comes from': 'De dónde sale', Priced: 'Cotizado', 'Ask for a quote': 'Pedir cotización', 'with flights': 'con vuelos', 'without flights': 'sin vuelos', 'Price and availability': 'Precio y disponibilidad', Source: 'Fuente', solid: 'firme', fair: 'razonable', rough: 'aproximado', Dates: 'Fechas', 'For all eleven: 15 nights in July, 14 over New Year. Flights are an estimate.': 'Para los once: 15 noches en julio, 14 en Año Nuevo. Los vuelos son una estimación.', 'Partly bookable': 'Disponible en parte', Availability: 'Disponibilidad', 'Nonstop flight': 'Vuelo directo', 'Near airport': 'Traslado corto', 'Not on sale now': 'No está a la venta', 'Hide closed or not bookable': 'Ocultar cerrados o no reservables', 'Old dates, scaled': 'Fechas anteriores, ajustado', 'Not for the full dates': 'No para todas las fechas', Weather: 'El clima', 'Change your answer': 'Cambiar tu respuesta', Sort: 'Ordenar', 'You love this. Tap to undo': 'Te encanta. Toca para deshacer', 'You passed': 'Lo descartaste',
   Has: 'Tiene', Yes: 'Sí', Pass: 'Paso', 'Go again': 'Empezar de nuevo', 'Back to the last one': 'Volver al anterior', 'More about this place': 'Más sobre este lugar',
   'Most loved so far': 'El más votado por ahora', 'Who has answered': 'Quién ha respondido', 'Places with answers': 'Lugares con respuestas', 'No answers yet': 'Aún no hay respuestas', 'Go one by one': 'Verlos uno a uno',
   'Type of stay': 'Tipo de alojamiento', 'The map didn’t load. Check your connection and try again.': 'El mapa no cargó. Revisa tu conexión y vuelve a intentarlo.', 'Try again': 'Reintentar', 'Nothing in this part of the map': 'No hay nada en esta parte del mapa', 'Zoom out or move the map.': 'Aleja el mapa o muévelo.', 'All places': 'Todos los lugares', 'Open photo': 'Abrir foto', 'What do you think?': '¿Qué te parece?', 'Kind of place': 'Tipo de lugar', Where: 'Dónde', 'Must have': 'Tiene que tener', Show: 'Mostrar', 'Price with flights': 'Precio con vuelos', 'Highest price': 'Precio máximo', 'Any price': 'Cualquier precio', 'None match': 'Ninguno coincide',
@@ -329,13 +329,16 @@ addEventListener('popstate', () => {
   if (id && byId(id)) return openPlace(id);
   if (S.open) $('#detail').close(); else if (S.pane) closePane();
 });
+// Phones open the share sheet; everywhere else the button copies the link. Its icon and name say which.
+const canShare = () => !!navigator.share && !DESK.matches;
+const shareAs = () => canShare() ? ['share', tx('Share this place')] : ['link', tx('Copy link')];
 async function sharePlace(id, b) {
   const o = byId(id), url = placeUrl(id); if (!o) return;
-  if (navigator.share && !DESK.matches) { try { await navigator.share({ title: o.name, url }); } catch { /* cancelled */ } return; }
+  if (canShare()) { try { await navigator.share({ title: o.name, url }); } catch { /* cancelled */ } return; }
   try { await navigator.clipboard.writeText(url); toast(tx('Link copied'), 'check'); }
   catch { prompt(tx('Copy this link'), url); }
 }
-const shareBtn = (o) => `<button class="iconbtn shr" data-shareplace="${esc(o.id)}" aria-label="${tx('Share this place')}" title="${tx('Share this place')}">${icon('share', 18)}</button>`;
+const shareBtn = (o, cls = 'shr') => { const [ic, name] = shareAs(); return `<button class="iconbtn ${cls}" data-shareplace="${esc(o.id)}" aria-label="${name}" title="${name}">${icon(ic, 18)}</button>`; };
 
 // ── boot ─────────────────────────────────────────────
 // A key from the link is only kept once the person confirms the household is theirs,
@@ -548,7 +551,7 @@ function topbar() {
     <button class="logo" data-mode="map" aria-label="YOLO27, ${tx('Map')}"><b>YOLO</b><i>27</i></button>
     <nav class="nav" aria-label="${tx('Views')}"><div class="tabs">${TABS.map(([m, ic, l]) => `<button class="tab" data-mode="${m}" aria-current="${S.mode === m ? 'page' : 'false'}">${S.mode === m ? '<i class="tabpill" aria-hidden="true"></i>' : ''}${icon(ic, 22)}<span>${tx(l)}</span>${m === 'swipe' && left ? `<i class="badge" aria-label="${isEs() ? `Quedan ${left}` : `${left} left`}">${left > 99 ? '99+' : left}</i>` : ''}</button>`).join('')}</div></nav>
     <div class="who"><span class="me"><span class="av sm">${ini(me())}</span><b>${pair(me())}</b><span class="role">${isHost() ? tx('Host') : answeredN(answered)}</span></span>
-      ${isHost() ? `<button class="btn sm" data-invite>${icon('share', 17)} ${tx('Links')}</button>` : ''}</div>
+      ${isHost() ? `<button class="btn sm" data-invite>${icon('link', 17)} ${tx('Links')}</button>` : ''}</div>
   </header>`;
 }
 function fbar() {
@@ -564,7 +567,7 @@ function fbar() {
       ${QUICK.map((t) => chip(S.f.tags.includes(t), `data-tag="${t}"`, tx(TAG[t]))).join('')}
     </div>
     <div class="fend"><span class="count">${vis === opts().length ? places(vis) : `${vis} ${isEs() ? 'de' : 'of'} ${opts().length}`}</span>${n ? `<button class="link" data-clear>${tx('Clear filters')}</button>` : ''}
-      ${isHost() ? `<button class="iconbtn ph-only" data-invite aria-label="${tx('Links for everyone')}">${icon('share', 20)}</button>` : `<span class="av ph-only" title="${pair(me())}">${ini(me())}</span>`}</div>
+      ${isHost() ? `<button class="iconbtn ph-only" data-invite aria-label="${tx('Links for everyone')}">${icon('link', 20)}</button>` : `<span class="av ph-only" title="${pair(me())}">${ini(me())}</span>`}</div>
   </div>`;
 }
 
@@ -1083,7 +1086,7 @@ function detail(o, inDialog = false) {
   const fl = inDialog === 'float'; if (fl) inDialog = false;
   const mv = myVote(o.id), p = o.price, lk = likers(o);
   return `<article class="sheet${inDialog ? ' in-dialog' : ''}">
-    ${inDialog ? `<button class="iconbtn close" data-close-detail aria-label="${tx('Close')}">${icon('x', 20, 2)}</button><button class="iconbtn close shr2" data-shareplace="${esc(o.id)}" aria-label="${tx('Share this place')}">${icon('share', 18)}</button><span class="grab ongal" aria-hidden="true"></span>` : fl ? `<button class="iconbtn close" data-unsel aria-label="${tx('Close')}">${icon('x', 20, 2)}</button>` : '<div class="grab" aria-hidden="true"></div>'}
+    ${inDialog ? `<button class="iconbtn close" data-close-detail aria-label="${tx('Close')}">${icon('x', 20, 2)}</button>${shareBtn(o, 'close shr2')}<span class="grab ongal" aria-hidden="true"></span>` : fl ? `<button class="iconbtn close" data-unsel aria-label="${tx('Close')}">${icon('x', 20, 2)}</button>` : '<div class="grab" aria-hidden="true"></div>'}
     ${gallery(o, 'hero')}
     <div class="in">
       <p class="where">${icon('pin', 15, 2)} <span class="wt1" title="${esc(where(o))}">${esc(where(o))}</span>${o.kind ? ` <span class="kind">${esc(tx(KIND[o.kind] || ''))}</span>` : ''}</p>
@@ -1415,7 +1418,7 @@ function settingsView() {
     ${standalone() ? '' : homeCard()}
     <div class="card"><h2>${icon('users', 19)} ${pair(me())}</h2>
       <p class="hint">${isEs() ? 'Lo que respondas aquí cuenta para toda tu familia.' : 'What you answer here counts for your whole household.'}</p>
-      ${isHost() ? `<button class="btn" data-invite>${icon('share', 17)} ${tx('Links for everyone')}</button>` : ''}</div>
+      ${isHost() ? `<button class="btn" data-invite>${icon('link', 17)} ${tx('Links for everyone')}</button>` : ''}</div>
     ${creditsCard()}
   </section>`;
 }
