@@ -62,7 +62,7 @@ const ES = {
   'Nothing matches': 'No hay coincidencias', 'Try fewer filters.': 'Prueba con menos filtros.', 'Clear filters': 'Quitar filtros',
   'Previous photo': 'Foto anterior', 'Next photo': 'Foto siguiente', 'Zoom in': 'Acercar', 'Zoom out': 'Alejar', 'Show all': 'Ver todo',
   'You love it': 'Te encanta', 'Love it': 'Me encanta', Close: 'Cerrar', 'Your room': 'Tu habitación', 'Who likes it': 'A quién le gusta', 'Nobody yet': 'A nadie todavía',
-  'With flights': 'Con vuelos', 'Without flights': 'Sin vuelos', 'What it has': 'Qué tiene', 'The catch': 'Inconvenientes', 'Pros and cons': 'Pros y contras', 'Why it works': 'A favor', 'Watch out': 'En contra', 'Where everyone sleeps': 'Dónde duerme cada uno',
+  'With flights': 'Con vuelos', 'Without flights': 'Sin vuelos', 'What it has': 'Qué tiene', 'The catch': 'Inconvenientes', 'Pros and cons': 'Pros y contras', 'Why it works': 'A favor', 'Watch out': 'En contra', 'Suggested rooms': 'Habitaciones sugeridas', 'Where it is': 'Dónde está',
   'Search the web': 'Buscar en internet', 'Not for us': 'No, gracias', 'Photo credits': 'Créditos de las fotos', 'Link copied': 'Enlace copiado', 'Share this place': 'Compartir este lugar', 'Copy link': 'Copiar enlace', 'Closed then': 'Cerrado en esas fechas', Closed: 'Cerrado', 'No rate yet': 'Sin tarifa aún', 'Checked rate': 'Tarifa verificada', 'Published rate': 'Tarifa publicada', 'Rough estimate': 'Estimación aproximada', without: 'sin', 'Per night': 'Por noche', Rooms: 'Habitaciones', 'Entry rooms': 'Hab. básicas', 'One place for everyone': 'Un solo lugar para todos', 'With entry-level rooms': 'Con habitaciones básicas', 'Good to know': 'A tener en cuenta', 'Where this comes from': 'De dónde sale', Priced: 'Cotizado', 'Ask for a quote': 'Pedir cotización', 'with flights': 'con vuelos', 'without flights': 'sin vuelos', 'Price and availability': 'Precio y disponibilidad', Source: 'Fuente', solid: 'firme', fair: 'razonable', rough: 'aproximado', Dates: 'Fechas', 'For all eleven: 15 nights in July, 14 over New Year. Flights are an estimate.': 'Para los once: 15 noches en julio, 14 en Año Nuevo. Los vuelos son una estimación.', 'Partly bookable': 'Disponible en parte', Availability: 'Disponibilidad', 'Nonstop flight': 'Vuelo directo', 'Near airport': 'Traslado corto', 'Not on sale now': 'No está a la venta', 'Hide closed or not bookable': 'Ocultar cerrados o no reservables', 'Old dates, scaled': 'Fechas anteriores, ajustado', 'Not for the full dates': 'No para todas las fechas', Weather: 'El clima', 'Change your answer': 'Cambiar tu respuesta', Sort: 'Ordenar', 'You love this. Tap to undo': 'Te encanta. Toca para deshacer', 'You passed': 'Lo descartaste',
   Has: 'Tiene', Yes: 'Sí', Pass: 'Paso', 'Go again': 'Empezar de nuevo', 'Back to the last one': 'Volver al anterior', 'More about this place': 'Más sobre este lugar',
   'Most loved so far': 'El más votado por ahora', 'Who has answered': 'Quién ha respondido', 'Places with answers': 'Lugares con respuestas', 'No answers yet': 'Aún no hay respuestas', 'Go one by one': 'Verlos uno a uno',
@@ -171,14 +171,18 @@ const places = (n) => `${n} ${isEs() ? (n === 1 ? 'lugar' : 'lugares') : (n === 
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 const safe = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
 const mapsUrl = (o) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([o.name, o.info?.address || [o.bay, o.island].filter(Boolean).join(', ')].join(', '))}`;
-function quick(o) {
-  const i = o.info || {}, a = (href, ic, label, ext = true) => `<a class="qa" href="${esc(href)}"${ext ? ' target="_blank" rel="noopener noreferrer"' : ''}>${icon(ic, 18, 2)}<span>${label}</span></a>`;
-  const out = [];
-  if (safe(i.site)) out.push(a(i.site, 'globe', tx('Website')));
-  if (i.phone) out.push(a(`tel:${i.phone.replace(/[^+\d]/g, '')}`, 'phone', tx('Call'), false));
-  out.push(a(mapsUrl(o), 'route', tx('Map')));
-  if (i.email) out.push(a(`mailto:${i.email}`, 'mail', tx('Email'), false));
-  return `<div class="qas">${out.join('')}</div>`;
+// where it is: a small map in the page, which opens up to move around in. The map itself is made
+// once and moved from place to place (see miniMap); this is only its frame. Phones only: a
+// computer has the big map.
+function placeMap(o) {
+  if (!Number.isFinite(o.lat) || !Number.isFinite(o.lon)) return '';
+  const es = isEs();
+  return `<section class="pmap" data-pmap="${esc(o.id)}"><h3>${icon('map', 17)} ${tx('Where it is')}</h3>
+    <div class="pmbox"><div class="pmslot"></div>
+      <button class="pmtap" data-pmtoggle tabindex="-1" aria-hidden="true"></button>
+      <div class="pmzoom"><button class="iconbtn" data-pmz="1" aria-label="${es ? 'Acercar' : 'Zoom in'}">${icon('plus', 18, 2)}</button><button class="iconbtn" data-pmz="-1" aria-label="${es ? 'Alejar' : 'Zoom out'}">${icon('minus', 18, 2)}</button></div>
+      <button class="btn sm pmbtn" data-pmtoggle aria-expanded="false"><span class="a">${es ? 'Ampliar' : 'Expand'}</span><span class="b">${es ? 'Reducir' : 'Collapse'}</span>${icon('chevron', 15, 2.2)}</button>
+      <small class="pmcr"><a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener noreferrer">OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a></small></div></section>`;
 }
 // how each household flies there, as a boarding pass: the way in comes with the place (info.way)
 const wayMins = (m) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`);
@@ -205,6 +209,19 @@ function wayThere(o, who = me().id) {
     <div class="wbody"><div class="bp${legs.length ? '' : ' flat'}">${top}<ol class="bplegs">${rows}</ol>${note ? `<p class="bpnote">${esc(note)}</p>` : ''}</div>
     <p class="fine">${es ? `La ruta habitual hoy para ${pair(h)}. Los horarios de 2027 todavía no se publican.` : `The usual route today for ${pair(h)}. Schedules for 2027 aren’t out yet.`}</p></div></section>`;
 }
+// open or close a block with its height easing between the two sizes. `during` puts back the taller
+// look while it closes, so the text slides away instead of being cut first; `change` then lands for good.
+function easeHeight(el, change, during) {
+  const from = el.getBoundingClientRect().height;
+  el.anim?.cancel(); change(el);
+  const to = el.getBoundingClientRect().height;
+  if (REDUCED.matches || Math.abs(to - from) < 2) return;
+  if (during) during(el);
+  el.style.overflow = 'hidden';
+  const a = (el.anim = el.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: Math.min(420, 240 + Math.abs(to - from) * 0.5), easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' })); // held at the end until the real size is in place
+  a.onfinish = () => { if (el.anim !== a) return; if (during) change(el); el.anim = null; a.cancel(); };
+  a.oncancel = () => { el.style.overflow = ''; };
+}
 // the long description: four lines to start with, and the rest on request
 function aboutBlock(o) {
   const t = o.info?.about; if (!t) return '';
@@ -212,11 +229,14 @@ function aboutBlock(o) {
   return `<div class="aboutw"><p class="about${long ? ' clamp' : ''}">${esc(t)}</p>${long ? `<button class="link aboutmore" data-aboutmore aria-expanded="false"><span class="a">${isEs() ? 'Leer más' : 'Read more'}</span><span class="b">${isEs() ? 'Leer menos' : 'Show less'}</span></button>` : ''}</div>`;
 }
 function practical(o) {
-  const i = o.info || {}, links = (i.links || []).filter((l) => safe(l.url) && l.label).slice(0, 5);
+  const i = o.info || {}, own = (i.links || []).filter((l) => safe(l.url) && l.label), bare = (u) => u.replace(/[?#].*$/, '').replace(/\/$/, '');
+  // the place's own website always comes first
+  const site = safe(i.site), links = (site && !own.some((l) => bare(l.url) === bare(site)) ? [{ url: site, label: tx('Website') }, ...own] : own).slice(0, 5);
   const facts = [
     i.airport && !i.way?.routes && `<li>${icon('plane', 17)}<span><b>${tx('Getting there')}</b>${esc(i.airport)}</span></li>`,
     i.season && `<li>${icon('sun', 17)}<span><b>${tx('Weather')}</b>${esc(i.season)}</span></li>`,
     i.phone && `<li>${icon('phone', 17)}<span><b>${tx('Phone')}</b><a href="tel:${esc(i.phone.replace(/[^+\d]/g, ''))}">${esc(i.phone)}</a></span></li>`,
+    i.email && `<li>${icon('mail', 17)}<span><b>${tx('Email')}</b><a href="mailto:${esc(i.email)}">${esc(i.email)}</a></span></li>`,
     i.address && `<li>${icon('pin', 17)}<span><b>${tx('Address')}</b><a href="${esc(mapsUrl(o))}" target="_blank" rel="noopener noreferrer">${esc(i.address)}</a></span></li>`,
   ].filter(Boolean).join('');
   const ls = links.map((l) => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer"><span><b>${esc(l.label)}</b><small>${esc(host(l.url))}</small></span>${icon('ext', 16)}</a></li>`).join('');
@@ -281,7 +301,7 @@ function toast(msg, ic = '') {
   const t = document.getElementById('toast');
   t.innerHTML = `${ic ? icon(ic, 18, 2.2) : ''}<span>${esc(msg)}</span>`; t.classList.toggle('big', ic === 'star'); t.hidden = false;
   // beside the map, the message sits right above the answer bar it is about, not across the pane's edge
-  const a = DESK.matches && document.querySelector('.pact .act'), r = a?.getBoundingClientRect();
+  const a = DESK.matches ? document.querySelector('.pact .act') : null, r = a?.getBoundingClientRect();
   if (r && r.width) { const cx = r.left + r.width / 2, half = Math.min(cx, innerWidth - cx) - 16; t.style.left = `${cx - half}px`; t.style.right = `${innerWidth - cx - half}px`; t.style.bottom = `${innerHeight - r.top + 14}px`; }
   else t.style.left = t.style.right = t.style.bottom = '';
   clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 3200 + msg.length * 20);
@@ -743,6 +763,58 @@ function loadGL() {
     const s = document.createElement('script'); s.src = 'vendor/maplibre-gl.js?v=5.24.1'; s.onload = () => res(window.maplibregl); s.onerror = () => { loadGL.p = null; rej(); }; document.head.append(s);
   }));
 }
+// the map's style, fetched once and shared by the big map and the small one in a place's page
+function loadStyle() {
+  return (loadStyle.p ||= fetch(TILES).then((r) => { if (!r.ok) throw new Error(); return r.json(); }).then(async (st) => {
+    // the tile address, for the rough world drawn under the detailed one (see styled)
+    try { const u = st.sources?.openmaptiles?.url, tj = u && await fetch(u).then((r) => r.json()); if (tj?.tiles) st.metadata = { ...st.metadata, rough: tj.tiles }; } catch { /* the map still works without it */ }
+    return (baseStyle = st);
+  }).catch((e) => { loadStyle.p = null; throw e; }));
+}
+// the small map in a place's page. Its canvas is always as tall as the opened block and centred in
+// it, so opening and closing only moves the frame: nothing is redrawn, and it stays smooth.
+const mini = { map: null, box: null, mark: null, id: null, open: false, busy: false, eye: null };
+const MINI_ZOOM = 8.3;
+function miniMap(root) {
+  const w = root?.querySelector('.pmap'); if (!w) return;
+  if (mini.id !== w.dataset.pmap) { mini.id = w.dataset.pmap; mini.open = false; }
+  miniOpen(w, mini.open, true);
+  if (mini.box) { w.querySelector('.pmslot').append(mini.box); if (mini.map) return miniShow(); }
+  mini.eye?.disconnect(); // made only once the block is about to be seen
+  mini.eye = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { mini.eye.disconnect(); miniMake(w); } }, { rootMargin: '400px' });
+  mini.eye.observe(w);
+}
+function miniMake(w) {
+  if (mini.map || mini.busy) return;
+  mini.busy = true;
+  if (!mini.box) { mini.box = document.createElement('div'); mini.box.className = 'pmgl wait'; }
+  (w.isConnected ? w : document.querySelector('.pmap'))?.querySelector('.pmslot').append(mini.box);
+  Promise.all([loadGL(), loadStyle()]).then(([lib]) => {
+    gl = lib; mini.busy = false;
+    mini.map = new gl.Map({ container: mini.box, style: styled(baseStyle, DARK.matches), center: [0, 20], zoom: MINI_ZOOM, minZoom: 1, maxZoom: 16, fadeDuration: 180, pixelRatio: Math.min(devicePixelRatio || 1, 2), dragRotate: false, pitchWithRotate: false, touchPitch: false, scrollZoom: false, attributionControl: false });
+    mini.map.touchZoomRotate.disableRotation(); mini.map.keyboard.disable();
+    const im = document.createElement('img'); im.alt = ''; im.className = 'pmpin';
+    mini.mark = new gl.Marker({ element: im }).setLngLat([0, 0]).addTo(mini.map);
+    mini.map.once('idle', () => mini.box.classList.remove('wait')); setTimeout(() => mini.box.classList.remove('wait'), 5000);
+    DARK.addEventListener('change', () => mini.map.setStyle(styled(baseStyle, DARK.matches)));
+    miniShow();
+  }).catch(() => { mini.busy = false; mini.box.closest('.pmap')?.classList.add('off'); });
+}
+function miniShow() {
+  const o = byId(mini.id); if (!mini.map || !o) return;
+  mini.map.resize();
+  if (mini.at === o.id) return;
+  mini.at = o.id;
+  mini.map.jumpTo({ center: [o.lon, o.lat], zoom: MINI_ZOOM });
+  mini.mark.setLngLat([o.lon, o.lat]).getElement().src = thumb(o);
+}
+function miniOpen(w, open, quiet) {
+  mini.open = open; w.classList.toggle('open', open);
+  w.querySelector('.pmbtn').setAttribute('aria-expanded', open);
+  // closed again: back to the place, wherever you had wandered
+  const o = byId(mini.id);
+  if (!open && !quiet && mini.map && o) mini.map.easeTo({ center: [o.lon, o.lat], zoom: MINI_ZOOM, duration: REDUCED.matches ? 0 : 420, easing: GLIDE });
+}
 // the copy of a longitude nearest the middle of the map, so pins follow the world you're looking at
 const wrapLng = (lng) => { const c = glMap ? glMap.getCenter().lng : 0; return lng + 360 * Math.round((c - lng) / 360); };
 const lngLat = (o) => [wrapLng(o.lon), o.lat];
@@ -803,12 +875,8 @@ function mountMap() {
   if (glMap) { glMap.resize(); if (S.refit) { S.refit = false; fitHome(); } drawPins(); return; }
   if (mountMap.busy) return;
   mountMap.busy = true;
-  Promise.all([loadGL(), baseStyle || fetch(TILES).then((r) => { if (!r.ok) throw new Error(); return r.json(); }).then(async (st) => {
-    // the tile address, for the rough world drawn under the detailed one (see styled)
-    try { const u = st.sources?.openmaptiles?.url, tj = u && await fetch(u).then((r) => r.json()); if (tj?.tiles) st.metadata = { ...st.metadata, rough: tj.tiles }; } catch { /* the map still works without it */ }
-    return st;
-  })]).then(([lib, st]) => {
-    gl = lib; baseStyle = st; S.refit = false;
+  Promise.all([loadGL(), loadStyle()]).then(([lib]) => {
+    gl = lib; const st = baseStyle; S.refit = false;
     const list = homeList(), part = list.length < visible().length;
     glMap = new gl.Map({
       container: mapBox, style: styled(st, DARK.matches), minZoom: 0, maxZoom: 16, renderWorldCopies: true, maxTileCacheSize: 600, fadeDuration: 180, pixelRatio: Math.min(devicePixelRatio || 1, 2),
@@ -1093,7 +1161,7 @@ function detail(o, inDialog = false) {
       <div class="hrow"><h2>${esc(o.name)}</h2>${shareBtn(o)}</div>
       <p class="line">${esc(o.line)}</p>
       ${aboutBlock(o)}
-      ${quick(o)}
+      ${DESK.matches ? '' : placeMap(o)}
       <div class="rows">
         ${hasUnits(o) ? row('bed', tx('Your room'), esc(o.units?.[me().id] || '')) : ''}
         ${row('users', tx('Who likes it'), lk.length ? lk.join(', ') : tx('Nobody yet'))}
@@ -1103,7 +1171,7 @@ function detail(o, inDialog = false) {
       ${p?.note && !p.seasons ? `<p class="hostnote">${icon('lock', 13, 2)} ${esc(p.note)}</p>` : ''}
       <h3>${icon('sparkles', 17)} ${tx('What it has')}</h3>${tagChips(o)}
       ${prosCons(o)}
-      ${hasUnits(o) ? `<h3>${icon('bed', 17)} ${tx('Where everyone sleeps')}</h3>
+      ${hasUnits(o) ? `<h3>${icon('bed', 17)} ${tx('Suggested rooms')}</h3>
       <ul class="units">${hh().map((h) => `<li class="${h.id === me().id ? 'me' : ''}"><span class="av sm">${ini(h)}</span><b>${pair(h)}</b><span>${esc(o.units?.[h.id] || '')}</span></li>`).join('')}</ul>` : ''}
       ${wayThere(o)}
       ${practical(o)}
@@ -1130,7 +1198,7 @@ function openDetail(id, keep) {
   if (!d.open) { d.showModal(); d.focus({ preventScroll: true }); }
   fillGal(d);
   d.scrollTop = y; const g = d.querySelector('.gal'); if (g && gx) g.scrollLeft = gx;
-  fitAct(d);
+  fitAct(d); miniMap(d);
 }
 
 // desktop: one place in the left pane, laid out like a listing: photos on top, then the story in
@@ -1157,10 +1225,9 @@ function paneDetail(o) {
       </div>
       ${seasonsBlock(p)}
       ${p?.note && !p.seasons ? `<p class="hostnote">${icon('lock', 13, 2)} ${esc(p.note)}</p>` : ''}
-      ${quick(o)}
       <h3>${icon('sparkles', 17)} ${tx('What it has')}</h3>${tagChips(o)}
       ${prosCons(o)}
-      ${hasUnits(o) ? `<h3>${icon('bed', 17)} ${tx('Where everyone sleeps')}</h3>
+      ${hasUnits(o) ? `<h3>${icon('bed', 17)} ${tx('Suggested rooms')}</h3>
       <ul class="units">${hh().map((h) => `<li class="${h.id === me().id ? 'me' : ''}"><span class="av sm">${ini(h)}</span><b>${pair(h)}</b><span>${esc(o.units?.[h.id] || '')}</span></li>`).join('')}</ul>` : ''}
       ${wayThere(o)}
       ${practical(o)}
@@ -1337,7 +1404,7 @@ function answersView(compact) {
   // what the answers add up to so far
   const nos = (o) => hh().filter((h) => vote(h.id, o.id) === 'no').length;
   const short = rows.filter((o) => yesFrom(o).length >= 2 && !nos(o)), split = rows.filter((o) => yesFrom(o).length && nos(o)), out = rows.filter((o) => !yesFrom(o).length && nos(o));
-  const mini = (list, empty) => (list.length ? `<ul class="mini">${list.map((o, n) => `<li${n >= 6 ? ' class="x"' : ''}><button data-open="${esc(o.id)}"><img src="${esc(thumb(o))}" alt="" loading="lazy"><span><b>${esc(o.name)}</b><small>${esc(o.island)}${host && o.price ? ` · ${priceTag(o.price)}` : ''}</small></span></button></li>`).join('')}</ul>${list.length > 6 ? `<button class="minimore" data-minimore aria-expanded="false"><span class="a">${isEs() ? `Ver ${list.length - 6} más` : `Show ${list.length - 6} more`}</span><span class="b">${isEs() ? 'Ver menos' : 'Show fewer'}</span>${icon('chevron', 15, 2.2)}</button>` : ''}` : `<p class="hint">${empty}</p>`);
+  const shorts = (list, empty) => (list.length ? `<ul class="mini">${list.map((o, n) => `<li${n >= 6 ? ' class="x"' : ''}><button data-open="${esc(o.id)}"><img src="${esc(thumb(o))}" alt="" loading="lazy"><span><b>${esc(o.name)}</b><small>${esc(o.island)}${host && o.price ? ` · ${priceTag(o.price)}` : ''}</small></span></button></li>`).join('')}</ul>${list.length > 6 ? `<button class="minimore" data-minimore aria-expanded="false"><span class="a">${isEs() ? `Ver ${list.length - 6} más` : `Show ${list.length - 6} more`}</span><span class="b">${isEs() ? 'Ver menos' : 'Show fewer'}</span>${icon('chevron', 15, 2.2)}</button>` : ''}` : `<p class="hint">${empty}</p>`);
   const byReg = WHERE.map((r) => [r, vis.filter((o) => groupOf(o.region) === r).reduce((a, o) => a + yesFrom(o).length, 0), vis.filter((o) => groupOf(o.region) === r).length]).filter((x) => x[2]), top1 = Math.max(1, ...byReg.map((x) => x[1]));
   const liked = rows.filter((o) => yesFrom(o).length), pr = liked.map((o) => o.price && top(o.price.w)).filter(Boolean).sort((a, b) => a - b);
   const stat = (n, l) => `<div><b>${n}</b><span>${l}</span></div>`;
@@ -1346,8 +1413,8 @@ function answersView(compact) {
     ${host && pr.length ? `<div class="card c-budget"><div class="sh"><h2>${isEs() ? 'Presupuesto de lo que gusta' : 'Budget of what’s liked'}</h2>${onlyYou()}</div><p class="hint">${seasonName(season())}, ${tx('with flights')}</p><div class="stats in">${stat(`$${pr[0]}k`, isEs() ? 'el más barato' : 'cheapest')}${stat(`$${pr[Math.floor(pr.length / 2)]}k`, isEs() ? 'el del medio' : 'middle')}${stat(`$${pr[pr.length - 1]}k`, isEs() ? 'el más caro' : 'priciest')}${stat(liked.filter((o) => o.price?.closed).length, isEs() ? 'cerrados en esas fechas' : 'closed then')}</div></div>` : ''}`;
   const insights = compact ? '' : `<div class="ins">
     ${duelCards().group}
-    <div class="card c-short"><h2>${isEs() ? 'Lista corta' : 'Shortlist'}</h2><p class="hint">${isEs() ? 'Les gusta a dos familias o más y nadie dijo que no.' : 'Liked by two or more households, and nobody said no.'}</p>${mini(short, isEs() ? 'Todavía no hay ninguno.' : 'None yet.')}</div>
-    <div class="card c-split"><h2>${isEs() ? 'Opiniones divididas' : 'Split opinions'}</h2><p class="hint">${isEs() ? 'Con algún sí y alguien dijo que no.' : 'Someone likes it and someone said no.'}</p>${mini(split, isEs() ? 'Ninguno por ahora.' : 'None so far.')}</div>
+    <div class="card c-short"><h2>${isEs() ? 'Lista corta' : 'Shortlist'}</h2><p class="hint">${isEs() ? 'Les gusta a dos familias o más y nadie dijo que no.' : 'Liked by two or more households, and nobody said no.'}</p>${shorts(short, isEs() ? 'Todavía no hay ninguno.' : 'None yet.')}</div>
+    <div class="card c-split"><h2>${isEs() ? 'Opiniones divididas' : 'Split opinions'}</h2><p class="hint">${isEs() ? 'Con algún sí y alguien dijo que no.' : 'Someone likes it and someone said no.'}</p>${shorts(split, isEs() ? 'Ninguno por ahora.' : 'None so far.')}</div>
   </div>`;
   const dc = compact ? { own: '', group: '' } : duelCards();
   return `<section class="answers">
@@ -1766,8 +1833,10 @@ document.addEventListener('click', async (e) => {
   if (pic) return S.mode === 'map' && DESK.matches ? openPane(pic.dataset.card) : openDetail(pic.dataset.card);
   if (!t || S.dragging || t.disabled) return;
   const ds = t.dataset;
-  if (ds.aboutmore !== undefined) { const open = t.getAttribute('aria-expanded') !== 'true'; t.setAttribute('aria-expanded', open); t.previousElementSibling.classList.toggle('clamp', !open); return; }
-  if (ds.minimore !== undefined) { const open = t.getAttribute('aria-expanded') !== 'true'; t.setAttribute('aria-expanded', open); t.previousElementSibling.classList.toggle('open', open); return; }
+  if (ds.aboutmore !== undefined) { const open = t.getAttribute('aria-expanded') !== 'true'; t.setAttribute('aria-expanded', open); easeHeight(t.previousElementSibling, (el) => el.classList.toggle('clamp', !open), !open && ((el) => el.classList.remove('clamp'))); return; }
+  if (ds.pmtoggle !== undefined) { const w = t.closest('.pmap'); return miniOpen(w, !w.classList.contains('open')); }
+  if (ds.pmz) { mini.map?.easeTo({ zoom: mini.map.getZoom() + Number(ds.pmz), duration: REDUCED.matches ? 0 : 260 }); return; }
+  if (ds.minimore !== undefined) { const open = t.getAttribute('aria-expanded') !== 'true'; t.setAttribute('aria-expanded', open); easeHeight(t.previousElementSibling, (el) => el.classList.toggle('open', open), !open && ((el) => el.classList.add('open'))); return; }
   if (ds.way) { // the pill slides to the new origin and the pass swaps underneath it
     const w = t.closest('.way'), o = byId(w.dataset.wayof);
     if (!o || t.getAttribute('aria-pressed') === 'true') return;
@@ -1845,7 +1914,7 @@ function dragToClose(d) {
   let x0, y0, dy = 0, on = false, known = false, trail = [];
   const reset = () => { d.style.transition = ''; d.style.transform = ''; d.classList.remove('dragging'); };
   d.addEventListener('touchstart', (e) => {
-    if (DESK.matches || e.touches.length > 1 || on) return;
+    if (DESK.matches || e.touches.length > 1 || on || e.target.closest?.('.pmap.open .pmslot')) return; // the open map moves itself
     ({ clientX: x0, clientY: y0 } = e.touches[0]); known = false; dy = 0;
   }, { passive: true });
   d.addEventListener('touchmove', (e) => {
@@ -1875,6 +1944,12 @@ function dragToClose(d) {
   d.addEventListener('touchend', end); d.addEventListener('touchcancel', end);
 }
 document.querySelectorAll('dialog:not(#photos)').forEach(dragToClose);
+
+// Table rows are cut to one line (see .row .v in app.css): a tap opens the whole value, a mouse gets it as a title.
+const CUT = '.row .v, .units li > span:last-child, .sea dd';
+const isCut = (el) => el.scrollWidth > el.clientWidth + 1;
+document.addEventListener('click', (e) => { const el = e.target.closest?.(CUT); if (el && !e.target.closest('a, button') && (el.classList.contains('full') || isCut(el))) el.classList.toggle('full'); });
+document.addEventListener('pointerover', (e) => { const el = e.target.closest?.(CUT); if (el && e.pointerType === 'mouse') { if (isCut(el)) el.title = el.textContent.trim(); else el.removeAttribute('title'); } });
 // desktop list: the card under the pointer lifts its pin on the map
 document.addEventListener('pointerover', (e) => {
   if (e.pointerType !== 'mouse' || S.mode !== 'map') return;
