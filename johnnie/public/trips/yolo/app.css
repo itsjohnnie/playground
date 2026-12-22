@@ -128,7 +128,8 @@ svg.i { flex: none; display: block; }
 .topbar .who, .topbar .logo { display: none; }
 .nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-nav); background: var(--card); border-top: 1px solid var(--line); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); }
 .tabs { display: flex; justify-content: space-around; }
-.tab { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 0 2px; font-size: 11.5px; font-weight: 600; color: var(--soft); white-space: nowrap; transition: color .2s ease; }
+.tab { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 0 2px; font-size: 11.5px; font-weight: 600; color: var(--soft); white-space: nowrap; transition: color .2s ease, transform .16s var(--ease); }
+@media (prefers-reduced-motion: no-preference) { .tab:active { transform: translateY(3px); } } /* dips under the finger; go() eases it back up */
 .tab svg { padding: 3px 16px; width: 56px; height: 30px; }
 .tab[aria-current="page"] { color: var(--ink); }
 /* the pill behind the current view is its own layer, so it slides from one tab to the next */
