@@ -62,7 +62,7 @@ const ES = {
   'Nothing matches': 'No hay coincidencias', 'Try fewer filters.': 'Prueba con menos filtros.', 'Clear filters': 'Quitar filtros',
   'Previous photo': 'Foto anterior', 'Next photo': 'Foto siguiente', 'Zoom in': 'Acercar', 'Zoom out': 'Alejar', 'Show all': 'Ver todo',
   'You love it': 'Te encanta', 'Love it': 'Me encanta', Close: 'Cerrar', 'Your room': 'Tu habitación', 'Who likes it': 'A quién le gusta', 'Nobody yet': 'A nadie todavía',
-  'With flights': 'Con vuelos', 'Without flights': 'Sin vuelos', 'What it has': 'Qué tiene', 'The catch': 'Inconvenientes', 'Pros and cons': 'Pros y contras', 'Why it works': 'A favor', 'Watch out': 'En contra', 'Suggested rooms': 'Habitaciones sugeridas', 'Where it is': 'Dónde está',
+  'With flights': 'Con vuelos', 'Without flights': 'Sin vuelos', 'What it has': 'Qué tiene', 'The catch': 'Inconvenientes', 'Pros and cons': 'Pros y contras', 'If we go in July': 'Si vamos en julio', 'If we go at New Year': 'Si vamos en Año Nuevo', 'Why it works': 'A favor', 'Watch out': 'En contra', 'Suggested rooms': 'Habitaciones sugeridas', 'Where it is': 'Dónde está',
   'Search the web': 'Buscar en internet', 'Not for us': 'No, gracias', 'Photo credits': 'Créditos de las fotos', 'Link copied': 'Enlace copiado', 'Share this place': 'Compartir este lugar', 'Copy link': 'Copiar enlace', 'Closed then': 'Cerrado en esas fechas', Closed: 'Cerrado', 'No rate yet': 'Sin tarifa aún', 'Checked rate': 'Tarifa verificada', 'Published rate': 'Tarifa publicada', 'Rough estimate': 'Estimación aproximada', without: 'sin', 'Per night': 'Por noche', Rooms: 'Habitaciones', 'Entry rooms': 'Hab. básicas', 'One place for everyone': 'Un solo lugar para todos', 'With entry-level rooms': 'Con habitaciones básicas', 'Good to know': 'A tener en cuenta', 'Where this comes from': 'De dónde sale', Priced: 'Cotizado', 'Ask for a quote': 'Pedir cotización', 'with flights': 'con vuelos', 'without flights': 'sin vuelos', 'Price and availability': 'Precio y disponibilidad', Source: 'Fuente', solid: 'firme', fair: 'razonable', rough: 'aproximado', Dates: 'Fechas', 'For all eleven: 15 nights in July, 14 over New Year. Flights are business class for everyone, to the nearest big airport. July uses fares seen on 22 December 2026; New Year is an estimate until those go on sale.': 'Para los once: 15 noches en julio, 14 en Año Nuevo. Los vuelos son en business para todos, hasta el aeropuerto grande más cercano. Julio usa tarifas vistas el 22 de diciembre de 2026; Año Nuevo es una estimación hasta que salgan a la venta.', 'Partly bookable': 'Disponible en parte', Availability: 'Disponibilidad', 'Nonstop flight': 'Vuelo directo', 'Near airport': 'Traslado corto', 'Not on sale now': 'No está a la venta', 'Hide closed or not bookable': 'Ocultar cerrados o no reservables', 'Old dates, scaled': 'Fechas anteriores, ajustado', 'Not for the full dates': 'No para todas las fechas', Weather: 'El clima', 'Change your answer': 'Cambiar tu respuesta', Sort: 'Ordenar', 'You love this. Tap to undo': 'Te encanta. Toca para deshacer', 'You passed': 'Lo descartaste',
   Has: 'Tiene', Yes: 'Sí', Pass: 'Paso', 'Go again': 'Empezar de nuevo', 'Back to the last one': 'Volver al anterior', 'More about this place': 'Más sobre este lugar',
   'Most loved so far': 'El más votado por ahora', 'Who has answered': 'Quién ha respondido', 'Places with answers': 'Lugares con respuestas', 'No answers yet': 'Aún no hay respuestas', 'Go one by one': 'Verlos uno a uno',
@@ -79,7 +79,7 @@ function localize(o) {
   const i = o.info || {}, ei = e.info || {};
   return {
     ...o, bay: pick('bay'), island: pick('island'), country: pick('country'), line: pick('line'), catch: pick('catch'), caption: pick('caption'),
-    info: { ...i, pros: ei.pros || i.pros, cons: ei.cons || i.cons, about: ei.about || i.about, season: ei.season || i.season, airport: ei.airport || i.airport, links: (i.links || []).map((l, n) => ({ ...l, label: ei.links?.[n] || l.label })) },
+    info: { ...i, pros: ei.pros || i.pros, cons: ei.cons || i.cons, about: ei.about || i.about, season: ei.season || i.season, when: ei.when || i.when, airport: ei.airport || i.airport, links: (i.links || []).map((l, n) => ({ ...l, label: ei.links?.[n] || l.label })) },
     units: o.unitsEs && Object.keys(o.unitsEs).length ? o.unitsEs : o.units,
     price: o.price && seasonal({ ...o.price, note: o.price.noteEs || o.price.note }),
   };
@@ -1123,11 +1123,19 @@ function acts(o, mv) {
   const [ic, long, short] = ACT[mv], sh = short || (mv === 'yes' ? (isEs() ? 'Sí' : 'Yes') : (isEs() ? 'Recontra' : 'Super'));
   return `<div class="act one"><button class="${mv}" data-actmore="${esc(o.id)}" aria-pressed="true" aria-label="${esc(tx(long))}. ${tx('Change your answer')}">${icon(ic, 20, 2)}<span class="long">${tx(long)}</span><span class="short">${sh}</span></button><button class="more" data-actmore="${esc(o.id)}" aria-label="${tx('Change your answer')}">${icon('dots', 20, 2.4)}</button></div>`;
 }
+// the lists above hold all year; what changes with the dates sits in its own card, and everyone sees both dates
+function byDate(o) {
+  const li = (k, ic, xs) => (xs || []).map((x) => `<li class="${k}">${icon(ic, 16, 2.25)}<span>${esc(x)}</span></li>`).join('');
+  return [['jul', 'If we go in July'], ['ny', 'If we go at New Year']].map(([k, h]) => {
+    const w = o.info?.when?.[k], xs = w ? li('pro', 'check', w.pros) + li('con', 'minus', w.cons) : '';
+    return xs && `<div class="pc"><h4>${tx(h)}</h4><ul>${xs}</ul></div>`;
+  }).join('');
+}
 function prosCons(o) {
   const pros = o.info?.pros || [], cons = o.info?.cons?.length ? o.info.cons : o.catch ? [o.catch] : [];
   if (!pros.length) return cons.length ? `<h3>${icon('alert', 17)} ${tx('The catch')}</h3><p class="catch">${esc(cons.join(' '))}</p>` : '';
   const col = (k, ic, h, xs) => `<div class="pc ${k}"><h4>${h}</h4><ul>${xs.map((x) => `<li>${icon(ic, 16, 2.25)}<span>${esc(x)}</span></li>`).join('')}</ul></div>`;
-  return `<h3>${icon('sparkles', 17)} ${tx('Pros and cons')}</h3><div class="pcs">${col('pro', 'check', tx('Why it works'), pros)}${cons.length ? col('con', 'minus', tx('Watch out'), cons) : ''}</div>`;
+  return `<h3>${icon('sparkles', 17)} ${tx('Pros and cons')}</h3><div class="pcs">${col('pro', 'check', tx('Why it works'), pros)}${cons.length ? col('con', 'minus', tx('Watch out'), cons) : ''}${byDate(o)}</div>`;
 }
 const tagChips = (o) => {
   const tags = (o.tags || []).filter((t) => TAG[t]).map((t) => `<span>${tx(TAG[t])}</span>`);
