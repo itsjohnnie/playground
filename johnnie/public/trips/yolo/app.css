@@ -279,8 +279,8 @@ svg.i { flex: none; display: block; }
 .pc ul { list-style: none; }
 .pc li { display: grid; grid-template-columns: 16px 1fr; gap: 10px; align-items: start; padding: 5px 0; font-size: 14.5px; line-height: 1.4; }
 .pc li svg { margin-top: 2px; }
-.pc.pro li svg { color: var(--acc); }
-.pc.con li svg { color: var(--warn); }
+.pc.pro li svg, .pc li.pro svg { color: var(--acc); }
+.pc.con li svg, .pc li.con svg { color: var(--warn); }
 .units { list-style: none; }
 .units li { display: grid; grid-template-columns: 28px auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 13px 0; border-top: 1px solid var(--line); font-size: 14.5px; }
 .units b { font-weight: 600; }
