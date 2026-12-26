@@ -550,8 +550,8 @@ let tapped = null; // the last touch, so the wave can start there
 addEventListener('pointerup', (e) => { tapped = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
 const DUSK = { colors: [[255, 176, 110], [240, 128, 130], [186, 120, 190], [112, 132, 214], [88, 158, 220], [232, 150, 150], [255, 198, 140]], ahead: [236, 150, 170], behind: [96, 140, 214] };
 const DAWN = { colors: [[255, 206, 150], [255, 178, 160], [214, 190, 236], [150, 196, 246], [170, 214, 250], [255, 196, 176], [255, 226, 180]], ahead: [255, 190, 170], behind: [150, 200, 250] };
-const TK_ROLL = 1.1; // seconds into the wave: the jet is in view through it, so it goes
-const WAVE = { anticipation: .55, travel: 4.3, easeX1: .3, easeY1: .42, easeX2: .35, easeY2: 1, pull: 14, inhale: 40, gatherGlow: .15, amplitude: 28, lensWidth: 190, aberration: .1, swell: 20, blur: 14, blurAhead: 90, blurBehind: 220, lead: 150, tail: 300, strength: .5, rimStrength: .45, rimFade: 3, hairlineOpacity: 0, particleCount: 0 };
+const TK_ROLL = 0.85; // seconds into the wave: the jet is in view through it, so it goes
+const WAVE = { anticipation: .42, travel: 3.2, easeX1: .3, easeY1: .42, easeX2: .35, easeY2: 1, pull: 14, inhale: 40, gatherGlow: .15, amplitude: 28, lensWidth: 190, aberration: .1, swell: 20, blur: 14, blurAhead: 90, blurBehind: 220, lead: 150, tail: 300, strength: .5, rimStrength: .45, rimFade: 2.4, hairlineOpacity: 0, particleCount: 0 };
 const waves = () => (waves.p ||= import('./vendor/distortion-waves.js?v=0.1.0').catch(() => { waves.p = null; return null; }));
 async function pageShot(lib, scale) {
   const bg = getComputedStyle(document.body).backgroundColor, box = app.getBoundingClientRect();
