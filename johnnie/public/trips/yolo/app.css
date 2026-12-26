@@ -350,7 +350,7 @@ img.ld.ld { background: linear-gradient(100deg, transparent 30%, var(--sheen) 50
 img.bad { visibility: hidden; }
 /* while a photo is downloading its pixels are kept out of the frame, so it never paints in strips from the top: it arrives whole */
 img.wt, img.ld { object-position: -300vw 0 !important; }
-img.fi { animation: img-in .6s ease-out; }
+img.fi { animation: img-in .5s ease-out; }
 @keyframes sheen { from { background-position: 100% 0; } to { background-position: -150% 0; } }
 @keyframes img-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { img.ld.ld { animation: none; } }
@@ -390,6 +390,11 @@ img.fi { animation: img-in .6s ease-out; }
 .card.back { transform: translateY(10px) scale(.955); box-shadow: var(--lift); }
 .card.back2 { transform: translateY(20px) scale(.91); box-shadow: var(--lift); }
 .card.back::after, .card.back2::after { content: ''; position: absolute; inset: 0; background: var(--bg); opacity: .35; }
+/* once the top card is answered, the ones behind step up into their next places */
+.stack.next .card.back, .stack.next .card.back2 { transition: transform .4s cubic-bezier(0.3, 0.1, 0.2, 1); }
+.stack.next .card.back { transform: none; }
+.stack.next .card.back2 { transform: translateY(10px) scale(.955); }
+.card.back::after { transition: opacity .3s ease; } .stack.next .card.back::after { opacity: 0; }
 .card.top { cursor: grab; will-change: transform; }
 .card.top.dragging { cursor: grabbing; }
 .cph { position: relative; flex: 1 1 auto; min-height: 180px; clip-path: inset(0 round 26px 26px 0 0); }
