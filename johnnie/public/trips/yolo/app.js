@@ -79,7 +79,7 @@ function localize(o) {
   const i = o.info || {}, ei = e.info || {};
   return {
     ...o, bay: pick('bay'), island: pick('island'), country: pick('country'), line: pick('line'), catch: pick('catch'), caption: pick('caption'),
-    info: { ...i, pros: ei.pros || i.pros, cons: ei.cons || i.cons, about: ei.about || i.about, season: ei.season || i.season, when: ei.when || i.when, airport: ei.airport || i.airport, links: (i.links || []).map((l, n) => ({ ...l, label: ei.links?.[n] || l.label })) },
+    info: { ...i, pros: ei.pros || i.pros, cons: ei.cons || i.cons, about: ei.about || i.about, season: ei.season || i.season, when: ei.when || i.when, short: ei.short || i.short, airport: ei.airport || i.airport, links: (i.links || []).map((l, n) => ({ ...l, label: ei.links?.[n] || l.label })) },
     units: o.unitsEs && Object.keys(o.unitsEs).length ? o.unitsEs : o.units,
     price: o.price && seasonal({ ...o.price, note: o.price.noteEs || o.price.note }),
   };
@@ -351,6 +351,7 @@ function markPlace(id) {
   else history.replaceState(null, '', `${location.pathname}${location.search}${want}`);
 }
 addEventListener('popstate', () => {
+  if ($('#photos').open) $('#photos').close();
   const id = placeInUrl(), open = S.pane || S.open;
   if (id === open || !S.board) return;
   if (id && byId(id)) return openPlace(id);
@@ -594,7 +595,7 @@ function fbar() {
       ${QUICK.map((t) => chip(S.f.tags.includes(t), `data-tag="${t}"`, tx(TAG[t]))).join('')}
     </div>
     <div class="fend"><span class="count">${vis === opts().length ? places(vis) : `${vis} ${isEs() ? 'de' : 'of'} ${opts().length}`}</span>${n ? `<button class="link" data-clear>${tx('Clear filters')}</button>` : ''}
-      ${isHost() ? `<button class="iconbtn ph-only" data-invite aria-label="${tx('Links for everyone')}">${icon('link', 20)}</button>` : `<span class="av ph-only" title="${pair(me())}">${ini(me())}</span>`}</div>
+      ${S.mode === 'swipe' && S.deckIds?.length ? `<span class="dcount ph-only">${deckPos()}</span>` : isHost() ? `<button class="iconbtn ph-only" data-invite aria-label="${tx('Links for everyone')}">${icon('link', 20)}</button>` : `<span class="av ph-only" title="${pair(me())}">${ini(me())}</span>`}</div>
   </div>`;
 }
 
@@ -638,7 +639,7 @@ function render({ keepScroll } = {}) {
 function gallery(o, cls = '', { sizes = '100vw', eager = true } = {}) {
   const ps = pics(o);
   // only the first two photos are in the page; the rest are filled in when someone touches the gallery
-  const fig = (p, i) => `<img src="${esc(p.m || p.src)}"${p.set ? ` srcset="${esc(p.set)}" sizes="${sizes}"` : ''} alt="${i ? '' : esc(o.caption || o.name)}" loading="${cls === 'lb' ? 'eager' : i || !eager ? 'lazy' : 'eager'}" decoding="async">`;
+  const fig = (p, i) => `<img src="${esc(p.m || p.src)}"${p.set ? ` srcset="${esc(p.set)}" sizes="${sizes}"` : ''} alt="${i ? '' : esc(o.caption || o.name)}" loading="${cls === 'lb' && DESK.matches ? 'eager' : i || !eager ? 'lazy' : 'eager'}" decoding="async">`;
   return `<div class="galw ${cls}" data-at="start" data-gid="${esc(o.id)}"><div class="gal">${ps.map((p, i) => i < 2 ? `<figure>${fig(p, i)}</figure>` : `<figure data-later="${esc(fig(p, i))}"></figure>`).join('')}</div>
     ${ps.length > 1 ? `<span class="gn" aria-hidden="true">1 / ${ps.length}</span><button class="ga prev" data-gal="-1" aria-label="${tx('Previous photo')}">${icon('back', 20, 2)}</button><button class="ga next" data-gal="1" aria-label="${tx('Next photo')}">${icon('chevron', 20, 2)}</button>` : ''}</div>`;
 }
@@ -1255,13 +1256,14 @@ function paneDetail(o) {
     </div>
   </article>`;
 }
-// all of a place's photos, large, one at a time
+// all of a place's photos: on a computer large, one at a time; on a phone stacked in one scrolling column
 function openPhotos(id, at = 0) {
   const d = $('#photos'), o = byId(id); if (!o) return;
   d.innerHTML = `<button class="iconbtn close" data-close aria-label="${tx('Close')}">${icon('x', 20, 2)}</button>${gallery(o, 'lb', { sizes: '100vw', eager: true })}`;
   { d.showModal(); d.focus({ preventScroll: true }); }
   const g = d.querySelector('.gal'); fillGal(d); g.scrollLeft = galLeft(g, at);
   g.dispatchEvent(new Event('scroll'));
+  if (!DESK.matches) d.scrollTop = at ? g.children[at].offsetTop - g.children[0].offsetTop : 0;
 }
 // one place as a card in a grid (explore, and the desktop list beside the map)
 function xcard(o, eager, sizes) {
@@ -1296,24 +1298,25 @@ function cardHTML(o, cls) {
   const lk = likers(o), ps = pics(o), at = S.pi[o.id] || 0;
   return `<article class="card ${cls}" data-id="${esc(o.id)}" ${cls === 'top' ? '' : 'aria-hidden="true"'}>
     <div class="cph"><img src="${esc(ps[at].src)}" alt="${cls === 'top' ? esc(o.caption || o.name) : ''}" draggable="false">
-      ${ps.length > 1 ? `<div class="bars" aria-hidden="true">${ps.map((_, i) => `<i class="${i === at ? 'on' : ''}"></i>`).join('')}</div>` : ''}
-      <div class="cap"><p>${icon('pin', 14, 2)} ${esc(where(o))}</p><h2>${esc(o.name)}</h2></div></div>
+      ${ps.length > 1 ? `<div class="bars" aria-hidden="true">${ps.map((_, i) => `<i class="${i === at ? 'on' : ''}"></i>`).join('')}</div><span class="gn" aria-hidden="true">${at + 1} / ${ps.length}</span>` : ''}
+      <div class="cap"><p>${icon('pin', 14, 2)} ${esc(where(o))}</p><h2>${esc(o.name)}</h2>${DESK.matches ? '' : `<div class="capline">${esc(o.info?.short || o.line)}</div>`}</div></div>
     <div class="in">
-      <p class="line">${esc(o.line)}</p>
+      ${DESK.matches ? `<p class="line">${esc(o.line)}</p>` : ''}
       <div class="rows">
         ${hasUnits(o) ? row('bed', tx('Your room'), esc(o.units?.[me().id] || '')) : ''}
         ${row('check', tx('Has'), `<span class="hastx">${esc((o.tags || []).filter((t) => TAG[t]).slice(0, 3).map((t) => tx(TAG[t])).join(', '))}</span><span class="hasic">${hasIcons(o)}</span>`)}
         ${o.price ? row('plane', `${tx('With flights')} ${icon('lock', 12, 2)}`, priceTag(o.price)) : ''}
-        ${lk.length ? row('users', tx('Who likes it'), lk.join(', ')) : ''}
+        ${lk.length || !DESK.matches ? row('users', tx('Who likes it'), lk.length ? lk.join(', ') : tx('Nobody yet')) : ''}
       </div>
     </div>
     ${cls === 'top' ? `<span class="stamp y">${icon('heart', 18, 2.2)} ${tx('Yes')}</span><span class="stamp l">${icon('star', 18, 2.2)} ${tx('Favorite')}</span><span class="stamp n">${icon('x', 18, 2.2)} ${tx('Pass')}</span>` : ''}
   </article>`;
 }
+const deckPos = () => `${Math.min(S.deckAt + 1, S.deckIds.length)} ${isEs() ? 'de' : 'of'} ${S.deckIds.length}`;
 function deckView() {
   const ids = S.deckIds, n = ids.length, at = S.deckAt;
   const answered = ids.filter((id) => myVote(id)).length;
-  const head = `<div class="dhead"><span>${Math.min(at + 1, n)} ${isEs() ? 'de' : 'of'} ${n}</span><div class="prog"><i style="transform:scaleX(${n ? (answered / n).toFixed(3) : 0})"></i></div><span>${answeredN(answered)}</span></div>`;
+  const head = `<div class="dhead"><span class="pos">${deckPos()}</span><div class="prog"><i style="transform:scaleX(${n ? (answered / n).toFixed(3) : 0})"></i></div><span>${answeredN(answered)}</span></div>`;
   if (at >= n) {
     const mine = ids.map(byId).filter((o) => likes(myVote(o.id))).sort((x, y) => score(y) - score(x)); // the group's strongest first
     return `<section class="deck">${head}<div class="done"><span class="big">${icon('check', 28, 2)}</span><h2>${isEs() ? `Ya viste los ${n}` : `That’s all ${n}`}</h2><p>${isEs() ? (mine.length ? `Te gustaron ${mine.length}. Puedes cambiar cualquier respuesta más tarde.` : 'Todavía no te ha gustado ninguno. Empieza de nuevo o prueba otros filtros.') : (mine.length ? `You said yes to ${mine.length}. You can change any answer later.` : 'You didn’t say yes to any yet. Go again, or try other filters.')}</p>${mine.length ? `<ul>${mine.slice(0, 12).map((o) => `<li><img src="${esc(thumb(o))}" alt="">${esc(o.name)}<span>${yesFrom(o).length} ${isEs() ? 'de' : 'of'} ${hh().length}</span></li>`).join('')}</ul>` : ''}<div class="two"><button class="btn" data-again>${icon('undo', 18)} ${tx('Go again')}</button><button class="btn go" data-mode="answers">${icon('answers', 18)} ${tx('Answers')}</button></div></div></section>`;
@@ -1343,9 +1346,12 @@ function bindDeck() {
   const end = (e) => {
     if (e.pointerId !== id) return; id = null;
     if (!S.dragging) {
-      // a tap on the photo flips through the gallery: left third back, the rest forward
+      // a tap on the photo: on a phone it opens all of them (on the click that follows, so the
+      // same tap can't land on the viewer); on a computer it flips through them, left third back, the rest forward
       const r = card.querySelector('.cph').getBoundingClientRect();
-      if (e.type === 'pointerup' && e.clientY < r.bottom && Math.abs(e.clientX - x0) < 6) flip(card, e.clientX - r.left < r.width / 3 ? -1 : 1);
+      if (e.type !== 'pointerup' || e.clientY >= r.bottom || Math.abs(e.clientX - x0) >= 6) return;
+      if (!DESK.matches) card.addEventListener('click', () => openPhotos(card.dataset.id, S.pi[card.dataset.id] || 0), { once: true });
+      else flip(card, e.clientX - r.left < r.width / 3 ? -1 : 1);
       return;
     }
     S.dragging = false; card.classList.remove('dragging');
@@ -1853,6 +1859,9 @@ document.addEventListener('click', async (e) => {
   const side = !t && e.target.closest('#photos .lb figure:not(.cur)');
   if (side) { const g = side.parentElement; return galGo(g, [...g.children].indexOf(side) - galAt(g)); }
   if (!t && e.target.closest('#photos') && !e.target.closest('figure')) return $('#photos').close();
+  // on a phone, a place's own photo opens all of them
+  const hero = !t && !DESK.matches && e.target.closest('#detail .galw.hero');
+  if (hero) return openPhotos(hero.dataset.gid, galAt(hero.querySelector('.gal')));
   // a card's photo opens the place, like its title does
   const pic = !t && !S.dragging && e.target.closest('.xc:not(.shut) .galw')?.closest('[data-card]');
   if (pic) return S.mode === 'map' && DESK.matches ? openPane(pic.dataset.card) : openDetail(pic.dataset.card);
@@ -1969,7 +1978,7 @@ function dragToClose(d) {
   };
   d.addEventListener('touchend', end); d.addEventListener('touchcancel', end);
 }
-document.querySelectorAll('dialog:not(#photos)').forEach(dragToClose);
+document.querySelectorAll('dialog').forEach(dragToClose);
 
 // Table rows are cut to one line (see .row .v in app.css): a tap opens the whole value, a mouse gets it as a title.
 const CUT = '.row .v, .units li > span:last-child, .sea dd';
