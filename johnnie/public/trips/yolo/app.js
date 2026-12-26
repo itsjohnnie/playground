@@ -477,7 +477,6 @@ async function start() {
   // the household link stays in the address bar, and the manifest carries it too, so "Add to Home Screen"
   // saves an app that opens as this household (iOS gives saved apps their own, empty storage)
   const linked = placeInUrl();
-  if (/[?&]duel\b/.test(location.search)) { try { localStorage.setItem('trip27.duel.on', '1'); } catch { /* private mode */ } }
   const preview = /[?&]takeoff\b/.test(location.search); // add &takeoff to a link to watch the all-done moment
   if (!location.search.includes(S.key)) history.replaceState(null, '', `${location.pathname}?k=${S.key}`);
   applyIcon();
@@ -1616,8 +1615,8 @@ function invite() {
 // It is a seeded knockout over the 32 strongest likes (favourites first, then what the others like too), so it
 // takes at most 31 picks. Where each place got to is saved, and everyone's results add up to the group's finalists.
 const DUEL_STORE = 'trip27.duel', DUEL_MAX = 32;
-// Not announced yet: it shows only on a device that has opened its link once with &duel added.
-const DUEL_ON = () => { try { return localStorage.getItem('trip27.duel.on') === '1'; } catch { return false; } };
+// The host can play any time; everyone else once they have answered every place, so they pick from all they like.
+const DUEL_ON = () => isHost() || !leftAll();
 const loadTops = async () => { try { S.tops = await rpc('trip27_tops', { p_key: S.key }); } catch { S.tops = S.tops || {}; } };
 const duelPool = () => { const i = (o) => opts().indexOf(o);
   return opts().filter((o) => likes(myVote(o.id)) && !(isHost() && S.f.avail && unavailable(o))).sort((a, b) => (myVote(b.id) === 'love') - (myVote(a.id) === 'love') || score(b) - score(a) || i(a) - i(b)).slice(0, DUEL_MAX).map((o) => o.id); };
