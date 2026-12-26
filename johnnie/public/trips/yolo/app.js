@@ -609,10 +609,12 @@ function render({ keepScroll } = {}) {
   const y = scrollY, sc = $('.rail-row')?.scrollLeft, my = $('.main')?.scrollTop, ly = $('#lp')?.scrollTop;
   // each photo slider keeps the photo it was on (an answer re-renders the page)
   const gals = new Map([...app.querySelectorAll('.galw[data-gid]')].map((w) => { const g = w.firstElementChild; return [`${w.dataset.gid}|${w.className}`, g.clientWidth ? Math.round(g.scrollLeft / g.clientWidth) : 0]; }).filter(([, i]) => i));
+  // Answers are all there is to see once nothing is left, so a leftover "Not answered" filter lets go here instead of zeroing the page
+  if (S.mode === 'answers' && S.f.show === 'todo' && !leftAll()) { S.f.show = 'all'; saveFilters(); S.refit = true; resetDeck(); }
   const vis = visible();
   let main = '', side = '';
   if (S.mode === 'settings') main = settingsView();
-  else if (!vis.length && S.mode !== 'answers') main = empty();
+  else if (!vis.length) main = empty();
   else if (S.mode === 'map') {
     main = mapView(vis);
   } else if (S.mode === 'explore') main = explore(vis);
