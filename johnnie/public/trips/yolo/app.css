@@ -382,9 +382,12 @@ img.fi { animation: img-in .6s ease-out; }
 /* ── one by one ────────────────────────────────────── */
 .deck { display: flex; flex-direction: column; align-items: center; padding: 2px 16px 0; }
 .dhead { width: 100%; max-width: 440px; display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 600; color: var(--soft); margin-bottom: 12px; font-variant-numeric: tabular-nums; }
+.dcount { padding: 0 2px 0 0; font-size: 13.5px; font-weight: 600; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 959.98px) { .dhead .pos { display: none; } } /* on a phone the count sits in the top bar */
 .prog { flex: 1; height: 4px; background: var(--fill); border-radius: 4px; overflow: hidden; }
 .prog i { display: block; height: 100%; background: var(--acc); border-radius: 4px; transform-origin: left; transition: transform .3s var(--ease); }
-.stack { position: relative; width: 100%; max-width: 440px; height: max(440px, calc(100dvh - 300px - env(safe-area-inset-bottom) - env(safe-area-inset-top))); }
+@media (max-width: 959.98px) { .main:has(> .deck .stack) { padding-bottom: calc(var(--tabbar) + 10px + env(safe-area-inset-bottom)); } } /* the same gap under the buttons as above them */
+.stack { position: relative; width: 100%; max-width: 440px; height: max(440px, calc(100dvh - 268px - env(safe-area-inset-bottom) - env(safe-area-inset-top))); }
 .card.top, .card.back, .card.back2 { position: absolute; inset: 0; border-radius: 26px; overflow: hidden; box-shadow: var(--lift-hi); display: flex; flex-direction: column; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
 .card.back { transform: translateY(10px) scale(.955); box-shadow: var(--lift); }
 .card.back2 { transform: translateY(20px) scale(.91); box-shadow: var(--lift); }
@@ -500,6 +503,29 @@ dialog .grab { top: 0; margin-bottom: 16px; }
 dialog.dragging { user-select: none; }
 dialog.dragging .gal { pointer-events: none; }
 dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+/* phones: a place's photos in one column, the gap between them the same as at the sides. The X stays put; it or a pull down closes. */
+@media (max-width: 959.98px) {
+  #photos { --g: 10px; height: 100dvh; max-height: none; margin: 0; padding: calc(var(--g) + env(safe-area-inset-top)) var(--g) calc(var(--g) + env(safe-area-inset-bottom)); border-radius: 0; background: var(--bg); box-shadow: none; overflow-y: auto; }
+  #photos .lb { overflow: visible; background: none; }
+  #photos .lb .gal { display: grid; gap: var(--g); height: auto; overflow: visible; scroll-snap-type: none; }
+  #photos .lb figure { height: auto; aspect-ratio: 3 / 2; border-radius: 16px; overflow: hidden; background: var(--skel); }
+  #photos .lb figure::after, #photos .lb .gn, #photos .lb .ga { display: none; }
+  #photos .close { position: sticky; top: calc(10px + env(safe-area-inset-top)); z-index: 3; margin: 10px 10px -50px auto; background: oklch(1 0 0 / .92); color: oklch(0.2 0.01 255); box-shadow: 0 2px 8px oklch(0 0 0 / .18); }
+  /* one by one: the description sits on the photo, which is 3:2 plus the height of those two lines. The rows share
+     what is left, evenly; on a short screen the photo gives way first. */
+  .stack { container-type: inline-size; }
+  .card .cph { flex: 0 1 calc(100cqw / 1.5 + 44px); min-height: 200px; }
+  .card .cap { padding-bottom: 14px; background: linear-gradient(to top, oklch(0.1 0.01 255 / .88) 0%, oklch(0.1 0.01 255 / .7) 40%, oklch(0.1 0.01 255 / .4) 72%, oklch(0.1 0.01 255 / 0) 100%); }
+  .card .cap h2 { font-size: clamp(22px, 6.4vw, 26px); line-height: 1.1; }
+  .capline { margin-top: 5px; font-size: 15px; font-weight: 500; line-height: 1.45; text-wrap: pretty; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  .card .in { flex: 1 0 auto; display: flex; flex-direction: column; padding: 0 18px; }
+  .card .rows { flex: 1; display: flex; flex-direction: column; margin: 0; }
+  .card .rows .row { flex: 1; } .card .rows .row:first-child { border-top: 0; }
+  /* a tap opens them all, so the card counts its photos instead of showing bars to flip through */
+  .cph .bars { display: none; }
+  .cph .gn { z-index: 1; top: 14px; right: 14px; bottom: auto; }
+}
+@media (min-width: 960px) { .cph .gn { display: none; } }
 #invite p { font-size: 14.5px; color: var(--soft); line-height: 1.45; margin: 6px 0 12px; }
 #invite ul { list-style: none; margin-bottom: 16px; }
 #invite li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
@@ -1227,3 +1253,10 @@ p:not(.about), li, dd, .hint, .fine, .catch, small { text-wrap: pretty; }
   .facts a { display: inline-block; }
   .link::before, .facts a::before, .sea summary::before, .credits summary::before { content: ''; position: absolute; inset: -12px -4px; }
 }
+/* one by one: both dates fit whole beside the count */
+@media (max-width: 759px) {
+  .mode-swipe .fscroll { mask-image: linear-gradient(to right, #000 calc(100% - 8px), transparent); }
+  .mode-swipe .fscroll .seg button { padding-inline: 7px; gap: 4px; }
+  .mode-swipe .fscroll .seg ~ :is(.chip:not(.fbtn), .sep) { display: none; } /* they are all behind the filters button */
+}
+@media (max-width: 380px) { .mode-swipe .fscroll .seg button { font-size: 12.5px; padding-inline: 6px; } }
