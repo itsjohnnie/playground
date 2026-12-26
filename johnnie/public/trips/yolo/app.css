@@ -148,6 +148,10 @@ svg.i { flex: none; display: block; }
 .main { padding-bottom: calc(var(--tabbar) + 24px + env(safe-area-inset-bottom)); }
 .empty { text-align: center; padding: 64px 24px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .empty .big { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: var(--soft); margin-bottom: 6px; }
+.empty .big.ok { background: var(--acc); color: var(--on-acc); }
+.empty .link { padding: 12px; }
+/* the map's top bar floats over the page on phones, so the message clears it here to sit where it does on the other tabs */
+@media (max-width: 959.98px) { .mode-map .empty { padding-top: calc(132px + env(safe-area-inset-top)); } }
 .empty h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .empty p { color: var(--soft); margin-bottom: 10px; }
 
