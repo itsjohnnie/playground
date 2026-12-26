@@ -1268,6 +1268,8 @@ function openPhotos(id, at = 0) {
   if (DESK.matches) return;
   d.scrollTop = at ? g.children[at].offsetTop - g.children[0].offsetTop : 0;
   photosMove(d, true).catch(() => {}); // cut short when it is closed on the way in
+  // the photos under the tapped one follow it in, one after another
+  if (!REDUCED.matches) [...g.children].slice(at + 1, at + 4).forEach((f, i) => f.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: (i + 1) * 60, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' }));
 }
 // Phones: the stack rises a little as it fades in, and leaves the same way, quicker. It is run from here and not
 // from CSS because Safari takes a closing dialog off the top at once, which would cut its exit short.
@@ -1412,18 +1414,28 @@ async function decide(v) {
   if (!card) return;
   deciding = true;
   const oid = card.dataset.id;
+  const stack = card.parentElement, was = myVote(oid), dragged = !!card.style.transform, prog = app.querySelector('.prog i')?.style.transform;
+  // One move: the card glides off while the next one grows into its place, and the answer saves meanwhile.
+  let gone = null;
   if (!REDUCED.matches) {
-    card.style.transition = 'transform .28s var(--ease), opacity .28s var(--ease)';
-    if (v === 'love') card.querySelector('.stamp.l').style.opacity = '1';
-    card.style.transform = v === 'love' ? 'translateY(-760px) scale(.96)' : `translateX(${v === 'yes' ? 520 : -520}px) rotate(${v === 'yes' ? 18 : -18}deg)`;
-    card.style.opacity = '0';
-    await new Promise((r) => setTimeout(r, 220));
+    const far = Math.max(520, stack.offsetWidth * 1.35), to = v === 'love' ? `translateY(${-stack.offsetHeight * 1.15}px)` : `translateX(${v === 'yes' ? far : -far}px) rotate(${v === 'yes' ? 16 : -16}deg)`;
+    const from = card.style.transform || 'none', st = card.querySelector(`.stamp.${v === 'love' ? 'l' : v === 'yes' ? 'y' : 'n'}`);
+    st.animate([{ opacity: getComputedStyle(st).opacity }, { opacity: 1 }], { duration: 120, easing: 'ease-out', fill: 'forwards' });
+    // a tap starts it from rest, so it gathers speed; a swipe is already moving, so it carries on
+    gone = card.animate([{ transform: from, opacity: 1 }, { opacity: 1, offset: 0.5 }, { transform: to, opacity: 0 }], { duration: 400, easing: dragged ? 'cubic-bezier(0.22, 0.8, 0.36, 1)' : 'cubic-bezier(0.45, 0, 0.25, 1)', fill: 'forwards' }).finished.catch(() => {});
+    stack.classList.add('next');
   }
-  const was = myVote(oid);
-  if (was !== v) await setVote(oid, v); // the deck always sets, never clears
+  await Promise.all([gone, was !== v && setVote(oid, v)]); // the deck always sets, never clears
   S.deckAt++;
   deciding = false;
+  // the photos already on screen move over to the redrawn cards, so nothing blinks
+  const kept = [...stack.querySelectorAll('.back, .back2')].map((c) => [c.dataset.id, c.querySelector('.cph img')]);
   render();
+  for (const [id, im] of kept) { const n = app.querySelector(`.stack [data-id="${CSS.escape(id)}"] .cph img`); if (n && n.src === im.src) { im.alt = n.alt; im.classList.remove('fi'); n.replaceWith(im); } }
+  if (gone) {
+    app.querySelector('.card.back2')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
+    const p = app.querySelector('.prog i'); if (p && prog && prog !== p.style.transform) p.animate([{ transform: prog }, { transform: p.style.transform }], { duration: 320, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+  }
   if (was !== v && hh().length > 1 && likes(v) && yesFrom(byId(oid)).length === hh().length) cheer(oid, v);
 }
 
@@ -1978,7 +1990,7 @@ document.addEventListener('click', async (e) => {
   if (ds.duelagain !== undefined) return duelStart(true);
   if (ds.duelpick) return duelPick(ds.duelpick);
   if (ds.duelback !== undefined) return duelBack();
-  if (ds.back !== undefined) { S.deckAt = Math.max(0, S.deckAt - 1); render(); return; }
+  if (ds.back !== undefined) { S.deckAt = Math.max(0, S.deckAt - 1); render(); if (!REDUCED.matches) app.querySelector('.card.top')?.animate([{ opacity: 0, transform: 'translateX(-90px) rotate(-4deg)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }); return; }
   if (ds.again !== undefined) { S.deckIds = visible().map((o) => o.id); S.deckAt = 0; render(); return; }
 });
 document.addEventListener('change', (e) => {
@@ -2052,7 +2064,31 @@ const fadeIns = (root) => root.querySelectorAll?.('img:not(.ld)').forEach((im) =
   im.classList.add('wt'); // hidden until whole; one that lands at once just appears, a slower one shimmers and then fades in
   im._w = setTimeout(() => { im._w = 0; if (!im.complete && im.isConnected) im.classList.add('ld'); }, 120);
 });
-const loaded = (e) => { const c = e.target.classList; if (!c || e.target.tagName !== 'IMG') return; if (e.type === 'load') seen.add(e.target.src); c.toggle('bad', e.type === 'error'); c.remove('wt'); if (c.contains('ld')) { c.remove('ld'); if (e.type === 'load') c.add('fi'); } };
+// Photos that land together come in one after another, top left first. Only the ones on screen take a turn, and
+// a big batch goes quicker, so the last one is never left waiting long.
+const showPhoto = (im, fade) => { im.classList.remove('wt', 'ld'); if (fade) im.classList.add('fi'); };
+const queue = new Set(); let turn = 0;
+function nextPhoto() {
+  turn = 0;
+  let best = null, bx = 0, by = 0;
+  for (const im of queue) {
+    const r = im.getBoundingClientRect();
+    if (!im.isConnected || !r.width || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) { queue.delete(im); showPhoto(im); continue; }
+    if (!best || r.top < by - 8 || (r.top < by + 8 && r.left < bx)) { best = im; bx = r.left; by = r.top; }
+  }
+  if (!best) return;
+  queue.delete(best); showPhoto(best, true);
+  turn = setTimeout(nextPhoto, Math.min(55, 480 / (queue.size + 1)));
+}
+const loaded = (e) => {
+  const im = e.target, c = im.classList; if (!c || im.tagName !== 'IMG') return;
+  const ok = e.type === 'load', before = seen.has(im.src); if (ok) seen.add(im.src);
+  c.toggle('bad', !ok);
+  if (!c.contains('wt') && !c.contains('ld')) return;
+  if (!ok || before || document.hidden || REDUCED.matches) return showPhoto(im, ok && c.contains('ld'));
+  queue.add(im); turn ||= setTimeout(nextPhoto, 30); // a beat, so the ones landing together can be put in order
+};
+document.addEventListener('animationend', (e) => { if (e.animationName === 'img-in') e.target.classList.remove('fi'); }, true);
 document.addEventListener('load', loaded, true); document.addEventListener('error', loaded, true);
 new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) n.tagName === 'IMG' ? fadeIns(n.parentNode) : fadeIns(n); }).observe(document.body, { childList: true, subtree: true });
 // Left/Right flip the photo slider: the one in an open dialog, else the one under the pointer or the place pane's
