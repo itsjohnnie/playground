@@ -599,6 +599,8 @@ function fbar() {
 }
 
 function empty() {
+  // "Not answered" is on and nothing is left: that is being done, not a search that failed
+  if (S.f.show === 'todo' && !leftAll()) return `<div class="empty"><span class="big ok">${icon('check', 28, 2.2)}</span><h2>${isEs() ? 'Ya respondiste todo' : 'All answered'}</h2><p>${isEs() ? 'No te queda ninguno pendiente.' : 'You have none left to answer.'}</p><button class="btn go" data-mode="answers">${isEs() ? 'Ver las respuestas' : 'See the answers'}</button><button class="link" data-clear>${isEs() ? 'Ver todos los lugares' : 'Show all places'}</button></div>`;
   return `<div class="empty"><span class="big">${icon('search', 26)}</span><h2>${tx('Nothing matches')}</h2><p>${tx('Try fewer filters.')}</p><button class="btn" data-clear>${tx('Clear filters')}</button></div>`;
 }
 
