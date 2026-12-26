@@ -627,9 +627,9 @@ function tkBuild() {
   // one clip per screen shape, and only that one is ever fetched: portrait for phones, landscape for wide screens
   const d = $('#takeoff'), wide = innerWidth >= innerHeight, day = !DARK.matches, f = (wide ? 'wide' : 'takeoff') + (day ? '-day' : ''); // morning in light mode, night in dark
   if (d.open || d.dataset.clip === f) return d;
-  d.dataset.clip = f; tkPic = new Image(); tkPic.src = `takeoff/${f}.jpg`; // the clip's first frame, for the wave
+  d.dataset.clip = f; tkPic = new Image(); tkPic.src = `takeoff/${f}.jpg?v=2`; // the clip's first frame, for the wave
   waves().then((lib) => lib && !REDUCED.matches && pageShot(lib, 1)).catch(() => {}); // a rehearsal, so the photos and type are at hand
-  d.innerHTML = `<div class="tk-film"><video muted playsinline preload="auto" poster="takeoff/${f}.jpg" disablepictureinpicture aria-hidden="true"><source src="takeoff/${f}.mp4" type="video/mp4"><source src="takeoff/${f}.webm" type="video/webm"></video></div><canvas class="tk-wave" aria-hidden="true"></canvas><div class="tk-scrim"></div><div class="tk-sky" aria-hidden="true">${tkStars()}<i class="shoot"></i></div><div class="tk-card"></div>`;
+  d.innerHTML = `<div class="tk-film"><video muted playsinline preload="auto" poster="takeoff/${f}.jpg?v=2" disablepictureinpicture aria-hidden="true"><source src="takeoff/${f}.mp4?v=2" type="video/mp4"><source src="takeoff/${f}.webm?v=2" type="video/webm"></video></div><canvas class="tk-wave" aria-hidden="true"></canvas><div class="tk-scrim"></div><div class="tk-sky" aria-hidden="true">${tkStars()}<i class="shoot"></i></div><div class="tk-card"></div>`;
   return d;
 }
 $('#takeoff').addEventListener('close', (e) => { tkTimers.forEach(clearTimeout); tkTimers = []; e.target.querySelector('video')?.pause(); e.target.className = ''; });
