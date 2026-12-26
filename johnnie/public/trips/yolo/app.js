@@ -493,6 +493,7 @@ async function start() {
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && refresh());
   DESK.addEventListener('change', () => render());
   if (preview) setTimeout(takeoff, 900);
+  if (preview || (leftAll() && leftAll() <= 3)) tkBuild(); // nearly there: have the clip ready
 }
 
 async function refresh() {
@@ -516,7 +517,7 @@ async function setVote(oid, v) {
   const left = leftAll() + (v && !prev ? 1 : 0); // how many were unanswered before this one
   try {
     await sendVote(oid, v);
-    if (v && left > 0) { const now = leftAll(); if (!now) setTimeout(takeoff, 240); else if (now <= 3) tkBuild(); }
+    if (v && left > 0) { const now = leftAll(); if (now <= 3) tkBuild(); if (!now) setTimeout(() => { if (!leftAll()) takeoff(); }, TK_BEAT); }
   }
   catch {
     if (prev) S.board.votes[me().id][oid] = prev; else delete S.board.votes[me().id][oid];
@@ -529,6 +530,10 @@ async function setVote(oid, v) {
 // ── the takeoff: plays once a household has answered its last place ──
 // A short rendered clip (a jet rolls and lifts off at dusk) that hands over to the all-done card.
 // The clip is fetched a few answers ahead; if it cannot play, the card simply appears.
+// It is set off, not just started: a beat to see the last answer land, then a wave spreads from where that answer
+// was given and uncovers the runway, and as it leaves the screen the jet rolls, a little under full speed
+// (30 frames a second at 0.8 is the 24 of a film).
+const TK_BEAT = 650, TK_HOLD = 2300, TK_RATE = 0.8;
 const TK_CARD = 3.3; // seconds into the clip: the card comes in as the jet leaves the frame
 const leftAll = () => opts().filter((o) => !myVote(o.id)).length;
 let tkTimers = [];
@@ -538,34 +543,106 @@ function tkStars() {
   const layer = (n, a) => Array.from({ length: n }, () => `${(rnd() * 100).toFixed(1)}vw ${(rnd() ** 1.6 * 72).toFixed(1)}vh 0 0 oklch(0.97 0.02 ${rnd() < 0.3 ? 80 : 240} / ${(a * (0.55 + rnd() * 0.45)).toFixed(2)})`).join(',');
   return `<i class="st s1" style="box-shadow:${layer(46, 0.7)}"></i><i class="st s2" style="box-shadow:${layer(26, 0.9)}"></i><i class="st s3" style="box-shadow:${layer(9, 1)}"></i>`;
 }
+// The wave. A ring of light runs ahead over the page; the one behind it carries the runway in, bent and split into
+// its colours along the edge the way thick glass does. It resolves when it is done, and to false where it can't be drawn.
+let tapped = null; // the last touch, so the wave can start there
+addEventListener('pointerup', (e) => { tapped = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
+const WAVE = `precision highp float;
+uniform vec2 size, from, crop; uniform float far, px, a, b; uniform sampler2D pic;
+vec3 at(vec2 p) {
+  vec2 u = p / size, q = (u - .5) * crop + .5;
+  vec3 c = texture2D(pic, clamp(q, .001, .999)).rgb;
+  float v = clamp((length((u - vec2(.5, .46)) / vec2(1.2, .8)) - .52) / .48, 0., 1.) * .55; // the film's own soft edges
+  v = 1. - (1. - v) * (1. - .35 * clamp(1. - u.y / .16, 0., 1.));
+  return mix(c, vec3(.004, .016, .035), v);
+}
+void main() {
+  vec2 p = vec2(gl_FragCoord.x, size.y * px - gl_FragCoord.y) / px, r = p - from;
+  float d = length(r), t = atan(r.y, r.x); vec2 n = r / max(d, 1.);
+  float wob = (sin(t * 3. + b * 4.) + .6 * sin(t * 5. - b * 6.)) * 5. * smoothstep(60., 480., d);
+  // the one in front: a thin crest with a faint shadow under it, so it shows on a light page and a dark one
+  float w1 = mix(16., 60., a), x1 = (d + wob - far * 1.2 * a) / w1, s1 = smoothstep(0., .06, a) * (1. - a);
+  float l1 = exp(-x1 * x1 * 5.) * .5 * s1, k1 = exp(-(x1 + 1.1) * (x1 + 1.1) * 1.6) * .3 * s1;
+  // the one that carries the picture
+  float w = mix(26., 120., b), x = (d + wob - far * 1.25 * b) / w, live = smoothstep(0., .05, b);
+  float inside = smoothstep(.3, -.3, x) * live;
+  float bend = (x * exp(-x * x * 1.4) * 1.5 + sin(x * 5.5) * exp(-abs(x) * 1.1) * .22) * w * .62;
+  vec3 c = vec3(at(p + n * bend * .86).r, at(p + n * bend).g, at(p + n * bend * 1.16).b);
+  float edge = exp(-x * x * 20.) * .62 + exp(-abs(x) * 2.4) * .26, dim = exp(-(x - .9) * (x - .9) * 1.2) * .45;
+  edge *= live * (1. - .55 * b); dim *= live;
+  vec3 glow = mix(vec3(1., .82, .62), vec3(.72, .9, 1.), smoothstep(-.25, .3, x));
+  float dark = 1. - (1. - k1) * (1. - dim * (1. - inside));
+  float cover = inside + (1. - inside) * dark;
+  gl_FragColor = vec4(c * inside + glow * (edge + l1), clamp(cover + (edge + l1) * .55, 0., 1.));
+}`;
+function tkWave(d, pic) {
+  const old = $('.tk-wave', d), cv = old?.cloneNode(); old?.replaceWith(cv); // a fresh one each time: the last run gave its memory back
+  const gl = cv?.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
+  if (!gl || !pic?.naturalWidth) return Promise.resolve(false);
+  const part = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  const pr = gl.createProgram(); gl.attachShader(pr, part(gl.VERTEX_SHADER, 'attribute vec2 v; void main() { gl_Position = vec4(v, 0., 1.); }')); gl.attachShader(pr, part(gl.FRAGMENT_SHADER, WAVE));
+  gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return Promise.resolve(false);
+  gl.useProgram(pr);
+  const W = innerWidth, H = innerHeight, px = Math.min(devicePixelRatio || 1, 1.5), u = (n) => gl.getUniformLocation(pr, n);
+  cv.width = Math.round(W * px); cv.height = Math.round(H * px); gl.viewport(0, 0, cv.width, cv.height);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const v = gl.getAttribLocation(pr, 'v'); gl.enableVertexAttribArray(v); gl.vertexAttribPointer(v, 2, gl.FLOAT, false, 0, 0);
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, pic);
+  for (const [k, z] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, z);
+  const near = tapped && performance.now() - tapped.t < 4000 ? tapped : { x: W / 2, y: H / 2 }, sa = W / H, ia = pic.naturalWidth / pic.naturalHeight;
+  gl.uniform2f(u('size'), W, H); gl.uniform2f(u('from'), near.x, near.y); gl.uniform2f(u('crop'), sa > ia ? 1 : sa / ia, sa > ia ? ia / sa : 1); gl.uniform1f(u('px'), px);
+  gl.uniform1f(u('far'), Math.hypot(Math.max(near.x, W - near.x), Math.max(near.y, H - near.y)));
+  const ua = u('a'), ub = u('b'), go = (t, from, len) => { const k = Math.max(0, Math.min(1, (t - from) / len)); return (k * k + k * k * (3 - 2 * k)) / 2; }; // gathers itself, then sweeps out
+  return new Promise((done) => {
+    let t = 0, last = 0;
+    const free = () => { gl.getExtension('WEBGL_lose_context')?.loseContext(); };
+    const draw = (now) => {
+      if (!d.open || d._cut) { free(); return done(true); }
+      t += last ? Math.min(40, now - last) : 0; last = now; // a slow frame slows it down, it never jumps
+      gl.uniform1f(ua, go(t, 0, 1700)); gl.uniform1f(ub, go(t, 450, 2200)); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (t < 2650) return requestAnimationFrame(draw);
+      done(true); setTimeout(free, 700);
+    };
+    requestAnimationFrame(draw);
+  });
+}
+let tkPic = null;
 function tkBuild() {
   // one clip per screen shape, and only that one is ever fetched: portrait for phones, landscape for wide screens
   const d = $('#takeoff'), wide = innerWidth >= innerHeight, f = wide ? 'wide' : 'takeoff';
   if (d.open || d.dataset.clip === f) return d;
-  d.dataset.clip = f;
-  d.innerHTML = `<div class="tk-film"><video muted playsinline preload="auto" poster="takeoff/${f}.jpg" disablepictureinpicture aria-hidden="true"><source src="takeoff/${f}.mp4" type="video/mp4"><source src="takeoff/${f}.webm" type="video/webm"></video></div><div class="tk-scrim"></div><div class="tk-sky" aria-hidden="true">${tkStars()}<i class="cl a"></i><i class="cl b"></i><i class="cl c"></i><i class="shoot"></i></div><div class="tk-card"></div>`;
+  d.dataset.clip = f; tkPic = new Image(); tkPic.src = `takeoff/${f}.jpg`; // the clip's first frame, for the wave
+  d.innerHTML = `<div class="tk-film"><video muted playsinline preload="auto" poster="takeoff/${f}.jpg" disablepictureinpicture aria-hidden="true"><source src="takeoff/${f}.mp4" type="video/mp4"><source src="takeoff/${f}.webm" type="video/webm"></video></div><canvas class="tk-wave" aria-hidden="true"></canvas><div class="tk-scrim"></div><div class="tk-sky" aria-hidden="true">${tkStars()}<i class="cl a"></i><i class="cl b"></i><i class="cl c"></i><i class="shoot"></i></div><div class="tk-card"></div>`;
   return d;
 }
 $('#takeoff').addEventListener('close', (e) => { tkTimers.forEach(clearTimeout); tkTimers = []; e.target.querySelector('video')?.pause(); e.target.className = ''; });
-// a tap outside the card closes it, once the card is there
-$('#takeoff').addEventListener('click', (e) => { const d = e.currentTarget; if (d.classList.contains('card') && !e.target.closest('.tk-card')) d.close(); });
+// a tap outside the card closes it, once the card is there; before that, a tap brings the card in early
+$('#takeoff').addEventListener('click', (e) => { const d = e.currentTarget; if (d.classList.contains('card')) { if (!e.target.closest('.tk-card')) d.close(); } else d._skip?.(); });
 function takeoff() {
   const d = tkBuild(); if (d.open) return;
   const n = opts().length, yes = opts().filter((o) => likes(myVote(o.id))).length, card = $('.tk-card', d), film = $('.tk-film', d), v = $('video', d);
   card.innerHTML = `<span class="ring">${icon('check', 34, 2.4)}</span><h2 id="takeoff-h">${isEs() ? `Ya viste los ${n}` : `That’s all ${n}`}</h2><p>${isEs() ? `${yes ? `Te gustaron ${yes}. ` : ''}Ya todos pueden ver tus respuestas.` : `${yes ? `You said yes to ${yes}. ` : ''}Everyone can see your answers now.`}</p>${yes > 1 && DUEL_ON() ? `<button class="btn go" data-duel>${isEs() ? 'Elegir un ganador' : 'Pick your winner'}</button><button class="link" data-mode="answers">${isEs() ? 'Ver las respuestas' : 'See the answers'}</button>` : `<button class="btn go" data-mode="answers">${isEs() ? 'Ver las respuestas' : 'See the answers'}</button>`}`;
-  d.className = '';
+  d.className = ''; d._skip = null;
   d.showModal();
-  let shown = false, ended = false;
+  let shown = false, ended = false, rolling = false;
   const later = (fn, ms) => tkTimers.push(setTimeout(fn, ms));
   const show = () => { if (shown) return; shown = true; d.classList.add('card'); $('.btn', card).focus({ preventScroll: true }); };
   const finish = () => { if (ended) return; ended = true; show(); }; // the clip rests on its last frame, the sky, behind the card
   if (REDUCED.matches) { d.classList.add('still'); return show(); }
-  d.classList.add('film');
+  void film.offsetWidth; // it was hidden until now: without this its fade is skipped and the runway snaps on
+  const roll = () => {
+    if (rolling) return; rolling = true; v.playbackRate = TK_RATE;
+    const p = v.play(); if (p) p.then(() => requestAnimationFrame(watch)).catch(finish);
+    // never leave anyone without the card if the clip stalls
+    later(show, (TK_CARD / TK_RATE + 0.9) * 1000); later(finish, 7600);
+  };
+  // the wave ends on the clip's first frame, so the film takes over underneath and the wave clears
+  d._cut = false;
+  Promise.race([tkPic.decode().catch(() => {}), new Promise((r) => later(r, 900))]).then(() => d.open && tkWave(d, tkPic)).then((ok) => { if (!d.open) return; if (ok) { d.classList.add('film', 'waved'); roll(); } else { d.classList.add('film'); later(roll, TK_HOLD); } });
   const watch = () => { if (!d.open || ended) return; if (v.currentTime >= TK_CARD) show(); if (!v.ended) requestAnimationFrame(watch); };
   v.onended = finish; v.onerror = finish;
   try { v.currentTime = 0; } catch { /* not loaded yet */ }
-  const p = v.play(); if (p) p.then(() => requestAnimationFrame(watch)).catch(finish);
-  later(show, (TK_CARD + 0.7) * 1000); later(finish, 6400); // never leave anyone without the card if the clip stalls
+  later(() => { d._skip = () => { d._cut = true; show(); }; }, 900); // not at once, so a tap meant for the page underneath doesn't skip it
 }
 
 // ── chrome ───────────────────────────────────────────
