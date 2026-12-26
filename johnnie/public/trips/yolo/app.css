@@ -382,8 +382,6 @@ img.fi { animation: img-in .6s ease-out; }
 /* ── one by one ────────────────────────────────────── */
 .deck { display: flex; flex-direction: column; align-items: center; padding: 2px 16px 0; }
 .dhead { width: 100%; max-width: 440px; display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 600; color: var(--soft); margin-bottom: 12px; font-variant-numeric: tabular-nums; }
-.dcount { padding: 0 2px 0 0; font-size: 13.5px; font-weight: 600; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
-@media (max-width: 959.98px) { .dhead .pos { display: none; } } /* on a phone the count sits in the top bar */
 .prog { flex: 1; height: 4px; background: var(--fill); border-radius: 4px; overflow: hidden; }
 .prog i { display: block; height: 100%; background: var(--acc); border-radius: 4px; transform-origin: left; transition: transform .3s var(--ease); }
 @media (max-width: 959.98px) { .main:has(> .deck .stack) { padding-bottom: calc(var(--tabbar) + 10px + env(safe-area-inset-bottom)); } } /* the same gap under the buttons as above them */
@@ -403,6 +401,7 @@ img.fi { animation: img-in .6s ease-out; }
 .bars i.on { background: #fff; }
 .cap { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; padding: 80px 18px 16px; color: #fff; background: linear-gradient(to top, oklch(0.1 0.01 255 / .8) 0%, oklch(0.1 0.01 255 / .5) 45%, oklch(0.1 0.01 255 / 0) 100%); pointer-events: none; }
 .cap p { display: flex; align-items: center; gap: 5px; font-size: 13.5px; font-weight: 500; opacity: .92; }
+.cap p span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cap p .i { flex: none; }
 .cap h2 { font-size: clamp(24px, 7.6vw, 30px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.04; margin-top: 4px; }
 .card .in { padding: 12px 18px 6px; }
 .card .line { font-size: 15px; }
@@ -493,11 +492,14 @@ img.fi { animation: img-in .6s ease-out; }
 
 /* ── dialogs: bottom sheets on phones ──────────────── */
 dialog { border: 0; background: var(--card); color: var(--ink); width: 100%; max-width: 100%; max-height: 92dvh; margin: auto 0 0; padding: 14px 20px calc(20px + env(safe-area-inset-bottom)); border-radius: 28px 28px 0 0; box-shadow: 0 -20px 60px var(--shade); overscroll-behavior: contain;
-  transition: transform .32s var(--drawer), opacity .2s ease, overlay .32s allow-discrete, display .32s allow-discrete; }
+  transition: transform .44s var(--drawer), opacity .24s ease; }
 dialog[open] { transform: none; opacity: 1; }
 @starting-style { dialog[open] { transform: translateY(100%); } }
-dialog:not([open]) { transform: translateY(100%); }
-dialog::backdrop { background: oklch(0.08 0.02 255 / .7); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); transition: opacity .3s ease, overlay .3s allow-discrete, display .3s allow-discrete; opacity: 1; }
+/* the way out (app.js keeps it open until this is done, then hides it at once) */
+dialog.leaving { transform: translateY(100%); transition: transform .32s cubic-bezier(0.4, 0, 0.2, 1), opacity .24s ease; }
+dialog.leaving::backdrop { opacity: 0; }
+dialog:not([open]), dialog:not([open])::backdrop { transition: none; }
+dialog::backdrop { background: oklch(0.08 0.02 255 / .7); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); transition: opacity .3s ease; opacity: 1; }
 @starting-style { dialog[open]::backdrop { opacity: 0; } }
 dialog .grab { top: 0; margin-bottom: 16px; }
 dialog.dragging { user-select: none; }
@@ -506,6 +508,11 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 /* phones: a place's photos in one column, the gap between them the same as at the sides. The X stays put; it or a pull down closes. */
 @media (max-width: 959.98px) {
   #photos { --g: 10px; height: 100dvh; max-height: none; margin: 0; padding: calc(var(--g) + env(safe-area-inset-top)) var(--g) calc(var(--g) + env(safe-area-inset-bottom)); border-radius: 0; background: var(--bg); box-shadow: none; overflow-y: auto; }
+  /* its way in and out is run by app.js (photosMove); only letting go of a short pull eases back from here */
+  #photos { transition: transform .32s var(--drawer); }
+  #photos.leaving { transform: none; }
+  @starting-style { #photos[open] { transform: none; } }
+  #photos::backdrop { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; transition: none; }
   #photos .lb { overflow: visible; background: none; }
   #photos .lb .gal { display: grid; gap: var(--g); height: auto; overflow: visible; scroll-snap-type: none; }
   #photos .lb figure { height: auto; aspect-ratio: 3 / 2; border-radius: 16px; overflow: hidden; background: var(--skel); }
@@ -515,6 +522,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
      what is left, evenly; on a short screen the photo gives way first. */
   .stack { container-type: inline-size; }
   .card .cph { flex: 0 1 calc(100cqw / 1.5 + 44px); min-height: 200px; }
+  .card.top .cph, #detail .galw.hero { cursor: pointer; } /* what tells an iPhone these can be tapped */
   .card .cap { padding-bottom: 14px; background: linear-gradient(to top, oklch(0.1 0.01 255 / .88) 0%, oklch(0.1 0.01 255 / .7) 40%, oklch(0.1 0.01 255 / .4) 72%, oklch(0.1 0.01 255 / 0) 100%); }
   .card .cap h2 { font-size: clamp(22px, 6.4vw, 26px); line-height: 1.1; }
   .capline { margin-top: 5px; font-size: 15px; font-weight: 500; line-height: 1.45; text-wrap: pretty; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
@@ -721,7 +729,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
   .main > .answers .list li button { grid-template-columns: 52px minmax(0, 1fr) auto auto 18px; }
   @media (max-width: 1280px) { .main > .answers { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); } .main > .answers .list { grid-row: 1 / span 2; } .main > .answers .ins { grid-column: 1; grid-row: 2; } .main > .answers .lft, .main > .answers .ins { position: static; align-self: start; } }
   dialog { width: min(520px, calc(100vw - 32px)); margin: auto; border-radius: 24px; padding: 24px; max-height: 88dvh; }
-  dialog:not([open]) { transform: scale(.97); opacity: 0; }
+  dialog.leaving { transform: scale(.97); opacity: 0; transition: transform .22s ease, opacity .22s ease; }
   @starting-style { dialog[open] { transform: scale(.97); opacity: 0; } }
   dialog .grab { display: none; }
   #detail { width: min(680px, calc(100vw - 48px)); padding: 0; }
@@ -741,7 +749,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 @media (min-width: 960px) and (hover: hover) { .tab:hover { color: var(--ink); } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
-  dialog, dialog:not([open]) { transform: none !important; }
+  dialog, dialog.leaving { transform: none !important; } dialog.leaving { opacity: 0; }
 }
 
 /* small celebrations: the heart pops on a like; a love (or everyone agreeing) sends sparks out of it */
@@ -1004,7 +1012,8 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 }
 
 /* ── the takeoff: the all-done moment ─────────────────── */
-#takeoff { position: fixed; inset: 0; width: auto; max-width: none; height: auto; max-height: none; margin: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; overflow: hidden; transform: none !important; opacity: 1 !important; transition: none; }
+#takeoff { position: fixed; inset: 0; width: auto; max-width: none; height: auto; max-height: none; margin: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; overflow: hidden; transform: none !important; opacity: 1; transition: none; }
+#takeoff.leaving { opacity: 0; transition: opacity .28s ease; }
 #takeoff[open] { display: grid; place-items: center; }
 #takeoff::backdrop { background: oklch(0.08 0.02 255 / .8); }
 /* the clip fills the screen; the app picks the portrait or the landscape one to match it */
@@ -1052,10 +1061,11 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 /* sized by its edges, not by a viewport unit: on iOS that is what reliably fills the whole screen */
 #duel { position: fixed; inset: 0; width: auto; max-width: none; height: auto; max-height: none; margin: 0; padding: 0; border-radius: 0; background: var(--bg); color: var(--ink); box-shadow: none; overflow: hidden; --de: cubic-bezier(0.23, 1, 0.32, 1);
   /* it opens by rising a little out of the page and fading in, and closes the same way, a touch quicker */
-  opacity: 0; transform: translateY(18px) scale(.985); transition: opacity .22s ease, transform .28s cubic-bezier(0.4, 0, 0.7, 0.3), overlay .28s allow-discrete, display .28s allow-discrete; }
-#duel[open] { display: block; opacity: 1; transform: none; transition: opacity .34s ease, transform .5s var(--de), overlay .5s allow-discrete, display .5s allow-discrete; }
+}
+#duel[open] { display: block; opacity: 1; transform: none; transition: opacity .34s ease, transform .5s var(--de); }
+#duel.leaving { opacity: 0; transform: translateY(18px) scale(.985); transition: opacity .26s ease, transform .28s cubic-bezier(0.4, 0, 0.2, 1); }
 @starting-style { #duel[open] { opacity: 0; transform: translateY(18px) scale(.985); } }
-@media (prefers-reduced-motion: reduce) { #duel, #duel[open] { transform: none; transition: opacity .2s ease, overlay .2s allow-discrete, display .2s allow-discrete; } }
+@media (prefers-reduced-motion: reduce) { #duel, #duel[open], #duel.leaving { transform: none; } }
 #duel::backdrop { background: var(--bg); backdrop-filter: none; }
 .dw { position: relative; display: flex; flex-direction: column; height: 100%; max-width: 1120px; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom)); }
 .dh { display: flex; align-items: center; gap: 10px; min-height: 40px; }
@@ -1253,10 +1263,5 @@ p:not(.about), li, dd, .hint, .fine, .catch, small { text-wrap: pretty; }
   .facts a { display: inline-block; }
   .link::before, .facts a::before, .sea summary::before, .credits summary::before { content: ''; position: absolute; inset: -12px -4px; }
 }
-/* one by one: both dates fit whole beside the count */
-@media (max-width: 759px) {
-  .mode-swipe .fscroll { mask-image: linear-gradient(to right, #000 calc(100% - 8px), transparent); }
-  .mode-swipe .fscroll .seg button { padding-inline: 7px; gap: 4px; }
-  .mode-swipe .fscroll .seg ~ :is(.chip:not(.fbtn), .sep) { display: none; } /* they are all behind the filters button */
-}
-@media (max-width: 380px) { .mode-swipe .fscroll .seg button { font-size: 12.5px; padding-inline: 6px; } }
+/* a tab change on phones: covers the new screen for a moment, under the bars at the top and bottom */
+.veil { position: fixed; inset: 0; z-index: calc(var(--z-sticky) - 1); background: var(--bg); pointer-events: none; }

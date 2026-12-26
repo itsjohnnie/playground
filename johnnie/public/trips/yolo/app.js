@@ -299,7 +299,7 @@ function setFilter(fn) {
   if (!vis.some((o) => o.id === S.sel)) S.sel = vis[0]?.id || null;
   if (S.pane && !vis.some((o) => o.id === S.pane)) S.pane = null;
   resetDeck(); render({ keepScroll: true }); arrive(true);
-  if ($('#filters').open) filtersSheet(true);
+  if ($('#filters').open && !$('#filters').leaving) filtersSheet(true);
 }
 const toggle = (arr, v) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 
@@ -595,7 +595,7 @@ function fbar() {
       ${QUICK.map((t) => chip(S.f.tags.includes(t), `data-tag="${t}"`, tx(TAG[t]))).join('')}
     </div>
     <div class="fend"><span class="count">${vis === opts().length ? places(vis) : `${vis} ${isEs() ? 'de' : 'of'} ${opts().length}`}</span>${n ? `<button class="link" data-clear>${tx('Clear filters')}</button>` : ''}
-      ${S.mode === 'swipe' && S.deckIds?.length ? `<span class="dcount ph-only">${deckPos()}</span>` : isHost() ? `<button class="iconbtn ph-only" data-invite aria-label="${tx('Links for everyone')}">${icon('link', 20)}</button>` : `<span class="av ph-only" title="${pair(me())}">${ini(me())}</span>`}</div>
+      ${isHost() ? `<button class="iconbtn ph-only" data-invite aria-label="${tx('Links for everyone')}">${icon('link', 20)}</button>` : `<span class="av ph-only" title="${pair(me())}">${ini(me())}</span>`}</div>
   </div>`;
 }
 
@@ -662,7 +662,8 @@ function galGo(g, d) {
   out.finished.then(() => { g.scrollTo({ left: galLeft(g, to), behavior: 'auto' }); out.cancel(); g.animate([{ opacity: 0, transform: `translateX(${d * 36}px)` }, { opacity: 1, transform: 'none' }], { duration: 260, easing: ease }); }).catch(() => g.scrollTo({ left: galLeft(g, to), behavior: 'auto' }));
 }
 const fillGal = (g) => g?.querySelectorAll('figure[data-later]').forEach((f) => { f.innerHTML = f.dataset.later; f.removeAttribute('data-later'); });
-document.addEventListener('pointerdown', (e) => fillGal(e.target.closest?.('.galw')), true);
+// (a finger fills it when it starts to slide, below: adding photos during a tap makes an iPhone take the tap for a hover)
+document.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') fillGal(e.target.closest?.('.galw')); }, true);
 document.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') fillGal(e.target.closest?.('.galw')); }, true);
 document.addEventListener('scroll', (e) => {
   const g = e.target; if (!(g instanceof Element) || !g.classList.contains('gal')) return;
@@ -1100,7 +1101,7 @@ function openPane(id) {
   if (!S.pane) S.listY = $('#lp').scrollTop;
   S.pane = id; S.sel = id; markPlace(id);
   sp.classList.add('has-sel');
-  const lp = $('#lp'); lp.innerHTML = paneDetail(o); lp.scrollTop = 0; fitAct(lp);
+  const lp = $('#lp'); lp.innerHTML = paneDetail(o); lp.scrollTop = 0; fitAct(lp); paneIn(lp);
   drawPins(); hot(null);
   // from far out, go to the place's region; otherwise just bring it into view
   if (glMap) glMap.getZoom() < 2.5 || !near(o) ? fitHome() : reveal(o);
@@ -1109,9 +1110,10 @@ function closePane() {
   const sp = $('.split'); S.pane = null; markPlace(null);
   if (!sp) return render();
   sp.classList.remove('has-sel');
-  const lp = $('#lp'); listKey = ''; lp.innerHTML = listPane(); lp.scrollTop = S.listY || 0; fitAct(lp);
+  const lp = $('#lp'); listKey = ''; lp.innerHTML = listPane(); lp.scrollTop = S.listY || 0; fitAct(lp); paneIn(lp);
   drawPins();
 }
+const paneIn = (lp) => { if (!REDUCED.matches) lp.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }); };
 
 // ── one place in full ────────────────────────────────
 // what's good and what to watch, side by side; places without a list keep their one-line catch
@@ -1213,7 +1215,7 @@ function openDetail(id, keep) {
   const y = keep ? d.scrollTop : 0, gx = keep ? d.querySelector('.gal')?.scrollLeft : 0;
   S.open = id; markPlace(id);
   d.innerHTML = detail(o, true);
-  if (!d.open) { d.showModal(); d.focus({ preventScroll: true }); }
+  if (!d.open || (d.leaving && !keep)) { d.showModal(); d.focus({ preventScroll: true }); }
   fillGal(d);
   d.scrollTop = y; const g = d.querySelector('.gal'); if (g && gx) g.scrollLeft = gx;
   fitAct(d); miniMap(d);
@@ -1263,8 +1265,40 @@ function openPhotos(id, at = 0) {
   { d.showModal(); d.focus({ preventScroll: true }); }
   const g = d.querySelector('.gal'); fillGal(d); g.scrollLeft = galLeft(g, at);
   g.dispatchEvent(new Event('scroll'));
-  if (!DESK.matches) d.scrollTop = at ? g.children[at].offsetTop - g.children[0].offsetTop : 0;
+  if (DESK.matches) return;
+  d.scrollTop = at ? g.children[at].offsetTop - g.children[0].offsetTop : 0;
+  photosMove(d, true).catch(() => {}); // cut short when it is closed on the way in
 }
+// Phones: the stack rises a little as it fades in, and leaves the same way, quicker. It is run from here and not
+// from CSS because Safari takes a closing dialog off the top at once, which would cut its exit short.
+let photosAnim = null;
+function photosMove(d, show, y) {
+  photosAnim?.cancel(); y ||= 0;
+  const calm = REDUCED.matches, off = { opacity: 0, transform: calm ? 'none' : `translateY(${show ? 36 : y + 48}px)` }, on = { opacity: 1, transform: y ? `translateY(${y}px)` : 'none' };
+  photosAnim = d.animate(show ? [off, on] : [on, off], { duration: calm ? 160 : show ? 420 : 280, easing: show ? 'cubic-bezier(0.22, 1, 0.36, 1)' : 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'both' });
+  const an = photosAnim;
+  // once it has arrived the animation lets go, or it would hold the stack still under a pulling finger
+  return an.finished.then(() => { if (show) an.cancel(); });
+}
+// Every panel leaves the way it came. It stays open while it moves (the .leaving styles in app.css) and only then
+// really closes, for the same Safari reason. Opening it again on its way out turns it around.
+document.querySelectorAll('dialog').forEach((d) => {
+  const shut = d.close.bind(d), show = d.showModal.bind(d);
+  let t = 0;
+  const stay = () => { clearTimeout(t); d.leaving = false; d.classList.remove('leaving'); };
+  d.leaving = false;
+  d.showModal = () => { if (d.leaving) stay(); if (!d.open) show(); };
+  d.close = () => {
+    if (!d.open || d.leaving) return;
+    d.leaving = true; d.classList.add('leaving');
+    let ms = 280;
+    if (d.id === 'photos' && !DESK.matches) { photosMove(d, false, d._y).catch(() => {}); if (REDUCED.matches) ms = 160; }
+    else ms = Math.max(...getComputedStyle(d).transitionDuration.split(',').map(parseFloat)) * 1000;
+    d._y = 0;
+    t = setTimeout(() => { stay(); shut(); if (d.id === 'photos') photosAnim?.cancel(); }, ms);
+  };
+  d.addEventListener('cancel', (e) => { e.preventDefault(); d.close(); }); // Esc, and Android's back
+});
 // one place as a card in a grid (explore, and the desktop list beside the map)
 function xcard(o, eager, sizes) {
   const mv = myVote(o.id), ys = yesFrom(o), host = isHost();
@@ -1299,7 +1333,7 @@ function cardHTML(o, cls) {
   return `<article class="card ${cls}" data-id="${esc(o.id)}" ${cls === 'top' ? '' : 'aria-hidden="true"'}>
     <div class="cph"><img src="${esc(ps[at].src)}" alt="${cls === 'top' ? esc(o.caption || o.name) : ''}" draggable="false">
       ${ps.length > 1 ? `<div class="bars" aria-hidden="true">${ps.map((_, i) => `<i class="${i === at ? 'on' : ''}"></i>`).join('')}</div><span class="gn" aria-hidden="true">${at + 1} / ${ps.length}</span>` : ''}
-      <div class="cap"><p>${icon('pin', 14, 2)} ${esc(where(o))}</p><h2>${esc(o.name)}</h2>${DESK.matches ? '' : `<div class="capline">${esc(o.info?.short || o.line)}</div>`}</div></div>
+      <div class="cap"><p>${icon('pin', 14, 2)} <span>${esc(where(o))}</span></p><h2>${esc(o.name)}</h2>${DESK.matches ? '' : `<div class="capline">${esc(o.info?.short || o.line)}</div>`}</div></div>
     <div class="in">
       ${DESK.matches ? `<p class="line">${esc(o.line)}</p>` : ''}
       <div class="rows">
@@ -1312,11 +1346,10 @@ function cardHTML(o, cls) {
     ${cls === 'top' ? `<span class="stamp y">${icon('heart', 18, 2.2)} ${tx('Yes')}</span><span class="stamp l">${icon('star', 18, 2.2)} ${tx('Favorite')}</span><span class="stamp n">${icon('x', 18, 2.2)} ${tx('Pass')}</span>` : ''}
   </article>`;
 }
-const deckPos = () => `${Math.min(S.deckAt + 1, S.deckIds.length)} ${isEs() ? 'de' : 'of'} ${S.deckIds.length}`;
 function deckView() {
   const ids = S.deckIds, n = ids.length, at = S.deckAt;
   const answered = ids.filter((id) => myVote(id)).length;
-  const head = `<div class="dhead"><span class="pos">${deckPos()}</span><div class="prog"><i style="transform:scaleX(${n ? (answered / n).toFixed(3) : 0})"></i></div><span>${answeredN(answered)}</span></div>`;
+  const head = `<div class="dhead"><span>${Math.min(at + 1, n)} ${isEs() ? 'de' : 'of'} ${n}</span><div class="prog"><i style="transform:scaleX(${n ? (answered / n).toFixed(3) : 0})"></i></div><span>${answeredN(answered)}</span></div>`;
   if (at >= n) {
     const mine = ids.map(byId).filter((o) => likes(myVote(o.id))).sort((x, y) => score(y) - score(x)); // the group's strongest first
     return `<section class="deck">${head}<div class="done"><span class="big">${icon('check', 28, 2)}</span><h2>${isEs() ? `Ya viste los ${n}` : `That’s all ${n}`}</h2><p>${isEs() ? (mine.length ? `Te gustaron ${mine.length}. Puedes cambiar cualquier respuesta más tarde.` : 'Todavía no te ha gustado ninguno. Empieza de nuevo o prueba otros filtros.') : (mine.length ? `You said yes to ${mine.length}. You can change any answer later.` : 'You didn’t say yes to any yet. Go again, or try other filters.')}</p>${mine.length ? `<ul>${mine.slice(0, 12).map((o) => `<li><img src="${esc(thumb(o))}" alt="">${esc(o.name)}<span>${yesFrom(o).length} ${isEs() ? 'de' : 'of'} ${hh().length}</span></li>`).join('')}</ul>` : ''}<div class="two"><button class="btn" data-again>${icon('undo', 18)} ${tx('Go again')}</button><button class="btn go" data-mode="answers">${icon('answers', 18)} ${tx('Answers')}</button></div></div></section>`;
@@ -1330,13 +1363,15 @@ function bindDeck() {
   const card = app.querySelector('.card.top');
   if (!card) return;
   const sy = card.querySelector('.stamp.y'), sn = card.querySelector('.stamp.n');
-  let x0 = 0, y0 = 0, dx = 0, t0 = 0, id = null;
+  let x0 = 0, y0 = 0, dx = 0, t0 = 0, id = null, tapped = false;
+  // here from the start: an iPhone sends no click to something that wasn't listening when the finger came down
+  card.addEventListener('click', () => { if (!tapped) return; tapped = false; openPhotos(card.dataset.id, S.pi[card.dataset.id] || 0); });
   const set = (x, t = '') => {
     card.style.transition = t;
     card.style.transform = `translateX(${x}px) rotate(${x / 22}deg)`;
     sy.style.opacity = Math.max(0, Math.min(1, x / 90)); sn.style.opacity = Math.max(0, Math.min(1, -x / 90));
   };
-  card.addEventListener('pointerdown', (e) => { if (e.button || id !== null) return; id = e.pointerId; x0 = e.clientX; y0 = e.clientY; dx = 0; t0 = performance.now(); card.setPointerCapture(id); });
+  card.addEventListener('pointerdown', (e) => { if (e.button || id !== null) return; tapped = false; id = e.pointerId; x0 = e.clientX; y0 = e.clientY; dx = 0; t0 = performance.now(); card.setPointerCapture(id); });
   card.addEventListener('pointermove', (e) => {
     if (e.pointerId !== id) return;
     dx = e.clientX - x0;
@@ -1350,7 +1385,7 @@ function bindDeck() {
       // same tap can't land on the viewer); on a computer it flips through them, left third back, the rest forward
       const r = card.querySelector('.cph').getBoundingClientRect();
       if (e.type !== 'pointerup' || e.clientY >= r.bottom || Math.abs(e.clientX - x0) >= 6) return;
-      if (!DESK.matches) card.addEventListener('click', () => openPhotos(card.dataset.id, S.pi[card.dataset.id] || 0), { once: true });
+      if (!DESK.matches) tapped = true;
       else flip(card, e.clientX - r.left < r.width / 3 ? -1 : 1);
       return;
     }
@@ -1533,7 +1568,7 @@ function filtersSheet(keep) {
     ${host && hi ? `<h3 class="hosth">${tx('Price with flights')}</h3>
       <div class="range"><input type="range" min="${lo}" max="${hi}" step="5" value="${f.max || hi}" style="--v:${((f.max || hi) - lo) / ((hi - lo) || 1)}" data-max aria-label="${tx('Highest price')}"><output>${f.max && f.max < hi ? upTo(f.max) : tx('Any price')}</output></div>` : ''}${host ? '</div>' : ''}
     <div class="fa"><button class="btn" data-clear ${activeCount() ? '' : 'disabled'}>${tx('Clear')}</button><button class="btn go" data-close>${n ? `${isEs() ? 'Ver' : 'Show'} ${n}` : tx('None match')}</button></div>`;
-  if (!d.open) { d.showModal(); d.focus({ preventScroll: true }); }
+  if (!d.open || d.leaving) { d.showModal(); d.focus({ preventScroll: true }); }
   d.scrollTop = y;
 }
 $('#filters').addEventListener('input', (e) => {
@@ -1605,7 +1640,7 @@ async function duelStart(fresh) {
   dlg.innerHTML = `<div class="dw"><header class="dh"><div class="dhl"><b class="dround"></b><span class="dcount"></span></div><button class="dundo" data-duelback hidden aria-label="${es ? 'Deshacer' : 'Undo'}">${icon('undo', 16, 2.2)}<span>${es ? 'Deshacer' : 'Undo'}</span></button><button class="dx" data-close aria-label="${es ? 'Cerrar' : 'Close'}">${icon('x', 20, 2.2)}</button></header>
     <div class="dprog"><i></i></div><div class="dstage"></div>
     <footer class="dtray"><p class="dhint">${es ? 'Elige el que prefieras' : 'Pick the one you’d rather'}</p><small>${es ? 'Siguen' : 'Through'}</small><div class="dthumbs"></div></footer></div>`;
-  if (!dlg.open) dlg.showModal();
+  if (!dlg.open || dlg.leaving) dlg.showModal();
   // load everything first, with the places filling in as they arrive
   const all = [...new Set([...d.seed])], stage = $('.dstage', dlg);
   stage.innerHTML = `<div class="dload"><h2 id="duel-h">${es ? 'Esto o aquello' : 'This or that'}</h2><p>${es ? `Preparando tus ${d.n0} favoritos` : `Getting your ${d.n0} ready`}</p><div class="dgrid">${all.map((id) => `<i data-g="${esc(id)}"></i>`).join('')}</div></div>`;
@@ -1817,6 +1852,13 @@ function spark(b, v) {
 // The first time a view is shown, its cards and rows fade up one after another. Barely there, and only for what is on screen;
 // everything is already in place underneath, so nothing waits on it and a hidden tab just skips it.
 const ARRIVED = new Set();
+// Phones, on a tab change: the page's own colour covers the new screen and clears. One flat layer over it, never the
+// cards themselves (see arrive, below, for why).
+function unveil() {
+  if (FINE.matches || REDUCED.matches) return;
+  const v = document.createElement('div'); v.className = 'veil'; v.setAttribute('aria-hidden', 'true'); app.append(v);
+  v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }).finished.catch(() => {}).then(() => v.remove());
+}
 function arrive(again) { // `again`: the content just changed under a filter, so what is now on screen eases in
   // Phones skip this. Animating a card makes the browser hold its whole photo strip (twenty photos wide) as one
   // layer, and two dozen of those at once ran iPhones out of memory: Safari reloaded the page until it gave up.
@@ -1847,6 +1889,7 @@ const go = (mode) => { document.getElementById('toast').hidden = true; S.mode = 
     if (was && was !== now) t.animate([{ color: was }, { color: now }], { duration: 240, easing: 'ease' });
     if (t.getAttribute('aria-current') === 'page' && !REDUCED.matches) t.animate([{ transform: 'translateY(3px)' }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
   });
+  unveil();
   arrive();
 };
 document.addEventListener('touchstart', () => {}, { passive: true }); // Safari on iPhone shows :active presses only when something listens for touches
@@ -1974,6 +2017,7 @@ function dragToClose(d) {
     // speed over the last moment of the drag, so a flick counts even after a slow start
     const [a, z] = [trail[0], trail[trail.length - 1]], v = a && z && z[0] > a[0] ? (z[1] - a[1]) / (z[0] - a[0]) : 0;
     const go = dy > Math.min(160, d.offsetHeight * 0.25) || (v > 0.35 && dy > 24);
+    if (go) d._y = dy; // the photo stack leaves from where the finger let go
     reset(); if (go) d.close();
   };
   d.addEventListener('touchend', end); d.addEventListener('touchcancel', end);
