@@ -2035,7 +2035,7 @@ function dragToClose(d) {
   };
   d.addEventListener('touchend', end); d.addEventListener('touchcancel', end);
 }
-document.querySelectorAll('dialog').forEach(dragToClose);
+document.querySelectorAll('dialog:not(#duel)').forEach(dragToClose); // in this or that a swipe picks a card, so the screen itself stays put
 
 // Table rows are cut to one line (see .row .v in app.css): a tap opens the whole value, a mouse gets it as a title.
 const CUT = '.row .v, .units li > span:last-child, .sea dd';
