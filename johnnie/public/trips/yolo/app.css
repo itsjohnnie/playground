@@ -1054,21 +1054,26 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .tk-sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 1.6s ease-out .3s; }
 #takeoff.card .tk-sky { opacity: 1; }
 #takeoff.still .tk-sky { background: linear-gradient(oklch(0.16 0.04 250), oklch(0.27 0.07 245) 62%, oklch(0.45 0.09 40)); transition: opacity .4s ease; }
+/* morning, in light mode: the same shot with the sun just up, so no stars and hardly any shade */
+#takeoff.day .tk-film { background: #a9cfe8; }
+#takeoff.day .tk-film::after { display: none; }
+#takeoff.day .tk-scrim { background: oklch(0.97 0.02 240 / .14); }
+#takeoff.day .tk-sky .st, #takeoff.day .tk-sky .shoot { display: none; }
+#takeoff.day .tk-card { box-shadow: 0 0 0 1px var(--line), 0 30px 60px -24px oklch(0.4 0.08 250 / .5); }
+#takeoff.day.still .tk-sky { background: linear-gradient(oklch(0.76 0.09 238), oklch(0.88 0.05 232) 58%, oklch(0.88 0.06 60)); }
+/* behind the card the sky keeps drifting, very slowly */
+.tk-film video { transform-origin: 50% 80%; }
+#takeoff.card .tk-film video { transform: scale(1.06); transition: transform 24s cubic-bezier(0.3, 0.1, 0.6, 1) 1s; }
 .tk-sky .st { position: absolute; left: 0; top: 0; border-radius: 50%; animation: tk-twinkle 4.6s ease-in-out infinite alternate; }
 .tk-sky .s1 { width: 1.5px; height: 1.5px; }
 .tk-sky .s2 { width: 2px; height: 2px; animation-duration: 3.4s; animation-delay: -1.7s; }
 .tk-sky .s3 { width: 3px; height: 3px; filter: drop-shadow(0 0 3px oklch(0.95 0.03 240 / .9)); animation-duration: 2.6s; animation-delay: -.9s; }
 @keyframes tk-twinkle { from { opacity: .45; } to { opacity: 1; } }
-.tk-sky .cl { position: absolute; left: -10%; width: 70%; height: 18%; border-radius: 50%; background: radial-gradient(closest-side, oklch(0.62 0.07 250 / .34), oklch(0.62 0.07 250 / .12) 55%, transparent); animation: tk-drift 90s linear infinite alternate; }
-.tk-sky .cl.a { top: 58%; }
-.tk-sky .cl.b { top: 70%; left: 38%; width: 80%; height: 15%; background: radial-gradient(closest-side, oklch(0.7 0.1 40 / .3), oklch(0.7 0.1 40 / .1) 55%, transparent); animation-duration: 120s; animation-direction: alternate-reverse; }
-.tk-sky .cl.c { top: 44%; left: 46%; width: 52%; height: 11%; opacity: .7; animation-duration: 150s; }
-@keyframes tk-drift { from { transform: translateX(-6%); } to { transform: translateX(14%); } }
 /* one shooting star, a moment after the card settles */
 .tk-sky .shoot { position: absolute; left: 68%; top: 14%; width: 130px; height: 1.5px; border-radius: 2px; background: linear-gradient(90deg, oklch(1 0 0 / .9), transparent); transform: rotate(-24deg) translateX(0); opacity: 0; }
 #takeoff.card .tk-sky .shoot { animation: tk-shoot .9s cubic-bezier(.3, .6, .4, 1) 2.2s 1 both; }
 @keyframes tk-shoot { 0% { opacity: 0; transform: rotate(-24deg) translateX(60px) scaleX(.3); } 20% { opacity: 1; } 100% { opacity: 0; transform: rotate(-24deg) translateX(-260px) scaleX(1); } }
-@media (prefers-reduced-motion: reduce) { .tk-sky .st, .tk-sky .cl, #takeoff.card .tk-sky .shoot { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #takeoff.card .tk-film video { transform: none; } .tk-sky .st, #takeoff.card .tk-sky .shoot { animation: none; } }
 
 /* ── this or that ─────────────────────────────────────── */
 /* sized by its edges, not by a viewport unit: on iOS that is what reliably fills the whole screen */
