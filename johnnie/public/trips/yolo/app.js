@@ -552,6 +552,9 @@ const DUSK = { colors: [[255, 176, 110], [240, 128, 130], [186, 120, 190], [112,
 const DAWN = { colors: [[255, 206, 150], [255, 178, 160], [214, 190, 236], [150, 196, 246], [170, 214, 250], [255, 196, 176], [255, 226, 180]], ahead: [255, 190, 170], behind: [150, 200, 250] };
 const TK_ROLL = 0.85; // seconds into the wave: the jet is in view through it, so it goes
 const WAVE = { anticipation: .42, travel: 3.2, easeX1: .3, easeY1: .42, easeX2: .35, easeY2: 1, pull: 14, inhale: 40, gatherGlow: .15, amplitude: 28, lensWidth: 190, aberration: .1, swell: 20, blur: 14, blurAhead: 90, blurBehind: 220, lead: 150, tail: 300, strength: .5, rimStrength: .45, rimFade: 2.4, hairlineOpacity: 0, particleCount: 0 };
+// It eases in: once let go it starts at a quarter of its pace and keeps gathering speed until it has left the screen.
+// The clock is what's eased, so the colour, the lens and the blur all stay with the front.
+const waveClock = (t, h = t - WAVE.anticipation, D = 1.9) => h <= 0 ? t : WAVE.anticipation + (h < D ? .25 * h + .75 * h * h / D : D + 1.75 * (h - D));
 const waves = () => (waves.p ||= import('./vendor/distortion-waves.js?v=0.1.0').catch(() => { waves.p = null; return null; }));
 async function pageShot(lib, scale) {
   const bg = getComputedStyle(document.body).backgroundColor, box = app.getBoundingClientRect();
@@ -608,12 +611,12 @@ async function tkWave(d, pic, v, roll) {
     const draw = (now) => {
       if (!d.open || d._cut || gl.lost) { end(); return done(true); }
       t += last ? Math.min(140, now - last) / 1000 : 0; last = now; // it keeps time with the clip, short of a real stall
-      if (t >= total) return end();
+      const w = waveClock(t); if (w >= total) return end();
       if (t >= TK_ROLL) roll();
       if (!clear && v.readyState > 1 && v.currentTime > shown) { shown = v.currentTime; filmShot(v, Math.min(px, 1.25), day, film); gl.setScreen(film, vw, vh, st.blur, 'revealed'); } // the jet moves inside the wave too
-      const f = lib.waveFront(t / total, src, vw, vh, st, null, front);
+      const f = lib.waveFront(w / total, src, vw, vh, st, null, front);
       if (f.hasCleared && !clear) { clear = t; done(true); } // the film takes over underneath while the last of the colour goes
-      gl.render(f, st, lib.rimLumps(t, vw, vh, st.cornerRadius, st.rimPulse), null, { floor: clear ? Math.max(0, 1 - (t - clear) / .12) : 0, gain: 1, same: false });
+      gl.render(f, st, lib.rimLumps(w, vw, vh, st.cornerRadius, st.rimPulse), null, { floor: clear ? Math.max(0, 1 - (t - clear) / .12) : 0, gain: 1, same: false });
       requestAnimationFrame(draw);
     };
     requestAnimationFrame(draw);
