@@ -543,65 +543,70 @@ function tkStars() {
   const layer = (n, a) => Array.from({ length: n }, () => `${(rnd() * 100).toFixed(1)}vw ${(rnd() ** 1.6 * 72).toFixed(1)}vh 0 0 oklch(0.97 0.02 ${rnd() < 0.3 ? 80 : 240} / ${(a * (0.55 + rnd() * 0.45)).toFixed(2)})`).join(',');
   return `<i class="st s1" style="box-shadow:${layer(46, 0.7)}"></i><i class="st s2" style="box-shadow:${layer(26, 0.9)}"></i><i class="st s3" style="box-shadow:${layer(9, 1)}"></i>`;
 }
-// The wave. A ring of light runs ahead over the page; the one behind it carries the runway in, bent and split into
-// its colours along the edge the way thick glass does. It resolves when it is done, and to false where it can't be drawn.
+// The wave (vendor/distortion-waves.js, by Jakub Antalik, MIT) takes a picture of the page as it stands, draws it in toward
+// the last tap, then sends a soft swell out from there that bends the page and leaves the runway behind it. The last of
+// its colour is still clearing from the edges as the jet starts to roll.
 let tapped = null; // the last touch, so the wave can start there
 addEventListener('pointerup', (e) => { tapped = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
-const WAVE = `precision highp float;
-uniform vec2 size, from, crop; uniform float far, px, a, b; uniform sampler2D pic;
-vec3 at(vec2 p) {
-  vec2 u = p / size, q = (u - .5) * crop + .5;
-  vec3 c = texture2D(pic, clamp(q, .001, .999)).rgb;
-  float v = clamp((length((u - vec2(.5, .46)) / vec2(1.2, .8)) - .52) / .48, 0., 1.) * .55; // the film's own soft edges
-  v = 1. - (1. - v) * (1. - .35 * clamp(1. - u.y / .16, 0., 1.));
-  return mix(c, vec3(.004, .016, .035), v);
+const DUSK = { colors: [[255, 176, 110], [240, 128, 130], [186, 120, 190], [112, 132, 214], [88, 158, 220], [232, 150, 150], [255, 198, 140]], ahead: [236, 150, 170], behind: [96, 140, 214] };
+const WAVE = { anticipation: .55, travel: 4.3, easeX1: .3, easeY1: .42, easeX2: .35, easeY2: 1, pull: 14, inhale: 40, gatherGlow: .15, amplitude: 28, lensWidth: 190, aberration: .1, swell: 20, blur: 14, blurAhead: 90, blurBehind: 220, lead: 150, tail: 300, strength: .5, rimStrength: .45, rimFade: 3, hairlineOpacity: 0, particleCount: 0 };
+const waves = () => (waves.p ||= import('./vendor/distortion-waves.js?v=0.1.0').catch(() => { waves.p = null; return null; }));
+async function pageShot(lib, scale) {
+  const bg = getComputedStyle(document.body).backgroundColor, box = app.getBoundingClientRect();
+  const off = (el) => { const r = el.getBoundingClientRect(); return r.bottom < -40 || r.top > innerHeight + 40 || r.right < -40 || r.left > innerWidth + 40; };
+  // a WebGL map only holds its picture while it draws, so take it then
+  const mc = app.querySelector('.maplibregl-canvas');
+  if (mc && glMap && mc.getBoundingClientRect().width) await new Promise((ok) => {
+    setTimeout(ok, 250);
+    glMap.once('render', () => { const c = document.createElement('canvas'); c.width = mc.width; c.height = mc.height; c.getContext('2d').drawImage(mc, 0, 0); mc.toDataURL = () => c.toDataURL('image/jpeg', .9); ok(); });
+    glMap.triggerRepaint();
+  });
+  try {
+    return (await lib.snapshot(app, { width: innerWidth, height: innerHeight, scale, background: bg,
+      skip: (el) => !!el.parentElement?.matches('.xc, .card') && off(el.parentElement), // far down a list only the empty boxes are needed
+      force: (el) => (el === app ? { position: 'absolute', left: `${box.left}px`, top: `${box.top}px`, margin: '0', width: `${box.width}px`, height: `${box.height}px`, 'box-sizing': 'border-box' } : carried(el)) })).canvas;
+  } finally { if (mc) delete mc.toDataURL; }
 }
-void main() {
-  vec2 p = vec2(gl_FragCoord.x, size.y * px - gl_FragCoord.y) / px, r = p - from;
-  float d = length(r), t = atan(r.y, r.x); vec2 n = r / max(d, 1.);
-  float wob = (sin(t * 3. + b * 4.) + .6 * sin(t * 5. - b * 6.)) * 5. * smoothstep(60., 480., d);
-  // the one in front: a thin crest with a faint shadow under it, so it shows on a light page and a dark one
-  float w1 = mix(16., 60., a), x1 = (d + wob - far * 1.2 * a) / w1, s1 = smoothstep(0., .06, a) * (1. - a);
-  float l1 = exp(-x1 * x1 * 5.) * .5 * s1, k1 = exp(-(x1 + 1.1) * (x1 + 1.1) * 1.6) * .3 * s1;
-  // the one that carries the picture
-  float w = mix(26., 120., b), x = (d + wob - far * 1.25 * b) / w, live = smoothstep(0., .05, b);
-  float inside = smoothstep(.3, -.3, x) * live;
-  float bend = (x * exp(-x * x * 1.4) * 1.5 + sin(x * 5.5) * exp(-abs(x) * 1.1) * .22) * w * .62;
-  vec3 c = vec3(at(p + n * bend * .86).r, at(p + n * bend).g, at(p + n * bend * 1.16).b);
-  float edge = exp(-x * x * 20.) * .62 + exp(-abs(x) * 2.4) * .26, dim = exp(-(x - .9) * (x - .9) * 1.2) * .45;
-  edge *= live * (1. - .55 * b); dim *= live;
-  vec3 glow = mix(vec3(1., .82, .62), vec3(.72, .9, 1.), smoothstep(-.25, .3, x));
-  float dark = 1. - (1. - k1) * (1. - dim * (1. - inside));
-  float cover = inside + (1. - inside) * dark;
-  gl_FragColor = vec4(c * inside + glow * (edge + l1), clamp(cover + (edge + l1) * .55, 0., 1.));
-}`;
-function tkWave(d, pic) {
-  const old = $('.tk-wave', d), cv = old?.cloneNode(); old?.replaceWith(cv); // a fresh one each time: the last run gave its memory back
-  const gl = cv?.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
-  if (!gl || !pic?.naturalWidth) return Promise.resolve(false);
-  const part = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
-  const pr = gl.createProgram(); gl.attachShader(pr, part(gl.VERTEX_SHADER, 'attribute vec2 v; void main() { gl_Position = vec4(v, 0., 1.); }')); gl.attachShader(pr, part(gl.FRAGMENT_SHADER, WAVE));
-  gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return Promise.resolve(false);
-  gl.useProgram(pr);
-  const W = innerWidth, H = innerHeight, px = Math.min(devicePixelRatio || 1, 1.5), u = (n) => gl.getUniformLocation(pr, n);
-  cv.width = Math.round(W * px); cv.height = Math.round(H * px); gl.viewport(0, 0, cv.width, cv.height);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const v = gl.getAttribLocation(pr, 'v'); gl.enableVertexAttribArray(v); gl.vertexAttribPointer(v, 2, gl.FLOAT, false, 0, 0);
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, pic);
-  for (const [k, z] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, z);
-  const near = tapped && performance.now() - tapped.t < 4000 ? tapped : { x: W / 2, y: H / 2 }, sa = W / H, ia = pic.naturalWidth / pic.naturalHeight;
-  gl.uniform2f(u('size'), W, H); gl.uniform2f(u('from'), near.x, near.y); gl.uniform2f(u('crop'), sa > ia ? 1 : sa / ia, sa > ia ? ia / sa : 1); gl.uniform1f(u('px'), px);
-  gl.uniform1f(u('far'), Math.hypot(Math.max(near.x, W - near.x), Math.max(near.y, H - near.y)));
-  const ua = u('a'), ub = u('b'), go = (t, from, len) => { const k = Math.max(0, Math.min(1, (t - from) / len)); return (k * k + k * k * (3 - 2 * k)) / 2; }; // gathers itself, then sweeps out
+// the picture has no scroll, so a bar that sticks is set down where it stands; and a label on one line stays on one line
+function carried(el) {
+  const cs = getComputedStyle(el);
+  if (!el.childElementCount && el.clientHeight && el.scrollWidth <= el.clientWidth && el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) < parseFloat(cs.fontSize) * 1.9) return { 'white-space': 'nowrap', 'white-space-collapse': 'collapse', 'text-wrap-mode': 'nowrap', overflow: 'visible' };
+  if (cs.position !== 'sticky') return;
+  const now = el.getBoundingClientRect().top, was = [el.style.position, el.style.top]; el.style.position = 'relative'; el.style.top = '0px';
+  const own = el.getBoundingClientRect().top; [el.style.position, el.style.top] = was;
+  return { position: 'relative', top: `${Math.round(now - own)}px`, bottom: 'auto' };
+}
+// the clip's first frame as the film shows it, cropped and with its soft edges
+function filmShot(pic, scale) {
+  const c = document.createElement('canvas'), W = innerWidth, H = innerHeight, g = c.getContext('2d'); c.width = Math.round(W * scale); c.height = Math.round(H * scale); g.scale(c.width / W, c.height / H);
+  const z = Math.max(W / pic.naturalWidth, H / pic.naturalHeight), w = pic.naturalWidth * z, h = pic.naturalHeight * z; g.drawImage(pic, (W - w) / 2, (H - h) / 2, w, h);
+  let f = g.createLinearGradient(0, 0, 0, H * .16); f.addColorStop(0, 'rgba(2,5,10,.35)'); f.addColorStop(1, 'rgba(2,5,10,0)'); g.fillStyle = f; g.fillRect(0, 0, W, H);
+  g.translate(W / 2, H * .46); g.scale(W * 1.2, H * .8); f = g.createRadialGradient(0, 0, .52, 0, 0, 1); f.addColorStop(0, 'rgba(2,5,10,0)'); f.addColorStop(1, 'rgba(2,5,10,.55)'); g.fillStyle = f; g.fillRect(-2, -2, 4, 4);
+  return c;
+}
+// resolves true when the runway fills the screen, false if there can be no wave here
+async function tkWave(d, pic) {
+  const lib = await waves(), old = $('.tk-wave', d), cv = old?.cloneNode(); old?.replaceWith(cv); // a fresh one each time: the last run gave its memory back
+  if (!lib || !cv || !pic?.naturalWidth) return false;
+  const W = innerWidth, H = innerHeight, px = Math.min(devicePixelRatio || 1, 2), k = Math.max(.6, Math.min(2.2, Math.sqrt(W * H / (393 * 852)))), vw = W / k, vh = H / k;
+  const page = await Promise.race([pageShot(lib, px).catch(() => null), new Promise((r) => setTimeout(r, 1800, null))]);
+  if (!page || !d.open || d._cut) return false;
+  cv.width = Math.round(W * px); cv.height = Math.round(H * px);
+  const gl = new lib.WaveRenderer(cv, { alpha: true }); if (!gl.ok) return false;
+  const st = { ...lib.defaultStyle('center'), ...WAVE, palette: DUSK, cornerRadius: DESK.matches ? 12 : 48 / k }, total = lib.duration(st), front = lib.newFront();
+  gl.setScreen(page, vw, vh, st.blur, 'content'); gl.setScreen(filmShot(pic, px), vw, vh, st.blur, 'revealed');
+  const near = tapped && performance.now() - tapped.t < 6000 ? tapped : { x: W / 2, y: H / 2 }, src = { x: near.x / k - 28, y: near.y / k - 28, w: 56, h: 56 };
   return new Promise((done) => {
-    let t = 0, last = 0;
-    const free = () => { gl.getExtension('WEBGL_lose_context')?.loseContext(); };
+    let t = 0, last = 0, clear = 0;
+    const end = () => { gl.clear(); gl.dispose(); cv.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(); };
     const draw = (now) => {
-      if (!d.open || d._cut) { free(); return done(true); }
-      t += last ? Math.min(40, now - last) : 0; last = now; // a slow frame slows it down, it never jumps
-      gl.uniform1f(ua, go(t, 0, 1700)); gl.uniform1f(ub, go(t, 450, 2200)); gl.drawArrays(gl.TRIANGLES, 0, 3);
-      if (t < 2650) return requestAnimationFrame(draw);
-      done(true); setTimeout(free, 700);
+      if (!d.open || d._cut || gl.lost) { end(); return done(true); }
+      t += last ? Math.min(40, now - last) / 1000 : 0; last = now; // a slow frame slows it down, it never jumps
+      if (t >= total) return end();
+      const f = lib.waveFront(t / total, src, vw, vh, st, null, front);
+      if (f.hasCleared && !clear) { clear = t; done(true); } // the film takes over underneath while the last of the colour goes
+      gl.render(f, st, lib.rimLumps(t, vw, vh, st.cornerRadius, st.rimPulse), null, { floor: clear ? Math.max(0, 1 - (t - clear) / .12) : 0, gain: 1, same: false });
+      requestAnimationFrame(draw);
     };
     requestAnimationFrame(draw);
   });
@@ -612,6 +617,7 @@ function tkBuild() {
   const d = $('#takeoff'), wide = innerWidth >= innerHeight, f = wide ? 'wide' : 'takeoff';
   if (d.open || d.dataset.clip === f) return d;
   d.dataset.clip = f; tkPic = new Image(); tkPic.src = `takeoff/${f}.jpg`; // the clip's first frame, for the wave
+  waves().then((lib) => lib && !REDUCED.matches && pageShot(lib, 1)).catch(() => {}); // a rehearsal, so the photos and type are at hand
   d.innerHTML = `<div class="tk-film"><video muted playsinline preload="auto" poster="takeoff/${f}.jpg" disablepictureinpicture aria-hidden="true"><source src="takeoff/${f}.mp4" type="video/mp4"><source src="takeoff/${f}.webm" type="video/webm"></video></div><canvas class="tk-wave" aria-hidden="true"></canvas><div class="tk-scrim"></div><div class="tk-sky" aria-hidden="true">${tkStars()}<i class="cl a"></i><i class="cl b"></i><i class="cl c"></i><i class="shoot"></i></div><div class="tk-card"></div>`;
   return d;
 }
