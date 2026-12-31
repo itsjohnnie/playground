@@ -2,7 +2,7 @@
 // Every household opens its own link (…/trips/yolo/#k=<key>). The key is kept on
 // the device and sent to two Supabase functions; the host's key also returns prices.
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
-import { icon } from './icons.js?v=9';
+import { icon } from './icons.js?v=10';
 
 const app = document.getElementById('app');
 const KEY_STORE = 'trip27.key';
@@ -129,6 +129,8 @@ function seasonal(p) {
   return d.wo ? { ...p, w: d.w || d.wo, wo: d.wo, wEst: true, woEst: d.conf !== 'high' } : { ...p, unknown: true, part: !!(d.part || d.nobook), w: null, wo: null };
 }
 const priceTag = (p) => (p.closed ? tx('Closed then') : p.unknown ? tx('Ask for a quote') : money(p.w, p.wEst));
+const seaTag = (d) => (d.open === false ? ['off', 'Closed'] : d.part ? ['mid', 'Partly bookable'] : d.nobook ? ['off', 'Not on sale now'] : !d.wo ? ['ask', 'No rate yet'] : d.scaled ? ['ask', 'Old dates, scaled'] : { high: ['ok', 'Checked rate'], medium: ['mid', 'Published rate'] }[d.conf] || ['ask', 'Rough estimate']);
+const PRICE_BASIS = 'For all eleven: 15 nights in July, 14 over New Year. Flights are business class for everyone, to the nearest big airport. July uses fares seen on 22 December 2026; New Year is an estimate until those go on sale.';
 // both seasons side by side, with what each number rests on
 function seasonsBlock(p) {
   if (!p?.seasons) return '';
@@ -139,14 +141,14 @@ function seasonsBlock(p) {
     const d = p.seasons[k]; if (!d) return '';
     const src = (d.src || []).map(safe).filter(Boolean).slice(0, 3), av = isEs() ? d.availEs || d.avail : d.avail;
     const full = NIGHTS[k], of = (n) => (isEs() ? `${n} de ${full} noches` : `${n} of ${full} nights`);
-    const closed = d.open === false, tag = closed ? ['off', 'Closed'] : d.part ? ['mid', 'Partly bookable'] : d.nobook ? ['off', 'Not on sale now'] : !d.wo ? ['ask', 'No rate yet'] : d.scaled ? ['ask', 'Old dates, scaled'] : { high: ['ok', 'Checked rate'], medium: ['mid', 'Published rate'] }[d.conf] || ['ask', 'Rough estimate'];
+    const closed = d.open === false, tag = seaTag(d);
     return `<div class="sea${k === season() ? ' on' : ''}"><div class="seah"><h4>${seasonName(k)}</h4><span class="stag ${tag[0]}">${tx(tag[1])}</span></div>
       ${closed ? `<p class="big off">${tx('Closed then')}</p>` : d.wo ? `<p class="big">${d.w ? `${money(d.w, true)} <small>${tx('with flights')}</small>` : `${money(d.wo, true)} <small>${tx('without flights')}</small>`}</p>${d.w ? `<p class="sub">${money(d.wo, d.conf !== 'high')} ${tx('without flights')}${d.nights && d.nights < full ? ` · ${of(d.nights)}` : ''}</p>` : ''}` : d.part ? `<p class="big off">${tx('Not for the full dates')}</p><p class="sub">${money(d.part.wo, true)} ${tx('without flights')} · ${of(d.part.nights)}</p>` : `<p class="big off">${tx('Ask for a quote')}</p>`}
       <dl>${d.nightly && !closed ? `<dt>${tx('Per night')}</dt><dd>${esc(cap(d.nightly))}</dd>` : ''}${(d.units || p.seasons.units) && !closed && (d.wo || d.part) ? `<dt>${tx('Rooms')}</dt><dd>${esc(cap((d.units || p.seasons.units).split(/[;(]/)[0].trim()))}</dd>` : ''}${d.base?.wo && !closed ? `<dt>${tx('Entry rooms')}</dt><dd>${money(d.base.w, true)} ${tx('with flights')}</dd>` : ''}</dl>
       ${av ? `<p class="note2">${esc(first(av))}.</p>` : ''}
       ${d.basis || src.length ? `<details><summary>${tx('Where this comes from')}</summary>${d.basis ? `<p>${esc(d.basis)}</p>` : ''}${src.length ? `<p>${src.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${tx('Source')} ${i + 1}</a>`).join(' · ')}</p>` : ''}</details>` : ''}</div>`;
   };
-  return `<h3>${icon('lock', 17)} ${tx('Price and availability')}</h3><div class="seas">${cell('summer')}${cell('winter')}</div>${p.seasons.alt ? `<p class="hostnote">${icon('users', 13, 2)} <span><b>${tx('One place for everyone')}:</b> ${esc(p.seasons.alt)}</span></p>` : ''}<p class="fine">${tx('For all eleven: 15 nights in July, 14 over New Year. Flights are business class for everyone, to the nearest big airport. July uses fares seen on 22 December 2026; New Year is an estimate until those go on sale.')}</p>`;
+  return `<h3>${icon('lock', 17)} ${tx('Price and availability')}</h3><div class="seas">${cell('summer')}${cell('winter')}</div>${p.seasons.alt ? `<p class="hostnote">${icon('users', 13, 2)} <span><b>${tx('One place for everyone')}:</b> ${esc(p.seasons.alt)}</span></p>` : ''}<p class="fine">${tx(PRICE_BASIS)}</p>`;
 }
 const money = (r, est) => (r ? `${est ? '~' : ''}$${r[0]}${r[1] ? '–' + r[1] : ''}k` : '');
 const top = (r) => (r ? r[r.length - 1] : 0);
@@ -367,6 +369,70 @@ async function sharePlace(id, b) {
   catch { prompt(tx('Copy this link'), url); }
 }
 const shareBtn = (o, cls = 'shr') => { const [ic, name] = shareAs(); return `<button class="iconbtn ${cls}" data-shareplace="${esc(o.id)}" aria-label="${name}" title="${name}">${icon(ic, 18)}</button>`; };
+
+// ── one place as a PDF, for the host ─────────────────
+// Prices only ever reach the host's device, so only the host gets the button. The file is made there and then (pdf.js).
+const pdfBtn = (o, cls = 'shr') => { if (!isHost()) return ''; const n = isEs() ? 'Guardar en PDF' : 'Save as PDF'; return `<button class="iconbtn ${cls}" data-pdf="${esc(o.id)}" aria-label="${n}" title="${n}">${icon('pdf', 18)}</button>`; };
+function pdfData(o) {
+  const es = isEs(), i = o.info || {}, p = o.price, full = (h) => `${h.a} & ${h.b}`, cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : '');
+  const prices = !p?.seasons ? [] : ['summer', 'winter'].filter((k) => p.seasons[k]).map((k) => {
+    const d = p.seasons[k], n = NIGHTS[k], of = (x) => (es ? `${x} de ${n} noches` : `${x} of ${n} nights`), closed = d.open === false, units = d.units || p.seasons.units, rows = [];
+    const some = !closed && d.nights && d.nights < n ? ` · ${of(d.nights)}` : '';
+    const [big, bigNote, sub] = closed ? [tx('Closed then')] : d.wo ? (d.w ? [money(d.w, true), tx('with flights'), `${money(d.wo, d.conf !== 'high')} ${tx('without flights')}${some}`] : [money(d.wo, true), tx('without flights') + some])
+      : d.part ? [tx('Not for the full dates'), `${money(d.part.wo, true)} ${tx('without flights')} · ${of(d.part.nights)}`] : [tx('Ask for a quote')];
+    if (d.nightly && !closed) rows.push([tx('Per night'), cap(d.nightly)]);
+    if (units && !closed && (d.wo || d.part)) rows.push([tx('Rooms'), cap(units)]);
+    if (d.base?.wo && !closed) rows.push([tx('Entry rooms'), `${money(d.base.w, true)} ${tx('with flights')}`]);
+    return { dates: seasonName(k), tag: tx(seaTag(d)[1]), big, bigNote, sub, off: closed || !d.wo, rows, note: cap((es && d.availEs) || d.avail), basis: d.basis || '', src: (d.src || []).map(safe).filter(Boolean) };
+  });
+  const priceNotes = !p ? [] : p.seasons ? [p.seasons.alt && `${tx('One place for everyone')}: ${p.seasons.alt}`, tx(PRICE_BASIS)].filter(Boolean)
+    : [p.w && `${tx('With flights')}: ${money(p.w, p.wEst)}`, p.wo && `${tx('Without flights')}: ${money(p.wo, p.woEst)}`, p.note].filter(Boolean);
+  const on = Object.entries(o.onsite || {}).filter(([k]) => !(k === 'nanny' && o.tags?.includes('nanny'))), onName = ([k, v]) => tx(ON[k] || k) + (v === 'ask' ? (es ? ' bajo petición' : ' on request') : '');
+  const both = (a, b) => [...(a || []).map((x) => [true, x]), ...(b || []).map((x) => [false, x])], cons = i.cons?.length ? i.cons : o.catch ? [o.catch] : [];
+  const lists = [{ h: tx('Why it works'), items: both(i.pros) }, { h: tx('Watch out'), items: both(null, cons) }, { h: tx('If we go in July'), items: both(i.when?.jul?.pros, i.when?.jul?.cons) }, { h: tx('If we go at New Year'), items: both(i.when?.ny?.pros, i.when?.ny?.cons) }].filter((l) => l.items.length);
+  const w = i.way, tr = w?.transfer && (es ? w.transfer.es || w.transfer.en : w.transfer.en);
+  const way = !w?.routes ? [] : hh().map((h) => { const r = w.routes[h.id] || {}, legs = r.legs || [];
+    const line = legs.length ? [legs[0].from, ...legs.map((l) => l.to)].join(' – ') : '', n = legs.length - 1;
+    return { k: full(h), k2: h.home || '', v: [line, r.total_mins && wayMins(r.total_mins), legs.length && (n ? `${n} ${es ? (n === 1 ? 'escala' : 'escalas') : (n === 1 ? 'stop' : 'stops')}` : (es ? 'Directo' : 'Nonstop'))].filter(Boolean).join('  ·  ') || (es ? r.note_es || r.note_en : r.note_en) || '',
+      v2: [[...new Set(legs.map((l) => l.airline || l.al))].join(', '), line && (es ? r.note_es || r.note_en : r.note_en)].filter(Boolean).join('. ') }; }).filter((r) => r.v);
+  const wayNote = way.length ? [tr && `${es ? 'Desde el aeropuerto' : 'From the airport'}: ${tr}.`, es ? 'Es la ruta habitual hoy. Los horarios de 2027 todavía no se publican.' : 'These are the usual routes today. Schedules for 2027 aren’t out yet.'].filter(Boolean).join(' ') : '';
+  const site = safe(i.site), bare = (u) => u.replace(/[?#].*$/, '').replace(/\/$/, ''), own = (i.links || []).filter((l) => safe(l.url) && l.label);
+  const links = [...(site && !own.some((l) => bare(l.url) === bare(site)) ? [{ url: site, label: tx('Website') }] : []), ...own].map((l) => ({ k: l.label, v: host(l.url), url: l.url }));
+  const by = [...new Set((o.photos || []).map((x) => x.by).filter(Boolean))].join(', '), day = new Date().toLocaleDateString(es ? 'es' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  return { name: o.name, where: where(o), kind: [o.kind && tx(KIND[o.kind] || ''), stayOf(o) === 'rental' && 'Airbnb'].filter(Boolean).join('  ·  '), line: o.line, about: i.about || '', prices, priceNotes,
+    has: [...(o.tags || []).filter((t) => TAG[t]).map((t) => tx(TAG[t])), ...on.filter((x) => x[1] !== 'no').map(onName)], hasnt: on.filter((x) => x[1] === 'no').map(onName), lists,
+    rooms: hasUnits(o) ? hh().map((h) => ({ k: full(h), v: o.units?.[h.id] || '' })).filter((r) => r.v) : [], way, wayNote,
+    answers: [['love', tx('Favorite')], ['yes', es ? 'Sí' : 'Yes'], ['no', 'No'], [null, tx('Not answered')]].map(([v, k]) => ({ k, v: hh().filter((h) => vote(h.id, o.id) === v).map(full).join(', ') })).filter((r) => r.v),
+    facts: [i.airport && !w?.routes && { k: tx('Getting there'), v: i.airport }, i.season && { k: tx('Weather'), v: i.season }, i.phone && { k: tx('Phone'), v: i.phone, url: `tel:${i.phone.replace(/[^+\d]/g, '')}` }, i.email && { k: tx('Email'), v: i.email, url: `mailto:${i.email}` }, i.address && { k: tx('Address'), v: i.address, url: mapsUrl(o) }].filter(Boolean),
+    links, photos: pics(o), credit: by ? `${tx('Photo credits')}: ${by}` : '', foot: `YOLO27  ·  ${o.name}  ·  ${day}`,
+    t: { price: tx('Price and availability'), has: tx('What it has'), hasnt: es ? 'No tiene' : 'Doesn’t have', pros: tx('Pros and cons'), rooms: tx('Suggested rooms'), way: es ? 'Cómo se llega' : 'How to get there', answers: es ? 'Qué respondió cada familia' : 'What each household said', facts: tx('Good to know'), links: tx('Useful links'), photos: es ? 'Fotos' : 'Photos', source: tx('Source'), basis: es ? 'De dónde salen los precios' : 'Where the prices come from' } };
+}
+// It takes a few seconds, and a phone only lets a tap open the share menu, so the sheet waits with the button once it is ready
+function pdfSheet(id) {
+  const o = byId(id), d = document.getElementById('invite'), es = isEs(); if (!o || !isHost()) return;
+  const stop = new AbortController(); let url = '';
+  const paint = (body) => { d.innerHTML = `<div class="grab" aria-hidden="true"></div><h2 id="invite-h">${esc(o.name)}</h2>${body}`; };
+  const make = async () => {
+    paint(`<p>${es ? 'Todo lo de esta página, precios incluidos, y al final una página con todas las fotos.' : 'Everything on this page, prices included, then a page with all the photos.'}</p><div class="pdfbar" role="progressbar" aria-label="${es ? 'Preparando el PDF' : 'Making the PDF'}" aria-valuemin="0" aria-valuemax="100"><i></i></div><button class="btn wide" data-close>${es ? 'Cancelar' : 'Cancel'}</button>`);
+    try {
+      const bar = d.querySelector('.pdfbar'), { placePdf } = await import('./pdf.js?v=1');
+      const { blob, missing } = await placePdf(pdfData(o), { signal: stop.signal, onProgress: (x) => { bar.firstChild.style.transform = `scaleX(${x})`; bar.setAttribute('aria-valuenow', Math.round(x * 100)); } });
+      if (stop.signal.aborted) return;
+      const file = new File([blob], `${o.name.normalize('NFD').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-')}.pdf`, { type: 'application/pdf' });
+      url = URL.createObjectURL(file); const share = !DESK.matches && navigator.canShare?.({ files: [file] });
+      const lost = missing ? ` ${es ? (missing === 1 ? 'Una foto no cargó.' : `${missing} fotos no cargaron.`) : (missing === 1 ? 'One photo didn’t load.' : `${missing} photos didn’t load.`)}` : '';
+      paint(`<p>${es ? 'El PDF está listo. Incluye los precios, así que mándalo solo a quien pueda verlos.' : 'The PDF is ready. It includes prices, so only send it to someone who should see them.'}${lost}</p><div class="pdfgo">${share ? `<button class="btn go wide" data-pdfshare>${icon('share', 18)} ${es ? 'Compartir' : 'Share'}</button>` : ''}<a class="btn wide${share ? '' : ' go'}" href="${url}" download="${esc(file.name)}">${icon('pdf', 18)} ${es ? 'Descargar' : 'Download'}</a></div>`);
+      d.querySelector('[data-pdfshare]')?.addEventListener('click', async () => { try { await navigator.share({ files: [file] }); d.close(); } catch { /* cancelled */ } });
+    } catch (e) {
+      if (stop.signal.aborted) return; console.error(e);
+      paint(`<p>${es ? 'No se pudo hacer el PDF. Revisa la conexión y prueba otra vez.' : 'The PDF couldn’t be made. Check your connection and try again.'}</p><div class="pdfgo"><button class="btn go wide" data-pdfagain>${es ? 'Probar otra vez' : 'Try again'}</button></div>`);
+      d.querySelector('[data-pdfagain]').addEventListener('click', make);
+    }
+  };
+  d.onclick = (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); };
+  d.addEventListener('close', () => { stop.abort(); if (url) setTimeout(() => URL.revokeObjectURL(url), 60000); }, { once: true });
+  d.showModal(); d.focus({ preventScroll: true }); make();
+}
 
 // ── boot ─────────────────────────────────────────────
 // A key from the link is only kept once the person confirms the household is theirs,
@@ -1270,11 +1336,11 @@ function detail(o, inDialog = false) {
   const fl = inDialog === 'float'; if (fl) inDialog = false;
   const mv = myVote(o.id), p = o.price, lk = likers(o);
   return `<article class="sheet${inDialog ? ' in-dialog' : ''}">
-    ${inDialog ? `<button class="iconbtn close" data-close-detail aria-label="${tx('Close')}">${icon('x', 20, 2)}</button>${shareBtn(o, 'close shr2')}<span class="grab ongal" aria-hidden="true"></span>` : fl ? `<button class="iconbtn close" data-unsel aria-label="${tx('Close')}">${icon('x', 20, 2)}</button>` : '<div class="grab" aria-hidden="true"></div>'}
+    ${inDialog ? `<button class="iconbtn close" data-close-detail aria-label="${tx('Close')}">${icon('x', 20, 2)}</button>${shareBtn(o, 'close shr2')}${pdfBtn(o, 'close pdf2')}<span class="grab ongal" aria-hidden="true"></span>` : fl ? `<button class="iconbtn close" data-unsel aria-label="${tx('Close')}">${icon('x', 20, 2)}</button>` : '<div class="grab" aria-hidden="true"></div>'}
     ${gallery(o, 'hero')}
     <div class="in">
       <p class="where">${icon('pin', 15, 2)} <span class="wt1" title="${esc(where(o))}">${esc(where(o))}</span>${o.kind ? ` <span class="kind">${esc(tx(KIND[o.kind] || ''))}</span>` : ''}</p>
-      <div class="hrow"><h2>${esc(o.name)}</h2>${shareBtn(o)}</div>
+      <div class="hrow"><h2>${esc(o.name)}</h2>${pdfBtn(o)}${shareBtn(o)}</div>
       <p class="line">${esc(o.line)}</p>
       ${aboutBlock(o)}
       ${DESK.matches ? '' : placeMap(o)}
@@ -1331,7 +1397,7 @@ function paneDetail(o) {
   const mv = myVote(o.id), p = o.price, ys = yesFrom(o);
   return `<article class="pane">
     <div class="pbar"><button class="btn sm" data-unsel>${icon('back', 17, 2)} ${tx('All places')}</button></div>
-    <header class="phead"><div class="hrow"><h2>${esc(o.name)}</h2>${shareBtn(o)}</div><p class="where">${icon('pin', 15, 2)} <span class="wt1" title="${esc(where(o))}">${esc(where(o))}</span>${o.kind ? ` <span class="kind">${esc(tx(KIND[o.kind] || ''))}</span>` : ''}${stayOf(o) === 'rental' ? ' <span class="kind">Airbnb</span>' : ''}</p></header>
+    <header class="phead"><div class="hrow"><h2>${esc(o.name)}</h2>${pdfBtn(o)}${shareBtn(o)}</div><p class="where">${icon('pin', 15, 2)} <span class="wt1" title="${esc(where(o))}">${esc(where(o))}</span>${o.kind ? ` <span class="kind">${esc(tx(KIND[o.kind] || ''))}</span>` : ''}${stayOf(o) === 'rental' ? ' <span class="kind">Airbnb</span>' : ''}</p></header>
     ${mosaic(o)}
     <div class="pmain">
       <p class="line">${esc(o.line)}</p>
@@ -2053,6 +2119,7 @@ document.addEventListener('click', async (e) => {
     return;
   }
   if (ds.shareplace) return sharePlace(ds.shareplace, t);
+  if (ds.pdf) return pdfSheet(ds.pdf);
   if (ds.lang) return setLang(ds.lang);
   if (ds.fav) return setFav(ds.fav);
   if (ds.appicon) { localStorage.setItem(ICON_STORE, ds.appicon); applyIcon(); return render({ keepScroll: true }); }

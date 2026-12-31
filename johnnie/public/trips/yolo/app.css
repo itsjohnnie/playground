@@ -544,6 +544,10 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 }
 @media (min-width: 960px) { .cph .gn { display: none; } }
 #invite p { font-size: 14.5px; color: var(--soft); line-height: 1.45; margin: 6px 0 12px; }
+/* the PDF being made, then its buttons */
+.pdfbar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin: 18px 0 20px; }
+.pdfbar i { display: block; height: 100%; border-radius: 3px; background: var(--acc); transform: scaleX(0); transform-origin: left; transition: transform .3s cubic-bezier(0.22, 1, 0.36, 1); }
+.pdfgo { display: grid; gap: 10px; margin-top: 16px; } .pdfgo .btn { text-decoration: none; }
 #invite ul { list-style: none; margin-bottom: 16px; }
 #invite li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
 #invite li b { font-weight: 600; font-size: 15px; flex: 1; }
@@ -583,6 +587,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 #detail .sheet { margin: 0; border-radius: 0; box-shadow: none; }
 /* in the phone's listing, share sits on the photo beside close, not next to the name */
 #detail .close.shr2 { right: 60px; }
+#detail .close.pdf2 { right: 108px; }
 #detail .hrow .shr { display: none; }
 #detail .close { position: absolute; top: 12px; right: 12px; z-index: 3; background: oklch(1 0 0 / .92); color: oklch(0.2 0.01 255); box-shadow: 0 2px 8px oklch(0 0 0 / .18); }
 #detail .grab.ongal { position: absolute; top: 8px; left: 50%; translate: -50% 0; margin: 0; z-index: 3; background: oklch(1 0 0 / .75); box-shadow: 0 1px 4px oklch(0 0 0 / .25); }
@@ -830,6 +835,7 @@ dialog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .hrow { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .hrow h2 { min-width: 0; }
 .hrow .shr { flex: none; margin-top: 2px; }
+.hrow [data-pdf] { margin-left: auto; } .hrow [data-pdf] + .shr { margin-left: -4px; }
 
 /* photo credits, tucked at the bottom of Settings */
 .credits summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--soft); list-style: none; }
