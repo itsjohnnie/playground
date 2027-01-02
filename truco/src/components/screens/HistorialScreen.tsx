@@ -30,6 +30,18 @@ interface HistorialScreenProps {
 
 type Tab = 'partidas' | 'stats' | 'duelos'
 
+/**
+ * How a champion is named: first and last name when the profile has
+ * both, the nickname otherwise. A title is the one place a nickname
+ * undersells it, and half a name (a surname alone) reads worse than
+ * the nickname everyone already uses.
+ */
+function fullName(p: Player | undefined): string {
+  if (!p) return '?'
+  const first = p.firstName?.trim(), last = p.lastName?.trim()
+  return first && last ? `${first} ${last}` : p.name
+}
+
 export function HistorialScreen({ matches, roster, playerById, onBack, onDeleteMatch, onUpdateTeams }: HistorialScreenProps) {
   const [tab, setTab] = useState<Tab>('partidas')
   const [openMatch, setOpenMatch] = useState<Match | null>(null)
@@ -60,7 +72,7 @@ export function HistorialScreen({ matches, roster, playerById, onBack, onDeleteM
     if (y === thisSeason) return { year: y, note: 'En juego' }
     const rows = leaderboard(roster, matches.filter((m) => seasonOf(m) === y))
     const top = rows.length ? sortLeaderboard(rows, 'points', 'desc')[0] : null
-    const name = top ? playerById(top.playerId)?.name : undefined
+    const name = top ? fullName(playerById(top.playerId)) : undefined
     return { year: y, note: name ? `Campeón ${name}` : 'Cerrada' }
   }), [seasons, thisSeason, roster, matches, playerById])
   const pickSeason = (y: number) => { setSeason(y); setFocusId(null); setSwipedRowId(null) }
@@ -110,7 +122,7 @@ export function HistorialScreen({ matches, roster, playerById, onBack, onDeleteM
       {champion && (
         <ChampionCard
           season={season}
-          name={playerById(champion.playerId)?.name ?? '?'}
+          name={fullName(playerById(champion.playerId))}
           points={champion.points}
           matches={finished.filter((m) => !m.abandoned && m.winner !== null).length}
         />
@@ -120,7 +132,7 @@ export function HistorialScreen({ matches, roster, playerById, onBack, onDeleteM
         <SeasonStart
           season={season}
           previous={previous}
-          champion={prevChampion ? playerById(prevChampion.playerId)?.name ?? '?' : null}
+          champion={prevChampion ? fullName(playerById(prevChampion.playerId)) : null}
           points={prevChampion?.points ?? 0}
           onOpen={() => pickSeason(previous)}
         />
