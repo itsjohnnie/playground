@@ -267,7 +267,7 @@ function SeasonToggle({ seasons, season, onChange }: {
           onClick={() => onChange(y)}
           aria-pressed={y === season}
           className={`pressable tabular eyebrow px-2 py-3 underline-offset-[6px] decoration-2 ${
-            y === season ? 'text-ink underline decoration-accent' : 'text-ink-soft'
+            y === season ? 'text-ink underline decoration-accent/60' : 'text-ink-soft'
           }`}
         >
           {y}
