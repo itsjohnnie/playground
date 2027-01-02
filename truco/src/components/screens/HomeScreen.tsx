@@ -163,7 +163,7 @@ function LiveMatchCard({
         (showLineups && (lineA || lineB) ? `. ${lineA} contra ${lineB}` : '') +
         '. Tocá para volver.'
       }
-      className="pressable w-full rounded-md border border-accent/50 bg-accent/10 px-4 py-3 text-left hover-elevate"
+      className="pressable w-full rounded-md border border-accent/40 bg-accent/10 px-4 py-3 text-left hover-elevate"
     >
       <span className="flex items-center gap-2">
         {/* Breathing dot — the match is live right now, and a
