@@ -436,25 +436,28 @@ function EmptySeason({ line }: { line: string }) {
 }
 
 function SegmentedTabs({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
-  // Three equal-width tabs. The active-pill is positioned per index
-  // via calc() over the percentage column edges, with a 2 px gutter
-  // from the segment's inner padding.
+  // Three equal-width tabs with the active pill sliding between them.
+  //
+  // The pill sits the same 4px from the container's edge on every side,
+  // matching the container's p-1, and its corner radius is the outer one
+  // less that gap and the 1px border, so the two curves run parallel.
+  // It used to sit 2px in from the sides and 4px from top and bottom,
+  // with an 8px radius inside a 14px one -- uneven, and the corners
+  // visibly not concentric.
   const tabs: Tab[] = ['partidas', 'stats', 'duelos']
   const label = (t: Tab) =>
     t === 'partidas' ? 'Partidas' : t === 'stats' ? 'Estadísticas' : 'Duelos'
   const idx = tabs.indexOf(tab)
-  // Each tab occupies 1/3 of the container width. Inner padding p-1
-  // (4 px) means the pill should leave a 2 px gutter at each side
-  // of its slot.
-  const left = `calc(${(idx * 100) / 3}% + 2px)`
-  const right = `calc(${((tabs.length - 1 - idx) * 100) / 3}% + 2px)`
+  const GAP = '4px'
+  const left = `calc(${(idx * 100) / 3}% + ${GAP})`
+  const right = `calc(${((tabs.length - 1 - idx) * 100) / 3}% + ${GAP})`
   return (
     <div className="relative grid grid-cols-3 gap-0 rounded-md border border-line bg-surface p-1">
       <motion.div
         layout
         transition={{ type: 'spring', duration: 0.34, bounce: 0.18 }}
-        className="absolute top-1 bottom-1 rounded-sm bg-surface-hi"
-        style={{ left, right }}
+        className="absolute bg-surface-hi"
+        style={{ left, right, top: GAP, bottom: GAP, borderRadius: `calc(var(--radius-md) - ${GAP} - 1px)` }}
       />
       {tabs.map((t) => (
         <button
