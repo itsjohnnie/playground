@@ -370,11 +370,11 @@ async function sharePlace(id, b) {
 }
 const shareBtn = (o, cls = 'shr') => { const [ic, name] = shareAs(); return `<button class="iconbtn ${cls}" data-shareplace="${esc(o.id)}" aria-label="${name}" title="${name}">${icon(ic, 18)}</button>`; };
 
-// ── one place as a PDF, for the host ─────────────────
-// Prices only ever reach the host's device, so only the host gets the button. The file is made there and then (pdf.js).
-const pdfBtn = (o, cls = 'shr') => { if (!isHost()) return ''; const n = isEs() ? 'Guardar en PDF' : 'Save as PDF'; return `<button class="iconbtn ${cls}" data-pdf="${esc(o.id)}" aria-label="${n}" title="${n}">${icon('pdf', 18)}</button>`; };
+// ── one place as a PDF ───────────────────────────────
+// Made on the device (pdf.js). Everyone can save one; the prices are only in the host's.
+const pdfBtn = (o, cls = 'shr') => { const n = isEs() ? 'Guardar en PDF' : 'Save as PDF'; return `<button class="iconbtn ${cls}" data-pdf="${esc(o.id)}" aria-label="${n}" title="${n}">${icon('pdf', 18)}</button>`; };
 function pdfData(o) {
-  const es = isEs(), i = o.info || {}, p = o.price, full = (h) => `${h.a} & ${h.b}`, cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : '');
+  const es = isEs(), i = o.info || {}, p = isHost() ? o.price : null, full = (h) => `${h.a} & ${h.b}`, cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : '');
   const prices = !p?.seasons ? [] : ['summer', 'winter'].filter((k) => p.seasons[k]).map((k) => {
     const d = p.seasons[k], n = NIGHTS[k], of = (x) => (es ? `${x} de ${n} noches` : `${x} of ${n} nights`), closed = d.open === false, units = d.units || p.seasons.units, rows = [];
     const some = !closed && d.nights && d.nights < n ? ` · ${of(d.nights)}` : '';
@@ -405,23 +405,23 @@ function pdfData(o) {
     answers: [['love', tx('Favorite')], ['yes', es ? 'Sí' : 'Yes'], ['no', 'No'], [null, tx('Not answered')]].map(([v, k]) => ({ k, v: hh().filter((h) => vote(h.id, o.id) === v).map(full).join(', ') })).filter((r) => r.v),
     facts: [i.airport && !w?.routes && { k: tx('Getting there'), v: i.airport }, i.season && { k: tx('Weather'), v: i.season }, i.phone && { k: tx('Phone'), v: i.phone, url: `tel:${i.phone.replace(/[^+\d]/g, '')}` }, i.email && { k: tx('Email'), v: i.email, url: `mailto:${i.email}` }, i.address && { k: tx('Address'), v: i.address, url: mapsUrl(o) }].filter(Boolean),
     links, photos: pics(o), credit: by ? `${tx('Photo credits')}: ${by}` : '', foot: `YOLO27  ·  ${o.name}  ·  ${day}`,
-    t: { price: tx('Price and availability'), has: tx('What it has'), hasnt: es ? 'No tiene' : 'Doesn’t have', pros: tx('Pros and cons'), rooms: tx('Suggested rooms'), way: es ? 'Cómo se llega' : 'How to get there', answers: es ? 'Qué respondió cada familia' : 'What each household said', facts: tx('Good to know'), links: tx('Useful links'), photos: es ? 'Fotos' : 'Photos', source: tx('Source'), basis: es ? 'De dónde salen los precios' : 'Where the prices come from' } };
+    t: { price: tx('Price and availability'), has: tx('What it has'), hasnt: es ? 'No tiene' : 'Doesn’t have', pros: tx('Pros and cons'), rooms: tx('Suggested rooms'), way: es ? 'Cómo se llega' : 'How to get there', answers: es ? 'Qué respondió cada familia' : 'What each household said', facts: tx('Good to know'), links: tx('Useful links'), source: tx('Source'), basis: es ? 'De dónde salen los precios' : 'Where the prices come from' } };
 }
 // It takes a few seconds, and a phone only lets a tap open the share menu, so the sheet waits with the button once it is ready
 function pdfSheet(id) {
-  const o = byId(id), d = document.getElementById('invite'), es = isEs(); if (!o || !isHost()) return;
+  const o = byId(id), d = document.getElementById('invite'), es = isEs(); if (!o) return;
   const stop = new AbortController(); let url = '';
   const paint = (body) => { d.innerHTML = `<div class="grab" aria-hidden="true"></div><h2 id="invite-h">${esc(o.name)}</h2>${body}`; };
   const make = async () => {
-    paint(`<p>${es ? 'Todo lo de esta página, precios incluidos, y al final una página con todas las fotos.' : 'Everything on this page, prices included, then a page with all the photos.'}</p><div class="pdfbar" role="progressbar" aria-label="${es ? 'Preparando el PDF' : 'Making the PDF'}" aria-valuemin="0" aria-valuemax="100"><i></i></div><button class="btn wide" data-close>${es ? 'Cancelar' : 'Cancel'}</button>`);
+    paint(`<p>${es ? `Todo lo de esta página${isHost() ? ', precios incluidos,' : ''} y al final todas las fotos.` : `Everything on this page${isHost() ? ', prices included' : ''}, then all the photos.`}</p><div class="pdfbar" role="progressbar" aria-label="${es ? 'Preparando el PDF' : 'Making the PDF'}" aria-valuemin="0" aria-valuemax="100"><i></i></div><button class="btn wide" data-close>${es ? 'Cancelar' : 'Cancel'}</button>`);
     try {
-      const bar = d.querySelector('.pdfbar'), { placePdf } = await import('./pdf.js?v=1');
+      const bar = d.querySelector('.pdfbar'), { placePdf } = await import('./pdf.js?v=2');
       const { blob, missing } = await placePdf(pdfData(o), { signal: stop.signal, onProgress: (x) => { bar.firstChild.style.transform = `scaleX(${x})`; bar.setAttribute('aria-valuenow', Math.round(x * 100)); } });
       if (stop.signal.aborted) return;
       const file = new File([blob], `${o.name.normalize('NFD').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-')}.pdf`, { type: 'application/pdf' });
       url = URL.createObjectURL(file); const share = !DESK.matches && navigator.canShare?.({ files: [file] });
       const lost = missing ? ` ${es ? (missing === 1 ? 'Una foto no cargó.' : `${missing} fotos no cargaron.`) : (missing === 1 ? 'One photo didn’t load.' : `${missing} photos didn’t load.`)}` : '';
-      paint(`<p>${es ? 'El PDF está listo. Incluye los precios, así que mándalo solo a quien pueda verlos.' : 'The PDF is ready. It includes prices, so only send it to someone who should see them.'}${lost}</p><div class="pdfgo">${share ? `<button class="btn go wide" data-pdfshare>${icon('share', 18)} ${es ? 'Compartir' : 'Share'}</button>` : ''}<a class="btn wide${share ? '' : ' go'}" href="${url}" download="${esc(file.name)}">${icon('pdf', 18)} ${es ? 'Descargar' : 'Download'}</a></div>`);
+      paint(`<p>${es ? 'El PDF está listo.' : 'The PDF is ready.'}${!isHost() ? '' : es ? ' Incluye los precios, así que mándalo solo a quien pueda verlos.' : ' It includes prices, so only send it to someone who should see them.'}${lost}</p><div class="pdfgo">${share ? `<button class="btn go wide" data-pdfshare>${icon('share', 18)} ${es ? 'Compartir' : 'Share'}</button>` : ''}<a class="btn wide${share ? '' : ' go'}" href="${url}" download="${esc(file.name)}">${icon('pdf', 18)} ${es ? 'Descargar' : 'Download'}</a></div>`);
       d.querySelector('[data-pdfshare]')?.addEventListener('click', async () => { try { await navigator.share({ files: [file] }); d.close(); } catch { /* cancelled */ } });
     } catch (e) {
       if (stop.signal.aborted) return; console.error(e);
