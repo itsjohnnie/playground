@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { motion, AnimatePresence, animate, useMotionValue } from 'framer-motion'
+import { motion, AnimatePresence, animate, useMotionValue, useTransform } from 'framer-motion'
 import type { PanInfo } from 'framer-motion'
 import { Check, ChevronDown, ChevronLeft, ChevronUp, Trash2, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -298,18 +298,18 @@ function SeasonMenu({ seasons, season, onChange }: {
   }, [open])
 
   return (
-    <div ref={ref} className="relative -my-2">
+    <div ref={ref} className="relative -my-1">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`Temporada ${season}`}
-        className="pressable inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-hi pl-3.5 pr-2.5 min-h-[36px] text-sm text-ink hover-elevate"
+        className="pressable relative inline-flex items-center gap-1 rounded-full border border-line bg-surface-hi pl-3 pr-2 min-h-[30px] text-sm text-ink hover-elevate after:absolute after:-inset-2 after:content-['']"
       >
         <span className="tabular font-medium">{season}</span>
         <motion.span animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.18 }} className="inline-flex">
-          <ChevronDown className="size-4 text-ink-muted" />
+          <ChevronDown className="size-3.5 text-ink-muted" />
         </motion.span>
       </button>
 
@@ -422,7 +422,7 @@ function ChampionCard({ season, name, points, matches }: {
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
-      className="rounded-md border border-accent/50 bg-accent/10 px-4 py-3"
+      className="rounded-md border border-accent/40 bg-accent/10 px-4 py-3"
     >
       <p className="eyebrow text-accent">Temporada {season} cerrada · <span className="tabular">{matches}</span> partidas</p>
       <ChampionLine className="mt-3" label="Campeón" name={name} points={points} />
@@ -492,6 +492,8 @@ function MatchRow({ match, playerById, onClick, onDelete, swipeOpen, onSwipeOpen
   const playersB = match.teamB.playerIds.map(playerById).filter(Boolean).map((p) => p!.name).join(', ')
 
   const x = useMotionValue(0)
+
+  const redOpacity = useTransform(x, [-6, 0], [1, 0])
   const draggedRef = useRef(false)
   const SPRING = { type: 'spring' as const, stiffness: 380, damping: 36, mass: 0.6 }
 
@@ -526,11 +528,14 @@ function MatchRow({ match, playerById, onClick, onDelete, swipeOpen, onSwipeOpen
           row so the red continues cleanly behind the row's rounded corners
           during the slide and bounce-back, with the icon parked in the
           DELETE_REVEAL strip on the right. */}
-      <button
+      <motion.button
         type="button"
         onClick={onDelete}
         aria-label="Borrar partida"
         className="pressable absolute inset-0 bg-danger text-bg"
+        // Hidden until the row actually moves. At rest the red sat under
+        // the row's corners and fringed through the anti-aliased curve.
+        style={{ opacity: redOpacity }}
       >
         <span
           className="absolute inset-y-0 right-0 flex items-center justify-center"
@@ -538,7 +543,7 @@ function MatchRow({ match, playerById, onClick, onDelete, swipeOpen, onSwipeOpen
         >
           <Trash2 className="size-5" />
         </span>
-      </button>
+      </motion.button>
 
       <motion.button
         type="button"
@@ -558,7 +563,7 @@ function MatchRow({ match, playerById, onClick, onDelete, swipeOpen, onSwipeOpen
         onDragStart={() => { draggedRef.current = true }}
         onDragEnd={handleDragEnd}
         onClick={handleClick}
-        className="pressable relative w-full text-left rounded-l-md border border-line bg-surface px-4 py-3 hover-elevate flex flex-col gap-1.5"
+        className="pressable relative w-full text-left rounded-md border border-line bg-surface px-4 py-3 hover-elevate flex flex-col gap-1.5"
       >
         <div className="flex items-center justify-between">
           <span className="text-xs eyebrow">{dateStr}</span>
@@ -871,7 +876,7 @@ function TeamSummary({ side, match, playerById }: { side: 'A' | 'B'; match: Matc
   const won = match.winner === side
   const players = team.playerIds.map(playerById).filter(Boolean) as Player[]
   return (
-    <div className={`rounded-md border ${won ? 'border-accent/60 bg-accent/5' : 'border-line bg-surface'} p-3`}>
+    <div className={`rounded-md border ${won ? 'border-accent/50 bg-accent/5' : 'border-line bg-surface'} p-3`}>
       <p className="eyebrow mb-2">{team.name}</p>
       <p className={`tabular font-semibold tracking-[-0.02em] ${won ? 'text-accent' : 'text-ink'} text-h1`}>{score}</p>
       {players.length > 0 && (
