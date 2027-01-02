@@ -265,6 +265,21 @@ export function seasonProgress(roster: Player[], matches: Match[]): SeasonProgre
   return { timeline, series, max }
 }
 
+// ─── Temporadas ──────────────────────────────────────────────
+//
+// A season is a calendar year, read off when each match started, in the
+// phone's own time zone. Nothing is stored: the table "restarts" on 1
+// January because 2027's view simply holds no 2026 matches, and every
+// past season stays exactly as it finished, one tap away.
+
+export function seasonOf(m: Match): number {
+  return new Date(m.startedAt).getFullYear()
+}
+
+export function currentSeason(now: number = Date.now()): number {
+  return new Date(now).getFullYear()
+}
+
 // ─── Revancha (have these teams met before?) ─────────────────
 //
 // Shown while the teams are being made: if the exact two line-ups on

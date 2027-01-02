@@ -37,7 +37,7 @@ export function PartnerStats({
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="eyebrow">Récord</span>
+      <span className="eyebrow">Récord histórico</span>
       <div className="grid grid-cols-3 gap-2">
         <Stat label="Jugadas" value={me.matches} />
         <Stat label="Ganadas" value={me.wins} />
