@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence, animate, useMotionValue } from 'framer-motion'
 import type { PanInfo } from 'framer-motion'
-import { ChevronDown, ChevronLeft, ChevronUp, Trash2, Users } from 'lucide-react'
+import { Check, ChevronDown, ChevronLeft, ChevronUp, Trash2, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/Chip'
 import { Sheet } from '@/components/ui/Sheet'
@@ -56,6 +56,13 @@ export function HistorialScreen({ matches, roster, playerById, onBack, onDeleteM
     const rows = leaderboard(roster, matches.filter((m) => seasonOf(m) === previous))
     return rows.length ? sortLeaderboard(rows, 'points', 'desc')[0] : null
   }, [fresh, previous, roster, matches])
+  const seasonInfo = useMemo(() => seasons.map((y) => {
+    if (y === thisSeason) return { year: y, note: 'En juego' }
+    const rows = leaderboard(roster, matches.filter((m) => seasonOf(m) === y))
+    const top = rows.length ? sortLeaderboard(rows, 'points', 'desc')[0] : null
+    const name = top ? playerById(top.playerId)?.name : undefined
+    return { year: y, note: name ? `Campeón ${name}` : 'Cerrada' }
+  }), [seasons, thisSeason, roster, matches, playerById])
   const pickSeason = (y: number) => { setSeason(y); setFocusId(null); setSwipedRowId(null) }
 
   const finished = useMemo(() => seasonMatches.filter((m) => m.finishedAt !== null), [seasonMatches])
@@ -93,7 +100,9 @@ export function HistorialScreen({ matches, roster, playerById, onBack, onDeleteM
       <header>
         <div className="mb-2 flex items-center justify-between gap-3">
           <p className="eyebrow">Historial</p>
-          {seasons.length > 1 && <SeasonToggle seasons={seasons} season={season} onChange={pickSeason} />}
+          {seasons.length > 1 && (
+            <SeasonMenu seasons={seasonInfo} season={season} onChange={pickSeason} />
+          )}
         </div>
         <h1 className="font-display text-display text-ink leading-tight">La mesa de los lunes</h1>
       </header>
@@ -248,31 +257,85 @@ export function HistorialScreen({ matches, roster, playerById, onBack, onDeleteM
 // ─── Subcomponents ──────────────────────────────────────────
 
 /**
- * Which season the whole screen shows. It lives in the header, at the
- * eyebrow's weight, because it is context for everything under the
- * title rather than a control to draw the eye: the years read as plain
- * text, the one on screen underlined in the accent.
+ * Which season the whole screen shows: one pill with the year on screen,
+ * and a menu of every season under it. A pill stays the same size however
+ * many years pile up, where a row of years grows and quietens each
+ * season. The menu earns its tap by saying something about each year:
+ * "En juego" for this one, and for a closed one, who won it.
  */
-function SeasonToggle({ seasons, season, onChange }: {
-  seasons: number[]
+function SeasonMenu({ seasons, season, onChange }: {
+  seasons: { year: number; note: string }[]
   season: number
   onChange: (y: number) => void
 }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('pointerdown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
   return (
-    <div className="flex items-center -my-2 -mr-2" role="group" aria-label="Temporada">
-      {seasons.map((y) => (
-        <button
-          key={y}
-          type="button"
-          onClick={() => onChange(y)}
-          aria-pressed={y === season}
-          className={`pressable tabular eyebrow px-2 py-3 underline-offset-[6px] decoration-2 ${
-            y === season ? 'text-ink underline decoration-accent/60' : 'text-ink-soft'
-          }`}
-        >
-          {y}
-        </button>
-      ))}
+    <div ref={ref} className="relative -my-2">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={`Temporada ${season}`}
+        className="pressable inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-hi pl-3.5 pr-2.5 min-h-[36px] text-sm text-ink hover-elevate"
+      >
+        <span className="tabular font-medium">{season}</span>
+        <motion.span animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.18 }} className="inline-flex">
+          <ChevronDown className="size-4 text-ink-muted" />
+        </motion.span>
+      </button>
+
+      <AnimatePresence>
+        {open && (
+          <motion.ul
+            role="listbox"
+            aria-label="Temporada"
+            initial={{ opacity: 0, y: -4, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -4, scale: 0.98 }}
+            transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+            style={{ transformOrigin: 'top right' }}
+            className="absolute right-0 top-full mt-2 z-30 min-w-[13rem] rounded-md border border-line bg-surface p-1 shadow-3"
+          >
+            {seasons.map(({ year, note }) => {
+              const active = year === season
+              return (
+                <li key={year} role="option" aria-selected={active}>
+                  <button
+                    type="button"
+                    onClick={() => { onChange(year); setOpen(false) }}
+                    className={`pressable w-full grid grid-cols-[1fr_auto] items-center gap-x-3 rounded-sm px-3 py-2.5 text-left ${
+                      active ? 'bg-surface-hi' : 'hover-elevate'
+                    }`}
+                  >
+                    <span className="min-w-0">
+                      <span className={`tabular block text-base ${active ? 'text-ink font-medium' : 'text-ink'}`}>{year}</span>
+                      <span className="block text-xs text-ink-muted truncate">{note}</span>
+                    </span>
+                    {active ? <Check className="size-4 text-accent" /> : <span className="size-4" />}
+                  </button>
+                </li>
+              )
+            })}
+          </motion.ul>
+        )}
+      </AnimatePresence>
     </div>
   )
 }
