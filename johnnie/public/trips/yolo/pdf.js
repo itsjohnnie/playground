@@ -1,5 +1,5 @@
-// Host only: one place as an A4 PDF, made on the device. Everything its page says comes first,
-// then one page with all of its photos. Loaded the first time it is asked for.
+// One place as an A4 PDF, made on the device. Everything its page says comes first, then its
+// photos, ten to a page. Loaded the first time it is asked for.
 const W = 210, H = 297, M = 14, IW = W - M * 2, FOOT = 15; // millimetres
 const INK = [27, 31, 36], SOFT = [92, 99, 108], LINE = [223, 226, 230], WASH = [245, 246, 247], ACC = [18, 122, 137];
 const PT = 0.3528; // one point, in millimetres
@@ -30,10 +30,10 @@ export async function placePdf(d, { signal, onProgress = () => {} } = {}) {
   kit ||= tools().catch((e) => { kit = null; throw e; });
   const { jsPDF, regular, bold } = await kit;
 
-  // the photo grid: three to a row; the first ones go double width when that is what fills the last row
-  const n = d.photos.length, gap = 2.5, cw = (IW - gap * 2) / 3, extra = (3 - (n % 3)) % 3, wide = (i) => (extra > 0 && i === 0) || (extra === 2 && i === 3);
-  const rows = Math.ceil((n + extra) / 3), top = M + 15, ch = Math.min(cw * 2 / 3, (H - FOOT - top - gap * (rows - 1)) / rows);
-  const heroH = 70, jobs = [{ url: d.photos[0].src, r: IW / heroH, px: 1600 }, ...d.photos.map((p, i) => (wide(i) ? { url: p.src, r: (cw * 2 + gap) / ch, px: 1500 } : { url: p.m || p.src, r: cw / ch, px: 900 }))];
+  // the photo pages: ten each, two to a row, edge to edge with the same space around them as between them.
+  // An odd one out takes a whole row
+  const PER = 10, gap = 4, cw = (W - gap * 3) / 2, ch = (H - gap * 6) / 5, n = d.photos.length, full = (i) => i === n - 1 && n % 2 === 1;
+  const heroH = 70, jobs = [{ url: d.photos[0].src, r: IW / heroH, px: 1600 }, ...d.photos.map((p, i) => ({ url: p.src, r: (full(i) ? W - gap * 2 : cw) / ch, px: full(i) ? 1600 : 1100 }))];
   const got = Array(jobs.length).fill(null); let next = 0, done = 0;
   await Promise.all(Array.from({ length: 4 }, async () => {
     while (next < jobs.length) {
@@ -144,17 +144,17 @@ export async function placePdf(d, { signal, onProgress = () => {} } = {}) {
     y += 1;
   }
 
-  // ── all the photos, on one page ──
-  doc.addPage(); put([d.t.photos], M, M, 12.5, { b: true }); put([d.name], W - M, M + 0.6, 9.5, { c: SOFT, align: 'right' });
-  if (d.credit) put(wrap(d.credit, IW, 7).slice(0, 1), M, M + 7, 7, { c: SOFT });
-  let col = 0, line = 0;
+  if (d.credit) { y += 3; para(d.credit, 7.5, { c: SOFT }); }
+
+  // ── the photos ──
+  const text = doc.getNumberOfPages();
   d.photos.forEach((_, i) => {
-    const span = wide(i) ? 2 : 1, x = M + col * (cw + gap), at = top + line * (ch + gap), w = cw * span + gap * (span - 1);
-    photo(got[i + 1], x, at, w, ch);
-    col += span; if (col >= 3) { col = 0; line++; }
+    const k = i % PER; if (!k) doc.addPage();
+    photo(got[i + 1], gap + (k % 2) * (cw + gap), gap + (k >> 1) * (ch + gap), full(i) ? W - gap * 2 : cw, ch);
   });
 
   const total = doc.getNumberOfPages();
-  for (let i = 1; i <= total; i++) { doc.setPage(i); put([d.foot], M, H - 10.5, 7.5, { c: SOFT }); put([`${i} / ${total}`], W - M, H - 10.5, 7.5, { c: SOFT, align: 'right' }); }
+  // page numbers on the written pages only: the photo pages have no room for one
+  for (let i = 1; i <= text; i++) { doc.setPage(i); put([d.foot], M, H - 10.5, 7.5, { c: SOFT }); put([`${i} / ${total}`], W - M, H - 10.5, 7.5, { c: SOFT, align: 'right' }); }
   return { blob: doc.output('blob'), missing: got.slice(1).filter((x) => !x).length, pages: total };
 }
