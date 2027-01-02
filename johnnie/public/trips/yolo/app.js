@@ -2,7 +2,7 @@
 // Every household opens its own link (…/trips/yolo/#k=<key>). The key is kept on
 // the device and sent to two Supabase functions; the host's key also returns prices.
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
-import { icon } from './icons.js?v=10';
+import { icon } from './icons.js?v=11';
 
 const app = document.getElementById('app');
 const KEY_STORE = 'trip27.key';
@@ -191,6 +191,8 @@ const creditsOpen = (w, on) => { w.classList.toggle('on', on); w.querySelector('
 document.addEventListener('click', (e) => { const w = document.querySelector('.pmcr.on'); if (w && !w.contains(e.target)) creditsOpen(w, false); }, true);
 // how each household flies there, as a boarding pass: the way in comes with the place (info.way)
 const wayMins = (m) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`);
+// time on the planes themselves, from takeoff to landing: waiting between flights is not counted, the stops are shown beside it
+const airMins = (r) => (r?.legs || []).reduce((n, l) => n + (l.mins || 0), 0);
 // airline marks, all framed alike: <code>-a.webp for a white tile, <code>-b.webp for a dark one
 const logoFile = (c) => encodeURIComponent(c || '');
 const WAY_ICON = { car: 'car', boat: 'ship', ferry: 'ship', train: 'route' };
@@ -204,7 +206,7 @@ function wayThere(o, who = me().id) {
   const from = legs[0]?.from, to = legs.length ? legs[legs.length - 1].to : w.arrive?.code;
   const top = legs.length ? `<div class="bptop">
       <div class="bpe"><b>${esc(from)}</b><span>${esc(h.home || '')}</span></div>
-      <div class="bpmid"><span class="bpt">${r.total_mins ? wayMins(r.total_mins) : ''}</span><i>${icon('plane', 16, 2)}</i><span class="bps">${stops.length ? `${stops.length} ${es ? (stops.length === 1 ? 'escala' : 'escalas') : (stops.length === 1 ? 'stop' : 'stops')} · ${stops.map(esc).join(', ')}` : (es ? 'Directo' : 'Nonstop')}</span></div>
+      <div class="bpmid"><span class="bpt">${airMins(r) ? wayMins(airMins(r)) : ''}</span><i>${icon('plane', 16, 2)}</i><span class="bps">${stops.length ? `${stops.length} ${es ? (stops.length === 1 ? 'escala' : 'escalas') : (stops.length === 1 ? 'stop' : 'stops')} · ${stops.map(esc).join(', ')}` : (es ? 'Directo' : 'Nonstop')}</span></div>
       <div class="bpe r"><b>${esc(to)}</b><span>${esc((to === w.arrive?.code && w.arrive?.city) || '')}</span></div>
     </div>` : '';
   const rows = legs.map((l) => `<li><span class="al">${esc(l.al || '')}<picture><source media="(prefers-color-scheme: dark)" srcset="${STORE}airlines/${logoFile(l.al)}-b.webp"><img src="${STORE}airlines/${logoFile(l.al)}-a.webp" alt="" loading="lazy"></picture></span><span class="lg"><b>${esc(l.airline || l.al || '')}</b><small>${esc(l.from)} ${es ? 'a' : 'to'} ${esc(l.to)}</small></span><span class="d">${l.mins ? wayMins(l.mins) : ''}</span></li>`).join('')
@@ -212,7 +214,7 @@ function wayThere(o, who = me().id) {
   return `<section class="way" data-wayof="${esc(o.id)}"><h3>${icon('plane', 17)} ${es ? 'Cómo llego' : 'How to get there'}</h3>
     <div class="wseg seg" role="group" aria-label="${es ? 'Desde dónde' : 'From where'}" style="--i:${order.findIndex((x) => x.id === h.id)}"><i class="wpill" aria-hidden="true"></i>${order.map((x) => `<button data-way="${esc(x.id)}" aria-pressed="${x.id === h.id}"><b>${esc(w.routes[x.id]?.legs?.[0]?.from || x.a)}</b><span>${esc(x.home === 'Buenos Aires' ? 'Bs. As.' : x.home || '')}</span></button>`).join('')}</div>
     <div class="wbody"><div class="bp${legs.length ? '' : ' flat'}">${top}<ol class="bplegs">${rows}</ol>${note ? `<p class="bpnote">${esc(note)}</p>` : ''}</div>
-    <p class="fine">${es ? `La ruta habitual hoy para ${pair(h)}. Los horarios de 2027 todavía no se publican.` : `The usual route today for ${pair(h)}. Schedules for 2027 aren’t out yet.`}</p></div></section>`;
+    <p class="fine">${es ? `La ruta habitual hoy para ${pair(h)}. El total es tiempo de vuelo, sin las esperas entre vuelos. Los horarios de 2027 todavía no se publican.` : `The usual route today for ${pair(h)}. The total is flying time, without the waits between flights. Schedules for 2027 aren’t out yet.`}</p></div></section>`;
 }
 // open or close a block with its height easing between the two sizes. `during` puts back the taller
 // look while it closes, so the text slides away instead of being cut first; `change` then lands for good.
@@ -273,10 +275,10 @@ function matches(o, f = S.f) {
   if (isHost() && f.avail && unavailable(o)) return false;
   return true;
 }
-// door to door from this household's home airport, in minutes: what "close" means here
-const tripMins = (o) => o.info?.way?.routes?.[me().id]?.total_mins || 0;
+// flying time from this household's home airport, in minutes: what "close" means here
+const tripMins = (o) => airMins(o.info?.way?.routes?.[me().id]);
 // shown on cards while the list is sorted by it, so the order explains itself
-const tripTag = (o) => ((S.f.sort === 'near' || S.f.sort === 'far') && tripMins(o) ? `${wayMins(tripMins(o))} ${isEs() ? 'de viaje' : 'away'}` : '');
+const tripTag = (o) => ((S.f.sort === 'near' || S.f.sort === 'far') && tripMins(o) ? `${wayMins(tripMins(o))} ${isEs() ? 'de vuelo' : 'flying'}` : '');
 function sorted(list) {
   const i = (o) => opts().indexOf(o);
   if (S.f.sort === 'near') return list.sort((a, b) => (tripMins(a) || 1e9) - (tripMins(b) || 1e9) || i(a) - i(b));
@@ -393,17 +395,21 @@ function pdfData(o) {
   const w = i.way, tr = w?.transfer && (es ? w.transfer.es || w.transfer.en : w.transfer.en);
   const way = !w?.routes ? [] : hh().map((h) => { const r = w.routes[h.id] || {}, legs = r.legs || [];
     const line = legs.length ? [legs[0].from, ...legs.map((l) => l.to)].join(' – ') : '', n = legs.length - 1;
-    return { k: full(h), k2: h.home || '', v: [line, r.total_mins && wayMins(r.total_mins), legs.length && (n ? `${n} ${es ? (n === 1 ? 'escala' : 'escalas') : (n === 1 ? 'stop' : 'stops')}` : (es ? 'Directo' : 'Nonstop'))].filter(Boolean).join('  ·  ') || (es ? r.note_es || r.note_en : r.note_en) || '',
+    return { k: full(h), k2: h.home || '', v: [line, airMins(r) && `${wayMins(airMins(r))} ${es ? 'de vuelo' : 'flying'}`, legs.length && (n ? `${n} ${es ? (n === 1 ? 'escala' : 'escalas') : (n === 1 ? 'stop' : 'stops')}` : (es ? 'Directo' : 'Nonstop'))].filter(Boolean).join('  ·  ') || (es ? r.note_es || r.note_en : r.note_en) || '',
       v2: [[...new Set(legs.map((l) => l.airline || l.al))].join(', '), line && (es ? r.note_es || r.note_en : r.note_en)].filter(Boolean).join('. ') }; }).filter((r) => r.v);
   const wayNote = way.length ? [tr && `${es ? 'Desde el aeropuerto' : 'From the airport'}: ${tr}.`, es ? 'Es la ruta habitual hoy. Los horarios de 2027 todavía no se publican.' : 'These are the usual routes today. Schedules for 2027 aren’t out yet.'].filter(Boolean).join(' ') : '';
   const site = safe(i.site), bare = (u) => u.replace(/[?#].*$/, '').replace(/\/$/, ''), own = (i.links || []).filter((l) => safe(l.url) && l.label);
   const links = [...(site && !own.some((l) => bare(l.url) === bare(site)) ? [{ url: site, label: tx('Website') }] : []), ...own].map((l) => ({ k: l.label, v: host(l.url), url: l.url }));
   const by = [...new Set((o.photos || []).map((x) => x.by).filter(Boolean))].join(', '), day = new Date().toLocaleDateString(es ? 'es' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  // what the place has: the full list when we hold one (info.incl), or else its tags and services
+  const mark = { ...FILTER_TAG_ICON, white_sand: 'umbrella', chef: 'chef', restaurant: 'utensils', nanny: 'baby', spa: 'spa' }, of2 = (l) => (l || []).map(([ic, text]) => ({ icon: ic, text }));
+  const has = (i.incl ? [{ h: es ? 'Incluido en la estadía' : 'Included in the stay', items: of2(i.incl.stay) }, { h: es ? 'En el lugar' : 'At the property', items: of2(i.incl.site) }]
+    : [{ items: [...(o.tags || []).filter((t) => TAG[t]).map((t) => ({ icon: mark[t] || 'check', text: tx(TAG[t]) })), ...on.filter((x) => x[1] !== 'no').map((x) => ({ icon: mark[x[0]] || 'check', text: onName(x) }))] }]).filter((g) => g.items.length);
   return { name: o.name, where: where(o), kind: [o.kind && tx(KIND[o.kind] || ''), stayOf(o) === 'rental' && 'Airbnb'].filter(Boolean).join('  ·  '), line: o.line, about: i.about || '', prices, priceNotes,
-    has: [...(o.tags || []).filter((t) => TAG[t]).map((t) => tx(TAG[t])), ...on.filter((x) => x[1] !== 'no').map(onName)], hasnt: on.filter((x) => x[1] === 'no').map(onName), lists,
+    has, hasnt: i.incl ? [] : on.filter((x) => x[1] === 'no').map(onName), lists,
     rooms: hasUnits(o) ? hh().map((h) => ({ k: full(h), v: o.units?.[h.id] || '' })).filter((r) => r.v) : [], way, wayNote,
     answers: [['love', tx('Favorite')], ['yes', es ? 'Sí' : 'Yes'], ['no', 'No'], [null, tx('Not answered')]].map(([v, k]) => ({ k, v: hh().filter((h) => vote(h.id, o.id) === v).map(full).join(', ') })).filter((r) => r.v),
-    facts: [i.airport && !w?.routes && { k: tx('Getting there'), v: i.airport }, i.season && { k: tx('Weather'), v: i.season }, i.phone && { k: tx('Phone'), v: i.phone, url: `tel:${i.phone.replace(/[^+\d]/g, '')}` }, i.email && { k: tx('Email'), v: i.email, url: `mailto:${i.email}` }, i.address && { k: tx('Address'), v: i.address, url: mapsUrl(o) }].filter(Boolean),
+    facts: [i.airport && !w?.routes && { icon: 'plane', k: tx('Getting there'), v: i.airport }, i.season && { icon: 'sun', k: tx('Weather'), v: i.season }, i.phone && { icon: 'phone', k: tx('Phone'), v: i.phone, url: `tel:${i.phone.replace(/[^+\d]/g, '')}` }, i.email && { icon: 'mail', k: tx('Email'), v: i.email, url: `mailto:${i.email}` }, i.address && { icon: 'pin', k: tx('Address'), v: i.address, url: mapsUrl(o) }].filter(Boolean),
     links, photos: pics(o), credit: by ? `${tx('Photo credits')}: ${by}` : '', foot: `YOLO27  ·  ${o.name}  ·  ${day}`,
     t: { price: tx('Price and availability'), has: tx('What it has'), hasnt: es ? 'No tiene' : 'Doesn’t have', pros: tx('Pros and cons'), rooms: tx('Suggested rooms'), way: es ? 'Cómo se llega' : 'How to get there', answers: es ? 'Qué respondió cada familia' : 'What each household said', facts: tx('Good to know'), links: tx('Useful links'), source: tx('Source'), basis: es ? 'De dónde salen los precios' : 'Where the prices come from' } };
 }
@@ -415,7 +421,7 @@ function pdfSheet(id) {
   const make = async () => {
     paint(`<p>${es ? `Todo lo de esta página${isHost() ? ', precios incluidos,' : ''} y al final todas las fotos.` : `Everything on this page${isHost() ? ', prices included' : ''}, then all the photos.`}</p><div class="pdfbar" role="progressbar" aria-label="${es ? 'Preparando el PDF' : 'Making the PDF'}" aria-valuemin="0" aria-valuemax="100"><i></i></div><button class="btn wide" data-close>${es ? 'Cancelar' : 'Cancel'}</button>`);
     try {
-      const bar = d.querySelector('.pdfbar'), { placePdf } = await import('./pdf.js?v=2');
+      const bar = d.querySelector('.pdfbar'), { placePdf } = await import('./pdf.js?v=3');
       const { blob, missing } = await placePdf(pdfData(o), { signal: stop.signal, onProgress: (x) => { bar.firstChild.style.transform = `scaleX(${x})`; bar.setAttribute('aria-valuenow', Math.round(x * 100)); } });
       if (stop.signal.aborted) return;
       const file = new File([blob], `${o.name.normalize('NFD').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-')}.pdf`, { type: 'application/pdf' });
@@ -1325,7 +1331,7 @@ function hasIcons(o) {
   if (on.chef === 'yes') put('chef', es ? 'Chef privado' : 'Private chef');
   if (on.spa === 'yes') put('sparkles', 'Spa');
   const r = o.info?.way?.routes?.[me().id];
-  if (r?.total_mins) { const n = Math.max(0, (r.legs?.length || 1) - 1); put('clock', `${wayMins(r.total_mins)} ${es ? 'de viaje' : 'of travel'} · ${n ? `${n} ${es ? (n === 1 ? 'escala' : 'escalas') : (n === 1 ? 'stop' : 'stops')}` : (es ? 'directo' : 'nonstop')}`); }
+  if (airMins(r)) { const n = Math.max(0, (r.legs?.length || 1) - 1); put('clock', `${wayMins(airMins(r))} ${es ? 'de vuelo' : 'flying'} · ${n ? `${n} ${es ? (n === 1 ? 'escala' : 'escalas') : (n === 1 ? 'stop' : 'stops')}` : (es ? 'directo' : 'nonstop')}`); }
   return (out.length > 7 ? [...out.slice(0, 6), out[out.length - 1]] : out).join(''); // one line: the travel time, last, always stays
 }
 const row = (ic, label, value) => `<div class="row">${icon(ic, 20)}<span class="k">${label}</span><span class="v">${value}</span></div>`;
@@ -1872,7 +1878,7 @@ function duelCard(o, side) {
   const el = document.createElement('div'); el.className = 'dc'; el.dataset.side = side; el.dataset.id = o.id;
   el.innerHTML = `<button class="dpick" data-duelpick="${esc(o.id)}" aria-label="${isEs() ? 'Elegir' : 'Choose'} ${esc(o.name)}"><span class="dph"></span>
       <span class="dtx">${myVote(o.id) === 'love' ? `<span class="dfav">${icon('star', 13, 2.4)} ${tx('Favorite')}</span>` : ''}<b>${esc(o.name)}</b><span class="dwh">${esc(where(o))}</span>
-        <span class="dmeta">${t ? `<span>${icon('clock', 13, 2.2)} ${wayMins(t)}</span>` : ''}${ys.length ? `<span class="faces">${ys.map((h) => `<span class="face ${vote(h.id, o.id)}">${ini(h)}</span>`).join('')}</span>` : ''}${host && o.price ? `<span class="dpr">${icon('lock', 12, 2)} <span>${o.price.closed ? tx('Closed') : o.price.unknown ? (isEs() ? 'Sin precio' : 'No price') : priceTag(o.price)}</span></span>` : ''}</span></span>
+        <span class="dmeta">${t ? `<span>${icon('plane', 13, 2.2)} ${wayMins(t)}</span>` : ''}${ys.length ? `<span class="faces">${ys.map((h) => `<span class="face ${vote(h.id, o.id)}">${ini(h)}</span>`).join('')}</span>` : ''}${host && o.price ? `<span class="dpr">${icon('lock', 12, 2)} <span>${o.price.closed ? tx('Closed') : o.price.unknown ? (isEs() ? 'Sin precio' : 'No price') : priceTag(o.price)}</span></span>` : ''}</span></span>
       <span class="dchk" aria-hidden="true">${icon('check', 26, 2.6)}</span></button>
     ${n > 1 ? `<span class="dbars" aria-hidden="true">${Array.from({ length: n }, (_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</span>` : ''}<kbd class="dkey" aria-hidden="true">${side === 'a' ? '←' : '→'}</kbd><button class="dinfo" data-open="${esc(o.id)}" aria-label="${tx('More about this place')}">${icon('plus', 20, 2.4)}</button>`;
   $('.dph', el).append(duelPic(duelLead(o.id)));
