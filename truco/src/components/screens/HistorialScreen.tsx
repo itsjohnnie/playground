@@ -48,6 +48,14 @@ export function HistorialScreen({ matches, roster, playerById, onBack, onDeleteM
   const closed = season < thisSeason
   const seasonMatches = useMemo(() => matches.filter((m) => seasonOf(m) === season), [matches, season])
   const previous = seasons.find((y) => y < season) ?? null
+  // A season with nothing played yet gets one card instead of three
+  // empty tabs, and that card leads back to how last season ended.
+  const fresh = season === thisSeason && !matches.some((m) => m.finishedAt !== null && seasonOf(m) === season)
+  const prevChampion = useMemo(() => {
+    if (!fresh || previous === null) return null
+    const rows = leaderboard(roster, matches.filter((m) => seasonOf(m) === previous))
+    return rows.length ? sortLeaderboard(rows, 'points', 'desc')[0] : null
+  }, [fresh, previous, roster, matches])
   const pickSeason = (y: number) => { setSeason(y); setFocusId(null); setSwipedRowId(null) }
 
   const finished = useMemo(() => seasonMatches.filter((m) => m.finishedAt !== null), [seasonMatches])
@@ -83,13 +91,12 @@ export function HistorialScreen({ matches, roster, playerById, onBack, onDeleteM
       </div>
 
       <header>
-        <p className="eyebrow mb-2">Historial</p>
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <p className="eyebrow">Historial</p>
+          {seasons.length > 1 && <SeasonToggle seasons={seasons} season={season} onChange={pickSeason} />}
+        </div>
         <h1 className="font-display text-display text-ink leading-tight">La mesa de los lunes</h1>
       </header>
-
-      {seasons.length > 1 && (
-        <SeasonPicker seasons={seasons} season={season} current={thisSeason} onChange={pickSeason} />
-      )}
 
       {champion && (
         <ChampionCard
@@ -100,6 +107,15 @@ export function HistorialScreen({ matches, roster, playerById, onBack, onDeleteM
         />
       )}
 
+      {fresh && previous !== null ? (
+        <SeasonStart
+          season={season}
+          previous={previous}
+          champion={prevChampion ? playerById(prevChampion.playerId)?.name ?? '?' : null}
+          points={prevChampion?.points ?? 0}
+          onOpen={() => pickSeason(previous)}
+        />
+      ) : (<>
       <SegmentedTabs tab={tab} onChange={setTab} />
 
       <AnimatePresence mode="wait">
@@ -117,8 +133,7 @@ export function HistorialScreen({ matches, roster, playerById, onBack, onDeleteM
             className="flex flex-col gap-2"
           >
             {finished.length === 0 ? (
-              <EmptySeason season={season} current={thisSeason} previous={previous} onPick={pickSeason}
-                line="Todavía no hay partidas guardadas." />
+              <EmptySeason line="Todavía no hay partidas guardadas." />
             ) : (
               <AnimatePresence initial={false} mode="popLayout">
                 {finished.map((m) => (
@@ -163,8 +178,7 @@ export function HistorialScreen({ matches, roster, playerById, onBack, onDeleteM
             className="flex flex-col gap-5"
           >
             {stats.length === 0 ? (
-              <EmptySeason season={season} current={thisSeason} previous={previous} onPick={pickSeason}
-                line="Las estadísticas aparecen cuando termina la primera partida." />
+              <EmptySeason line="Las estadísticas aparecen cuando termina la primera partida." />
             ) : (
               <>
                 {/* One match is a dot, not a trend — the chart only
@@ -203,14 +217,14 @@ export function HistorialScreen({ matches, roster, playerById, onBack, onDeleteM
             className="flex flex-col gap-2"
           >
             {allDuels.length === 0 ? (
-              <EmptySeason season={season} current={thisSeason} previous={previous} onPick={pickSeason}
-                line="Los duelos aparecen cuando termina una partida 3 vs 3: cada jugador queda frente a uno del otro equipo (su pica pica)." />
+              <EmptySeason line="Los duelos aparecen cuando termina una partida 3 vs 3: cada jugador queda frente a uno del otro equipo (su pica pica)." />
             ) : (
               <DuelsList duels={allDuels} playerById={playerById} />
             )}
           </motion.div>
         )}
       </AnimatePresence>
+      </>)}
 
       <Sheet
         open={!!openLive}
@@ -234,30 +248,89 @@ export function HistorialScreen({ matches, roster, playerById, onBack, onDeleteM
 // ─── Subcomponents ──────────────────────────────────────────
 
 /**
- * Which season the whole screen shows. It sits above the tabs because
- * it scopes all three of them: matches, table and duels are all one
- * season's. Plain chips rather than a dropdown -- there are only ever a
- * handful of years, and seeing them all says "nothing was thrown away".
+ * Which season the whole screen shows. It lives in the header, at the
+ * eyebrow's weight, because it is context for everything under the
+ * title rather than a control to draw the eye: the years read as plain
+ * text, the one on screen underlined in the accent.
  */
-function SeasonPicker({ seasons, season, current, onChange }: {
+function SeasonToggle({ seasons, season, onChange }: {
   seasons: number[]
   season: number
-  current: number
   onChange: (y: number) => void
 }) {
   return (
-    <div className="flex items-center gap-3 -mt-1">
-      <span className="eyebrow shrink-0">Temporada</span>
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Temporada">
-        {seasons.map((y) => (
-          <Chip key={y} selected={y === season} onClick={() => onChange(y)} className="tabular">
-            {y}
-            {y === current && (
-              <span className={`text-xs ${y === season ? 'opacity-70' : 'text-ink-muted'}`}>en juego</span>
-            )}
-          </Chip>
-        ))}
+    <div className="flex items-center -my-2 -mr-2" role="group" aria-label="Temporada">
+      {seasons.map((y) => (
+        <button
+          key={y}
+          type="button"
+          onClick={() => onChange(y)}
+          aria-pressed={y === season}
+          className={`pressable tabular eyebrow px-2 py-3 underline-offset-[6px] decoration-2 ${
+            y === season ? 'text-ink underline decoration-accent' : 'text-ink-soft'
+          }`}
+        >
+          {y}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * The whole screen, for a season nothing has been played in yet. One
+ * composed card rather than three empty tabs: it says the table starts
+ * over, and shows how the last one ended with the way back to it.
+ */
+function SeasonStart({ season, previous, champion, points, onOpen }: {
+  season: number
+  previous: number
+  champion: string | null
+  points: number
+  onOpen: () => void
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+      className="rounded-md border border-line bg-surface p-4 flex flex-col gap-5"
+    >
+      <div className="flex flex-col gap-2">
+        <p className="eyebrow">Temporada {season}</p>
+        <h2 className="font-display text-h1 text-ink leading-tight text-balance">Arranca en cero</h2>
+        <p className="text-sm text-ink-muted text-balance">
+          Las partidas, la tabla y los duelos del año se llenan con la primera partida.
+        </p>
       </div>
+      <div className="border-t border-line pt-5 flex flex-col gap-4">
+        {champion && <ChampionLine label={`Campeón ${previous}`} name={champion} points={points} />}
+        <Button variant="outline" size="lg" className="w-full" onClick={onOpen}>
+          Ver la temporada {previous}
+        </Button>
+      </div>
+    </motion.div>
+  )
+}
+
+/**
+ * Champion and points as a two-by-two grid: both labels share a row and
+ * a baseline, and so do both values. Stacking each side on its own put
+ * a small label over a big name on the left and a big number over small
+ * text on the right, so nothing across the card lined up.
+ */
+function ChampionLine({ label, name, points, className = '' }: {
+  label: string
+  name: string
+  points: number
+  className?: string
+}) {
+  return (
+    <div className={`grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1 ${className}`}>
+      <span className="text-xs text-ink-muted">{label}</span>
+      <span className="text-xs text-ink-muted text-right">Puntos</span>
+      <span className="text-h2 text-ink font-semibold truncate">{name}</span>
+      <span className="tabular text-h2 text-accent font-semibold text-right">{points}</span>
     </div>
   )
 }
@@ -276,49 +349,15 @@ function ChampionCard({ season, name, points, matches }: {
       transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
       className="rounded-md border border-accent/50 bg-accent/10 px-4 py-3"
     >
-      <p className="eyebrow text-accent">Temporada {season} cerrada</p>
-      <div className="mt-2 flex items-baseline justify-between gap-3">
-        <span className="min-w-0">
-          <span className="text-xs text-ink-muted block">Campeón</span>
-          <span className="text-h2 text-ink font-semibold truncate block">{name}</span>
-        </span>
-        <span className="text-right shrink-0">
-          <span className="tabular text-h2 text-accent font-semibold">{points}</span>
-          <span className="text-xs text-ink-muted block tabular">pts · {matches} partidas</span>
-        </span>
-      </div>
+      <p className="eyebrow text-accent">Temporada {season} cerrada · <span className="tabular">{matches}</span> partidas</p>
+      <ChampionLine className="mt-3" label="Campeón" name={name} points={points} />
     </motion.div>
   )
 }
 
-/**
- * An empty tab. In a season that has just started, say why it's empty
- * and offer the way back to last year, so a fresh table reads as a
- * restart rather than as lost data.
- */
-function EmptySeason({ season, current, previous, onPick, line }: {
-  season: number
-  current: number
-  previous: number | null
-  onPick: (y: number) => void
-  line: string
-}) {
-  const fresh = season === current && previous !== null
-  return (
-    <div className="pt-6 flex flex-col items-center gap-3 text-center">
-      {fresh ? (
-        <>
-          <p className="text-ink text-balance">La temporada {season} arranca en cero.</p>
-          <p className="text-sm text-ink-muted text-balance">{line}</p>
-          <Button variant="link" size="sm" onClick={() => onPick(previous)} className="text-accent">
-            Ver la temporada {previous}
-          </Button>
-        </>
-      ) : (
-        <p className="text-ink-muted text-balance">{line}</p>
-      )}
-    </div>
-  )
+/** An empty tab inside a season that has matches (no 3v3, say). */
+function EmptySeason({ line }: { line: string }) {
+  return <p className="text-ink-muted text-center text-balance pt-6">{line}</p>
 }
 
 function SegmentedTabs({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
