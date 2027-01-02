@@ -404,7 +404,7 @@ function ChampionLine({ label, name, points, className = '' }: {
     <div className={`grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1 ${className}`}>
       <span className="text-xs text-ink-muted">{label}</span>
       <span className="text-xs text-ink-muted text-right">Puntos</span>
-      <span className="text-h2 text-ink font-semibold truncate">{name}</span>
+      <span className="text-h2 text-ink font-medium truncate">{name}</span>
       <span className="tabular text-h2 text-accent font-semibold text-right">{points}</span>
     </div>
   )
