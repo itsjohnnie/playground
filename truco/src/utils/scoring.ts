@@ -350,6 +350,63 @@ export function matchupHistory(aIds: string[], bIds: string[], matches: Match[])
   }
 }
 
+// ─── Chances (who's likely to win tonight) ───────────────────
+//
+// A percentage for each side, built from every player's own win rate,
+// so it exists for any line-up -- including two teams that have never
+// met, which is most of them.
+//
+//   1. Each player's win rate, pulled toward 50% as if they'd also
+//      played WIN_PRIOR_GAMES games and won half. A 2-0 newcomer reads
+//      as 58%, not 100%; someone 30-10 stays near their real 75%.
+//   2. A team's strength is the average of its players'.
+//   3. The two strengths become one head-to-head chance with log5, the
+//      formula baseball uses to turn two win rates into the odds of one
+//      beating the other. Level teams come out 50/50.
+//
+// Be honest about what this is. Replayed over the league's first 57
+// matches, predicting each from only the games before it, the side
+// this favours won less than half the time: truco is mostly the deal,
+// and line-ups reshuffle every week. The pull toward 50% is what keeps
+// it from being confidently wrong -- most matchups land within a few
+// points of even -- and it will spread out on its own if real gaps in
+// skill show up as the season grows.
+
+/** Imaginary 50% games added to every player's record. */
+export const WIN_PRIOR_GAMES = 10
+
+export interface WinChance {
+  /** Chance tonight's A wins, 0..1. B's is 1 - a. */
+  a: number
+  b: number
+  /** False when nobody on either side has finished a match yet. */
+  known: boolean
+}
+
+export function winChance(aIds: string[], bIds: string[], matches: Match[]): WinChance {
+  const wins = new Map<string, number>()
+  const games = new Map<string, number>()
+  for (const m of matches) {
+    if (m.winner === null || m.abandoned) continue
+    for (const [ids, side] of [[m.teamA.playerIds, 'A'], [m.teamB.playerIds, 'B']] as const) {
+      for (const id of ids) {
+        games.set(id, (games.get(id) ?? 0) + 1)
+        if (m.winner === side) wins.set(id, (wins.get(id) ?? 0) + 1)
+      }
+    }
+  }
+  const known = [...aIds, ...bIds].some((id) => (games.get(id) ?? 0) > 0)
+  const rate = (id: string) =>
+    ((wins.get(id) ?? 0) + 0.5 * WIN_PRIOR_GAMES) / ((games.get(id) ?? 0) + WIN_PRIOR_GAMES)
+  const strength = (ids: string[]) =>
+    ids.length ? ids.reduce((s, id) => s + rate(id), 0) / ids.length : 0.5
+
+  const sa = strength(aIds)
+  const sb = strength(bIds)
+  const a = (sa * (1 - sb)) / (sa * (1 - sb) + sb * (1 - sa))
+  return { a, b: 1 - a, known }
+}
+
 // ─── Compañeros (who you win with) ───────────────────────────
 //
 // The other half of Duelos. A duel is the player across the table
