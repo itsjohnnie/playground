@@ -305,7 +305,7 @@ function SeasonMenu({ seasons, season, onChange }: {
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`Temporada ${season}`}
-        className="pressable relative inline-flex items-center gap-1 rounded-full border border-line bg-surface-hi pl-3 pr-2 min-h-[30px] text-sm text-ink hover-elevate after:absolute after:-inset-2 after:content-['']"
+        className="pressable relative inline-flex items-center gap-1 rounded-full border border-line bg-surface-hi pl-3 pr-2 min-h-[30px] text-xs text-ink hover-elevate after:absolute after:-inset-2 after:content-['']"
       >
         <span className="tabular font-medium">{season}</span>
         <motion.span animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.18 }} className="inline-flex">
